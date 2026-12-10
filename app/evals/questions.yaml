@@ -42,6 +42,12 @@
   expected_act: {date: 2026-11-10, title: EDITAL DE ADJUDICAÇÃO, contains: hortifruti}
   reference: Pregão Eletrônico nº 0127/2026 — Agro Lucas Comercial Agrícola, Distribuidora de Alimentos Nagib, M.R. Comércio de Legumes e Frutas, Majj Alimentos, O Caminho RP Comércio Atacadista de Mercadorias.
 
+- id: hortifruti-lotes-majj
+  question: No pregão de hortifruti da Secretaria Municipal de Educação, quais lotes foram adjudicados à MAJJ Alimentos e por qual valor total?
+  answerable: true
+  expected_act: {date: 2026-11-10, title: EDITAL DE ADJUDICAÇÃO, contains: hortifruti}
+  reference: Lotes 2, 13, 14, 25, 26, 33, 34, 35, 42, 43, 50 e 51; valor empresa R$ 621.525,52.
+
 - id: ipm-transporte-aplicativo
   question: Quanto o IPM vai pagar pelo contrato de transporte por aplicativo?
   answerable: true
