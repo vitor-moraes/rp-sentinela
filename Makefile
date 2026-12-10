@@ -7,7 +7,7 @@ APP := cd app &&
 UV  := $(APP) uv run
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs psql db-reset migrate migration rollback install test ingest
+.PHONY: help up down logs psql db-reset migrate migration rollback install test ingest ask eval
 
 help: ## List the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -51,3 +51,11 @@ test: ## Run the unit tests
 ingest: ## Ingest editions: make ingest since=YYYY-MM-DD [until=YYYY-MM-DD] [force=1]
 	@test -n "$(since)" || (echo 'usage: make ingest since=YYYY-MM-DD [until=YYYY-MM-DD] [force=1]' && exit 1)
 	$(UV) python -m rag.ingestion.pipeline --since $(since) $(if $(until),--until $(until)) $(if $(force),--force)
+
+## --- Questions and evaluation ---
+ask: ## Ask one question: make ask q="Quem foi nomeado ...?" [k=5]
+	@test -n "$(q)" || (echo 'usage: make ask q="your question" [k=5]' && exit 1)
+	$(UV) python -m rag.answer "$(q)" $(if $(k),-k $(k))
+
+eval: ## Score the question set on the RAG triad [k=5]
+	$(UV) python -m rag.evaluation.run $(if $(k),-k $(k))

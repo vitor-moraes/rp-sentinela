@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     embedding_dim: int = 1024
     embedding_batch_size: int = 64
 
+    chat_model: str = "anthropic/claude-haiku-5.5"  # writes the answers
+    judge_model: str = "anthropic/claude-haiku-5.5"  # scores them in evaluations
+    retrieval_k: int = 5
+
     data_dir: Path = REPO_ROOT / "data" / "gazette"
 
     @property
