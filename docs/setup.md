@@ -31,8 +31,10 @@ The other values already work for local development:
 
 | Variable | Default | Notes |
 |----------|---------|-------|
-| `POSTGRES_PORT` | `5432` | Change it if the port is already in use, and update `DATABASE_URL` to match |
-| `DATABASE_URL` | `postgresql://sentinela:sentinela@localhost:5432/sentinela` | Used by the app and by the migrations |
+| `PROJECT_NAME` | `rag-app` | Name of this deployment: the Docker Compose project, the Grafana dashboard folder, the service name on traces and metrics, and the HTTP User-Agent |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `app` | The database docker compose creates. Applied only to a new database volume (`make db-reset`) |
+| `POSTGRES_PORT` | `5432` | Change it if the port is already in use |
+| `DATABASE_URL` | `postgresql://app:app@localhost:5432/app` | Used by the app and by the migrations. Keep it in sync with the four values above |
 | `EMBEDDING_MODEL` | `qwen/qwen3-embedding-8b` | Any embedding model on OpenRouter with at least 1024 dimensions |
 | `EMBEDDING_DIM` | `1024` | Must match the `vector(1024)` column in the migrations |
 | `CHAT_MODEL` | `anthropic/claude-haiku-5.5` | Writes the answers |

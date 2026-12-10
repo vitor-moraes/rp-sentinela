@@ -1,5 +1,5 @@
 [project]
-name = "rp-sentinela"
+name = "rag"
 version = "0.1.0"
 description = "Watchdog for the Ribeirão Preto official gazette"
 requires-python = ">=3.12,<3.13"

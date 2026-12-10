@@ -125,8 +125,9 @@ def setup(entrypoint: str) -> bool:
 def _resource(entrypoint: str):  # noqa: ANN202 - SDK type imported lazily
     from opentelemetry.sdk.resources import Resource
 
+    settings = get_settings()
     return Resource.create(
-        {"service.name": get_settings().otel_service_name, "rag.entrypoint": entrypoint}
+        {"service.name": settings.otel_service_name or settings.project_name, "rag.entrypoint": entrypoint}
     )
 
 

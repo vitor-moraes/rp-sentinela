@@ -48,7 +48,7 @@ An ingestion trace has the steps `download`, `parse`, `split_acts`, `prepare_act
 
 ## Dashboard
 
-`make grafana` prints the link to the **rp-sentinela** dashboard. The `source` filter at the top is `gazette` for now. It shows:
+`make grafana` prints the link to the dashboard. The `source` filter at the top is `gazette` for now. It shows:
 
 - **Questions:** count, p50 and p95 latency, and average cost per question. The targets are p95 ≤ 20 s and ≤ US$0.10 per question.
 - **Model calls:** cost, p95 latency and tokens by model.

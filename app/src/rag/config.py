@@ -15,7 +15,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=REPO_ROOT / ".env", extra="ignore")
 
-    database_url: str = "postgresql://sentinela:sentinela@localhost:5432/sentinela"
+    project_name: str = "rag-app"  # Compose project, telemetry service name, User-Agent
+
+    database_url: str = "postgresql://app:app@localhost:5432/app"
 
     openrouter_api_key: SecretStr | None = None
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
@@ -34,7 +36,7 @@ class Settings(BaseSettings):
 
     telemetry_enabled: bool = True
     otel_exporter_otlp_endpoint: str = "http://localhost:4318"
-    otel_service_name: str = "rp-sentinela"
+    otel_service_name: str | None = None  # defaults to project_name
     telemetry_capture_content: bool = True  # question and answer text on spans
     grafana_port: int = 3000
 

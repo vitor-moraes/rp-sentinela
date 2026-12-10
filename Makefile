@@ -1,4 +1,4 @@
-# rp-sentinela: run `make` to list the targets.
+# Run `make` to list the targets.
 
 -include .env
 export
@@ -26,10 +26,10 @@ logs-otel: ## Follow the telemetry stack logs
 	docker compose logs -f otel
 
 grafana: ## Print the Grafana URL (traces, metrics, logs, dashboard)
-	@echo "http://localhost:$${GRAFANA_PORT:-3000}/d/rp-sentinela  (user admin, password admin)"
+	@echo "http://localhost:$${GRAFANA_PORT:-3000}/d/overview  (user admin, password admin)"
 
 psql: ## Open a psql shell in the database
-	docker compose exec db psql -U sentinela -d sentinela
+	docker compose exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
 db-reset: ## Drop the database volume, start again and migrate
 	docker compose down -v

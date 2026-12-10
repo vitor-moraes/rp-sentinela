@@ -31,6 +31,8 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
+from rag.config import get_settings
+
 logger = logging.getLogger(__name__)
 
 CESPRO_ENDPOINT = "https://cespro.com.br/_data/api.php"
@@ -104,7 +106,7 @@ class GazetteClient:
         session.mount("https://", HTTPAdapter(max_retries=retry))
         session.headers.update(
             {
-                "User-Agent": "rp-sentinela/0.1",
+                "User-Agent": f"{get_settings().project_name}/0.1",
                 "Accept": "application/json, text/javascript, */*; q=0.01",
                 "X-Requested-With": "XMLHttpRequest",
                 "Referer": (

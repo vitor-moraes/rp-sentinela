@@ -1,16 +1,18 @@
+name: ${PROJECT_NAME:-rag-app}
+
 services:
   db:
     image: pgvector/pgvector:pg17
     environment:
-      POSTGRES_USER: sentinela
-      POSTGRES_PASSWORD: sentinela
-      POSTGRES_DB: sentinela
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      POSTGRES_DB: ${POSTGRES_DB:-app}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sentinela -d sentinela"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 2s
       timeout: 5s
       retries: 30
@@ -23,8 +25,10 @@ services:
       - "${OTLP_HTTP_PORT:-4318}:4318"
     volumes:
       - otel-data:/data
-      - ./infra/grafana/provisioning/rp-sentinela.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/rp-sentinela.yaml:ro
-      - ./infra/grafana/dashboards:/otel-lgtm/dashboards/rp-sentinela:ro
+      - ./infra/grafana/provisioning/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/project.yaml:ro
+      - ./infra/grafana/dashboards:/otel-lgtm/dashboards/project:ro
+    environment:
+      PROJECT_NAME: ${PROJECT_NAME:-rag-app}  # Grafana folder for the dashboards
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:3000/api/health && curl -s -o /dev/null http://localhost:4318/v1/traces"]
       interval: 5s
