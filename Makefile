@@ -1,0 +1,53 @@
+# rp-sentinela: run `make` to list the targets.
+
+-include .env
+export
+
+APP := cd app &&
+UV  := $(APP) uv run
+
+.DEFAULT_GOAL := help
+.PHONY: help up down logs psql db-reset migrate migration rollback install test ingest
+
+help: ## List the targets
+	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
+
+## --- Infra ---
+up: ## Start Postgres + pgvector and wait until it is healthy
+	docker compose up -d --wait
+
+down: ## Stop the containers (data is kept)
+	docker compose down
+
+logs: ## Follow the database logs
+	docker compose logs -f db
+
+psql: ## Open a psql shell in the database
+	docker compose exec db psql -U sentinela -d sentinela
+
+db-reset: ## Drop the database volume, start again and migrate
+	docker compose down -v
+	$(MAKE) up migrate
+
+## --- Migrations ---
+migrate: ## Apply all pending migrations
+	$(UV) alembic upgrade head
+
+migration: ## Create a new migration: make migration name="add topics"
+	@test -n "$(name)" || (echo 'usage: make migration name="what it does"' && exit 1)
+	$(UV) alembic revision -m "$(name)"
+
+rollback: ## Undo the last migration
+	$(UV) alembic downgrade -1
+
+## --- Dev ---
+install: ## Install Python and the dependencies
+	$(APP) uv sync
+
+test: ## Run the unit tests
+	$(UV) pytest
+
+## --- Ingestion ---
+ingest: ## Ingest editions: make ingest since=YYYY-MM-DD [until=YYYY-MM-DD] [force=1]
+	@test -n "$(since)" || (echo 'usage: make ingest since=YYYY-MM-DD [until=YYYY-MM-DD] [force=1]' && exit 1)
+	$(UV) python -m rag.ingestion.pipeline --since $(since) $(if $(until),--until $(until)) $(if $(force),--force)
