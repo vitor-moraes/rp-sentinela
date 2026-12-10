@@ -9,6 +9,8 @@ An AI agent that watches Ribeirão Preto. It reads what the city hall officially
 | **Diário Oficial** (Cespro) | Official acts: decrees, tenders, contracts | Cespro JSON API, once a night (editions come out between 17:00 and 18:30) |
 | **ACidade ON** | What the press says about the city | RSS feed with full text, every hour, skipping items already seen (by `guid`) |
 
+What each source is and what you can find in it: [docs/sources/](docs/sources/). Terms like *pregão*, *adjudicação* or *extrato* are explained in the [glossary](docs/glossary.md).
+
 ## Topics
 
 Both sources are classified into the same topics: **Health**, **Water & Sanitation**, **Infrastructure & Works**, **Mobility**, **Education** and **Procurement & Contracts**.
@@ -66,6 +68,15 @@ Run `make` to see every target. The step-by-step guide is in [docs/setup.md](doc
 | [Commands](docs/commands.md) | Every `make` target |
 | [Database](docs/database.md) | Tables, migrations and resetting the data |
 | [Observability](docs/observability.md) | OpenTelemetry traces, metrics and logs in Grafana: what is traced, how to search, the dashboard, sampling |
+
+**Sources and terms**
+
+| Doc | What it covers |
+|-----|----------------|
+| [Sources overview](docs/sources/README.md) | The two views (city hall and press), the shared topics, and how stories and acts are linked |
+| [Diário Oficial](docs/sources/diario-oficial.md) | What the official gazette is, what an edition contains, the kinds of acts |
+| [ACidade ON](docs/sources/acidade-on.md) | What the local news outlet is and what its feed contains |
+| [Glossary](docs/glossary.md) | Gazette and procurement terms (licitação, pregão, adjudicação, extrato, CNPJ…) |
 
 **RAG** ([docs/rag/](docs/rag/))
 
