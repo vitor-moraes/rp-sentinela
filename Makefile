@@ -7,13 +7,13 @@ APP := cd app &&
 UV  := $(APP) uv run
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs psql db-reset migrate migration rollback install test ingest ask eval
+.PHONY: help up down logs logs-otel grafana psql db-reset migrate migration rollback install test ingest ask eval
 
 help: ## List the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
 
 ## --- Infra ---
-up: ## Start Postgres + pgvector and wait until it is healthy
+up: ## Start Postgres + pgvector and the telemetry stack, and wait until healthy
 	docker compose up -d --wait
 
 down: ## Stop the containers (data is kept)
@@ -21,6 +21,12 @@ down: ## Stop the containers (data is kept)
 
 logs: ## Follow the database logs
 	docker compose logs -f db
+
+logs-otel: ## Follow the telemetry stack logs
+	docker compose logs -f otel
+
+grafana: ## Print the Grafana URL (traces, metrics, logs, dashboard)
+	@echo "http://localhost:$${GRAFANA_PORT:-3000}/d/rp-sentinela  (user admin, password admin)"
 
 psql: ## Open a psql shell in the database
 	docker compose exec db psql -U sentinela -d sentinela
