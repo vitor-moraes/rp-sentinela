@@ -32,6 +32,12 @@ class Settings(BaseSettings):
 
     data_dir: Path = REPO_ROOT / "data" / "gazette"
 
+    telemetry_enabled: bool = True
+    otel_exporter_otlp_endpoint: str = "http://localhost:4318"
+    otel_service_name: str = "rp-sentinela"
+    telemetry_capture_content: bool = True  # question and answer text on spans
+    grafana_port: int = 3000
+
     @property
     def sqlalchemy_url(self) -> str:
         """Alembic goes through SQLAlchemy, which needs the psycopg 3 driver named."""
