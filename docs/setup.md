@@ -176,7 +176,12 @@ Keyword matching ignores accents and word endings ("licitacao" = "licitação" =
 
 Options: `make ask q="..." k=12 mode=vector`. `mode=vector` turns keyword search off, which is useful for comparing.
 
-For a closer look at the raw hits, without an answer, use the notebook `app/quality_checks/semantic_search.ipynb` (`MODE` sets the search type).
+To debug one question step by step, use the notebook `app/quality_checks/rag_debug.ipynb` (kernel: `app/.venv`). Set `QUESTION`, or `QUESTION_ID` to load one from `app/evals/questions.yaml`, then run the cells in order:
+
+1. **Retrieval:** vector hits, BM25 tokens and hits, and the fused ranking with each chunk's rank in both lists (`MODE` sets the search type).
+2. **Sources:** the hits grouped into acts, exactly as the answer model sees them, and whether the expected act was found.
+3. **Generation:** the prompt size (`SHOW_PROMPT` prints it), the answer, its citations and token usage.
+4. **Metrics:** context relevance, groundedness and answer relevance, with the judge's reasons.
 
 ## 9. Evaluate (RAG triad)
 
