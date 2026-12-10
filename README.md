@@ -45,23 +45,37 @@ Needs Docker, `make` and [uv](https://docs.astral.sh/uv/) (it installs Python 3.
 ```bash
 cp .env.example .env        # then set OPENROUTER_API_KEY
 make install                # Python dependencies
-make up                     # Postgres + pgvector
+make up                     # Postgres + pgvector, and Grafana for telemetry
 make migrate                # create the tables
 make ingest since=2026-11-09 until=2026-11-13
 make ask q="Qual empresa vai fornecer notebooks para a FIPASE?"
 make eval                   # RAG triad scores
+make grafana                # dashboard and traces (OpenTelemetry)
 make test
 ```
 
-For the full step-by-step guide, see [docs/setup.md](docs/setup.md). Run `make` to see every target. `make migration name="..."` creates a new migration and `make rollback` undoes the last one.
+Run `make` to see every target. The step-by-step guide is in [docs/setup.md](docs/setup.md).
 
-### Ingestion
+## Documentation
 
-For each edition: download the PDF → split it into acts (portarias, decretos, extratos, editais…) using the page layout → mask CPFs → chunk → embed with `qwen/qwen3-embedding-8b` via OpenRouter (shortened to 1024 dimensions) → store in Postgres.
+**Getting started and shared infrastructure**
 
-- Short acts stay whole. Long acts are split where the topic changes (semantic chunking). Tender tables are split by rows.
-- Editions already stored are skipped. `force=1` re-ingests them.
-- PDFs are kept in `data/gazette/`, which is not committed.
+| Doc | What it covers |
+|-----|----------------|
+| [Setup](docs/setup.md) | Prerequisites, `.env`, install, start the stack, create the tables, first run, tests |
+| [Commands](docs/commands.md) | Every `make` target |
+| [Database](docs/database.md) | Tables, migrations and resetting the data |
+| [Observability](docs/observability.md) | OpenTelemetry traces, metrics and logs in Grafana: what is traced, how to search, the dashboard, sampling |
+
+**RAG** ([docs/rag/](docs/rag/))
+
+| Doc | What it covers |
+|-----|----------------|
+| [Ingestion](docs/rag/ingestion.md) | How editions become acts and chunks (parsing, CPF masking, chunking, embeddings), and how to check what was stored |
+| [Asking questions and retrieval](docs/rag/retrieval.md) | `make ask`, hybrid search (pgvector + BM25), hits vs sources, and the step-by-step debug notebook |
+| [Evaluation](docs/rag/evaluation.md) | The RAG triad (context relevance, groundedness, answer relevance), the question set and the reports |
+
+MCP servers and the agent will get their own folders (`docs/mcp/`, `docs/agents/`) as they are built.
 
 ## Project layout
 
@@ -74,7 +88,8 @@ For each edition: download the PDF → split it into acts (portarias, decretos, 
 | [app/src/rag/evaluation/](app/src/rag/evaluation/), [app/evals/](app/evals/) | RAG triad judge and the question set |
 | [app/migrations/](app/migrations/) | Alembic migrations (plain SQL) |
 | [app/tests/](app/tests/) | Unit tests |
-| [compose.yaml](compose.yaml) | Local Postgres + pgvector |
+| [app/src/rag/telemetry.py](app/src/rag/telemetry.py), [infra/grafana/](infra/grafana/) | OpenTelemetry setup and the Grafana dashboard |
+| [compose.yaml](compose.yaml) | Local Postgres + pgvector, and Grafana (traces, metrics, logs) |
 | [Makefile](Makefile) | Every command |
 
 ## Commit convention
