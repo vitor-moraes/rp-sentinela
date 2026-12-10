@@ -38,11 +38,40 @@ The `gazette` and `news` servers are read-only.
 - Text from the sources is treated as data, never as instructions.
 - News is used for search and citation only, never for training. Answers show short excerpts with a link.
 
+## Running locally
+
+Needs Docker, `make` and [uv](https://docs.astral.sh/uv/) (it installs Python 3.12 for you).
+
+```bash
+cp .env.example .env        # then set OPENROUTER_API_KEY
+make install                # Python dependencies
+make up                     # Postgres + pgvector
+make migrate                # create the tables
+make ingest since=2026-11-10 until=2026-11-13
+make test
+```
+
+For the full step-by-step guide, see [docs/setup.md](docs/setup.md). Run `make` to see every target. `make migration name="..."` creates a new migration and `make rollback` undoes the last one.
+
+### Ingestion
+
+For each edition: download the PDF → split it into acts (portarias, decretos, extratos, editais…) using the page layout → mask CPFs → chunk → embed with `qwen/qwen3-embedding-8b` via OpenRouter (shortened to 1024 dimensions) → store in Postgres.
+
+- Short acts stay whole. Long acts are split where the topic changes (semantic chunking). Tender tables are split by rows.
+- Editions already stored are skipped. `force=1` re-ingests them.
+- PDFs are kept in `data/gazette/`, which is not committed.
+
 ## Project layout
 
 | Path | What it is |
 |------|------------|
-| [app/src/rag/ingestion/download.py](app/src/rag/ingestion/download.py) | Diário Oficial downloader (Cespro API) |
+| [app/src/rag/ingestion/](app/src/rag/ingestion/) | Download, parsing, act splitting, CPF masking, chunking, pipeline |
+| [app/src/rag/embeddings.py](app/src/rag/embeddings.py) | OpenRouter embeddings |
+| [app/src/rag/db.py](app/src/rag/db.py) | Database access |
+| [app/migrations/](app/migrations/) | Alembic migrations (plain SQL) |
+| [app/tests/](app/tests/) | Unit tests |
+| [compose.yaml](compose.yaml) | Local Postgres + pgvector |
+| [Makefile](Makefile) | Every command |
 
 ## Commit convention
 
