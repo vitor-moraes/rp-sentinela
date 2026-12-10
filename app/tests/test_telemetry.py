@@ -1,0 +1,267 @@
+from contextlib import contextmanager
+from types import SimpleNamespace
+
+import pytest
+from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+from langchain_core.messages import AIMessage
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.outputs import ChatGeneration, LLMResult
+from opentelemetry.sdk.metrics.export import InMemoryMetricReader
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+from opentelemetry.trace import StatusCode
+
+import rag.answer as answer_module
+from rag import telemetry
+from rag.config import get_settings
+from rag.embeddings import OpenRouterEmbeddings
+from rag.ingestion import pipeline
+from rag.ingestion.parse import Line
+from rag.llm import TelemetryCallback, usage_cost
+from rag.retrieval import Source
+
+SPANS = InMemorySpanExporter()
+METRICS = InMemoryMetricReader()
+
+
+@pytest.fixture(scope="module", autouse=True)
+def providers():
+    # The global providers can be set once per process; every test here shares them.
+    telemetry.configure("test", span_processor=SimpleSpanProcessor(SPANS), metric_reader=METRICS)
+    yield
+    telemetry.shutdown()
+
+
+@pytest.fixture(autouse=True)
+def clean():
+    SPANS.clear()
+    yield
+
+
+def spans_by_name():
+    return {s.name: s for s in SPANS.get_finished_spans()}
+
+
+def metric_points(name):
+    data = METRICS.get_metrics_data()
+    return [
+        point
+        for rm in data.resource_metrics
+        for sm in rm.scope_metrics
+        for metric in sm.metrics
+        if metric.name == name
+        for point in metric.data.data_points
+    ]
+
+
+def llm_result(cost=0.001):
+    usage = {"prompt_tokens": 10, "completion_tokens": 5}
+    if cost is not None:
+        usage["cost"] = cost
+    return LLMResult(
+        generations=[[ChatGeneration(message=AIMessage("oi"), generation_info={"finish_reason": "stop"})]],
+        llm_output={"token_usage": usage, "model_name": "vendor/model-1"},
+    )
+
+
+# --- spans and roots ----------------------------------------------------------
+
+
+def test_root_span_sums_the_cost_of_calls_inside_it():
+    with telemetry.root_span("rag.ask", **{"rag.mode": "hybrid", "rag.unset": None}) as root:
+        with telemetry.span("step") as step:
+            telemetry.record_model_call(step, operation="chat", model="m", duration_s=0.1, cost_usd=0.002)
+        with telemetry.span("other") as other:
+            telemetry.record_model_call(other, operation="embeddings", model="e", duration_s=0.1, cost_usd=0.0005)
+
+    assert root.cost_usd == pytest.approx(0.0025)
+    assert root.trace_id and len(root.trace_id) == 32
+    spans = spans_by_name()
+    attrs = spans["rag.ask"].attributes
+    assert attrs["rag.cost_usd.total"] == pytest.approx(0.0025)
+    assert attrs["rag.mode"] == "hybrid" and "rag.unset" not in attrs
+    assert "rag.duration_s" in attrs
+    assert spans["step"].parent.span_id == spans["rag.ask"].context.span_id
+
+
+def test_root_span_starts_a_new_trace_even_inside_another_span():
+    with telemetry.span("outer"):
+        with telemetry.root_span("ingest.document"):
+            pass
+    spans = spans_by_name()
+    assert spans["ingest.document"].parent is None
+    assert spans["ingest.document"].context.trace_id != spans["outer"].context.trace_id
+
+
+def test_an_exception_sets_the_error_status_and_is_reraised():
+    with pytest.raises(ValueError):
+        with telemetry.span("rag.search.vector"):
+            raise ValueError("boom")
+    span = spans_by_name()["rag.search.vector"]
+    assert span.status.status_code is StatusCode.ERROR
+    assert span.events[0].name == "exception"
+
+
+def test_attributes_convert_dates_and_lists():
+    from datetime import date
+
+    with telemetry.span("s", **{"d": date(2026, 11, 10), "ids": [1, 2, None]}):
+        pass
+    attrs = spans_by_name()["s"].attributes
+    assert attrs["d"] == "2026-11-10" and list(attrs["ids"]) == [1, 2]
+
+
+def test_setup_is_off_without_a_collector(monkeypatch):
+    monkeypatch.setattr(telemetry, "_providers", [])
+    monkeypatch.setattr(telemetry, "_reachable", lambda endpoint: False)
+    assert telemetry.setup("ask") is False
+
+
+# --- chat calls -----------------------------------------------------------------
+
+
+def test_callback_records_genai_attributes_tokens_and_cost():
+    handler = TelemetryCallback("vendor/model-1")
+    with telemetry.root_span("rag.ask") as root:
+        handler.on_chat_model_start({}, [], run_id="run-1")
+        handler.on_llm_end(llm_result(), run_id="run-1")
+
+    attrs = spans_by_name()["chat vendor/model-1"].attributes
+    assert attrs["gen_ai.operation.name"] == "chat"
+    assert attrs["gen_ai.request.model"] == "vendor/model-1"
+    assert attrs["gen_ai.usage.input_tokens"] == 10 and attrs["gen_ai.usage.output_tokens"] == 5
+    assert attrs["rag.cost_usd"] == 0.001
+    assert list(attrs["gen_ai.response.finish_reasons"]) == ["stop"]
+    assert root.cost_usd == pytest.approx(0.001)
+    tokens = {p.attributes["gen_ai.token.type"] for p in metric_points("gen_ai.client.token.usage")}
+    assert tokens == {"input", "output"}
+
+
+def test_callback_without_cost_still_records_the_call():
+    handler = TelemetryCallback("m")
+    handler.on_chat_model_start({}, [], run_id="run-2")
+    handler.on_llm_end(llm_result(cost=None), run_id="run-2")
+    assert "rag.cost_usd" not in spans_by_name()["chat m"].attributes
+    assert usage_cost({"token_usage": {}}) is None
+
+
+def test_callback_error_ends_the_span_with_error_status():
+    handler = TelemetryCallback("m")
+    handler.on_chat_model_start({}, [], run_id="run-3")
+    handler.on_llm_error(TimeoutError("slow"), run_id="run-3")
+    assert spans_by_name()["chat m"].status.status_code is StatusCode.ERROR
+
+
+def test_callbacks_on_the_model_reach_composed_runnables():
+    # with_structured_output (the judge) is the model composed with a parser, like this.
+    model = GenericFakeChatModel(messages=iter([AIMessage("oi")]), callbacks=[TelemetryCallback("fake")])
+    with telemetry.span("rag.judge.groundedness"):
+        assert (model | StrOutputParser()).invoke("pergunta") == "oi"
+    spans = spans_by_name()
+    assert spans["chat fake"].parent.span_id == spans["rag.judge.groundedness"].context.span_id
+
+
+# --- embeddings -------------------------------------------------------------------
+
+
+class FakeEmbeddingsAPI:
+    def __init__(self, dim=4):
+        self.dim = dim
+        self.calls = []
+        self.embeddings = self
+
+    def create(self, model, input, encoding_format):
+        self.calls.append(list(input))
+        data = [SimpleNamespace(index=i, embedding=[1.0] * self.dim) for i in range(len(input))]
+        usage = SimpleNamespace(prompt_tokens=3 * len(input), cost=0.0001 * len(input))
+        return SimpleNamespace(data=data, usage=usage)
+
+
+def test_embeddings_make_one_span_per_batch_with_cost():
+    settings = get_settings().model_copy(update={"embedding_dim": 4, "embedding_batch_size": 2})
+    api = FakeEmbeddingsAPI()
+    embeddings = OpenRouterEmbeddings(settings, client=api)
+    with telemetry.root_span("ingest.document") as root:
+        vectors = embeddings.embed_array(["a", "b", "c"])
+
+    assert vectors.shape == (3, 4)
+    assert [len(c) for c in api.calls] == [2, 1]
+    batches = [s for s in SPANS.get_finished_spans() if s.name.startswith("embeddings")]
+    assert [s.attributes["rag.inputs"] for s in batches] == [2, 1]
+    assert batches[0].attributes["gen_ai.usage.input_tokens"] == 6
+    assert root.cost_usd == pytest.approx(0.0003)
+
+
+# --- question flow ---------------------------------------------------------------
+
+
+def fake_source():
+    return Source(
+        act_id=1, act_type="portaria", title="PORTARIA Nº 1", department="Gabinete",
+        published_on=None, edition="12.518", page=3, text="Nomeia Maria.", chunk_seqs=[0],
+        whole_act=True,
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize("capture", [True, False])
+def test_ask_makes_one_trace_with_retrieval_and_the_answer_call(monkeypatch, capture):
+    settings = get_settings().model_copy(update={"telemetry_capture_content": capture})
+    monkeypatch.setattr(answer_module, "get_settings", lambda: settings)
+    monkeypatch.setattr(telemetry, "get_settings", lambda: settings)
+
+    @contextmanager
+    def no_db():
+        yield None
+
+    def fake_retrieve(conn, embeddings, question, k, mode):
+        with telemetry.span("rag.retrieve"):
+            return [fake_source()]
+
+    model = GenericFakeChatModel(messages=iter([AIMessage("Maria [1].")]), callbacks=[TelemetryCallback("fake")])
+    monkeypatch.setattr(answer_module.db, "connect", no_db)
+    monkeypatch.setattr(answer_module, "OpenRouterEmbeddings", lambda s: None)
+    monkeypatch.setattr(answer_module, "retrieve", fake_retrieve)
+    monkeypatch.setattr(answer_module, "chat", lambda name: model)
+
+    result = answer_module.ask("Quem foi nomeada?")
+
+    spans = spans_by_name()
+    root = spans["rag.ask"]
+    assert root.parent is None
+    assert {spans["rag.retrieve"].parent.span_id, spans["chat fake"].parent.span_id} == {root.context.span_id}
+    assert root.attributes["rag.source"] == "gazette"
+    assert root.attributes["rag.sources"] == 1 and list(root.attributes["rag.cited"]) == [1]
+    assert root.attributes["rag.abstained"] is False
+    assert ("rag.question" in root.attributes) is capture
+    assert ("rag.answer" in root.attributes) is capture
+    assert result.trace_id == format(root.context.trace_id, "032x")
+
+
+# --- ingestion -------------------------------------------------------------------
+
+
+class ZeroEmbeddings:
+    model = "zero"
+
+    def embed_array(self, texts):
+        import numpy as np
+
+        return np.zeros((len(texts), 4), dtype=np.float32)
+
+
+def test_prepare_acts_records_the_gazette_steps_and_counts(monkeypatch):
+    lines = [
+        Line(page=1, text="PORTARIA Nº 1", size=6.8, bold=True, centered=True),
+        Line(page=1, text="Nomeia FULANO, CPF 529.982.247-25, para o cargo.", size=6.8, bold=False, centered=False),
+        Line(page=2, text="DECRETO Nº 2", size=6.8, bold=True, centered=True),
+        Line(page=2, text="Art. 1º Fica aprovado o regulamento.", size=6.8, bold=False, centered=False),
+    ]
+    monkeypatch.setattr(pipeline, "parse_pdf", lambda pdf: lines)
+
+    prepared = pipeline.prepare_acts("edition.pdf", ZeroEmbeddings())
+
+    spans = spans_by_name()
+    assert spans["parse"].attributes["rag.pages"] == 2
+    assert spans["split_acts"].attributes["rag.acts"] == 2
+    assert spans["prepare_acts"].attributes["rag.cpfs_masked"] == 1
+    assert spans["prepare_acts"].attributes["rag.chunks"] == sum(len(p.chunks) for p in prepared)
