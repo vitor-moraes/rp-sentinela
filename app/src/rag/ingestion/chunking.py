@@ -1,8 +1,9 @@
 """Split an act's text into chunks for retrieval.
 
 * Short acts (most portarias and extratos) stay whole.
-* Table-heavy acts (tender awards) are packed line by line, so table rows and
-  the supplier lines under them stay together.
+* Tender awards (see ``tables.py``) are packed by supplier block: a block is never
+  split across chunks unless it is too big, and then every piece repeats the
+  supplier and the table header. Other table-heavy acts are packed line by line.
 * Other long acts get semantic chunking: embed each sentence together with its
   neighbours, and start a new chunk where the distance between consecutive
   sentences is in the top ``100 - breakpoint_percentile`` percent, i.e. where
@@ -18,6 +19,7 @@ import numpy as np
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from rag.embeddings import OpenRouterEmbeddings
+from rag.ingestion.tables import SUPPLIER_PREFIX, is_table_header
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +93,44 @@ def _pack_lines(lines: list[str], max_chunk: int) -> list[str]:
     return [piece for chunk in chunks for piece in _hard_split(chunk, max_chunk)]
 
 
+def _supplier_units(lines: list[str], max_chunk: int) -> list[str]:
+    """Pieces of an award act that must not be cut: the preamble and each supplier block.
+
+    A block bigger than ``max_chunk`` is cut by rows, and every piece starts again
+    with the supplier line and the table header (the address only in the first piece).
+    """
+    starts = [i for i, line in enumerate(lines) if line.startswith(SUPPLIER_PREFIX)]
+    units = _pack_lines(lines[: starts[0]], max_chunk) if starts[0] else []
+    for start, end in zip(starts, [*starts[1:], len(lines)]):
+        block = lines[start:end]
+        if len("\n".join(block)) <= max_chunk:
+            units.append("\n".join(block))
+            continue
+        header_at = next((i for i, line in enumerate(block) if is_table_header(line)), None)
+        if header_at is None:
+            units.extend(_pack_lines(block, max_chunk))
+            continue
+        supplier, details, header = block[0], block[1:header_at], block[header_at]
+        first_context = [supplier, *details, header]
+        repeated_context = [supplier, header]
+        budget = max_chunk - len("\n".join(first_context)) - 1
+        for n, piece in enumerate(_pack_lines(block[header_at + 1 :], budget)):
+            context = first_context if n == 0 else repeated_context
+            units.append("\n".join([*context, piece]))
+    return units
+
+
+def _pack_units(units: list[str], max_chunk: int) -> list[str]:
+    """Greedily put whole units together while they fit in ``max_chunk``."""
+    chunks: list[str] = []
+    for unit in units:
+        if chunks and len(chunks[-1]) + len(unit) + 1 <= max_chunk:
+            chunks[-1] = f"{chunks[-1]}\n{unit}"
+        else:
+            chunks.append(unit)
+    return chunks
+
+
 def breakpoints(vectors: np.ndarray, percentile: float) -> list[int]:
     """Indexes ``i`` after which a new chunk starts (between sentence i and i+1)."""
     if len(vectors) < 2:
@@ -157,8 +197,10 @@ def chunk_act(
     text = "\n".join(lines)
     if len(text) <= config.max_single_chunk:
         return [text]
+    size = config.max_chunk // 2
+    if any(line.startswith(SUPPLIER_PREFIX) for line in lines):
+        return _pack_units(_supplier_units(lines, size), size)
     table_rows = sum(_TABLE_ROW in line for line in lines)
     if table_rows / len(lines) >= config.table_line_ratio:
-        size = config.max_chunk // 2
         return _merge_small(_pack_lines(lines, size), config.min_chunk, size)
     return semantic_chunks(lines, embeddings, config)

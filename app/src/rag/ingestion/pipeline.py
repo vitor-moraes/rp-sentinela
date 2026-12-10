@@ -26,6 +26,7 @@ from rag.ingestion.chunking import chunk_act
 from rag.ingestion.download import Edition, GazetteClient, GazetteStore
 from rag.ingestion.parse import parse_pdf
 from rag.ingestion.pii import mask_cpf
+from rag.ingestion.tables import restructure_awards
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,8 @@ class PreparedAct:
     title: str  # masked
     content: str  # masked
     chunks: list[str]
+    supplier_blocks: int = 0
+    totals_mismatches: int = 0
 
     def embedding_inputs(self) -> list[str]:
         """Chunks after the first lose the act's title, so it is added back for the embedding."""
@@ -46,9 +49,21 @@ class PreparedAct:
 def prepare_acts(pdf: Path, embeddings: OpenRouterEmbeddings) -> list[PreparedAct]:
     prepared = []
     for act in split_acts(parse_pdf(pdf)):
-        content = mask_cpf(act.content)
+        # Tender award tables: put each supplier above its own rows before anything else.
+        lines, blocks = restructure_awards(act.lines)
+        mismatches = 0
+        for block in blocks:
+            if not block.totals_match:
+                mismatches += 1
+                logger.warning(
+                    "%s p.%d: rows of %s add up to %s, VALOR EMPRESA says %s",
+                    act.title, act.page_start, block.name, block.rows_total, block.total,
+                )  # fmt: skip
+        content = mask_cpf("\n".join(lines))
         chunks = chunk_act(content.splitlines(), embeddings)
-        prepared.append(PreparedAct(act, mask_cpf(act.title), content, chunks))
+        prepared.append(
+            PreparedAct(act, mask_cpf(act.title), content, chunks, len(blocks), mismatches)
+        )
     return prepared
 
 
@@ -57,8 +72,8 @@ def ingest_edition(
     edition: Edition,
     pdf: Path,
     embeddings: OpenRouterEmbeddings,
-) -> tuple[int, int]:
-    """Store one edition. Returns (acts, chunks). The caller owns the transaction."""
+) -> dict[str, int]:
+    """Store one edition and return counts for the log. The caller owns the transaction."""
     prepared = prepare_acts(pdf, embeddings)
     inputs = [text for p in prepared for text in p.embedding_inputs()]
     vectors = embeddings.embed_array(inputs)
@@ -78,7 +93,12 @@ def ingest_edition(
             embeddings.model,
         )  # fmt: skip
         offset += n
-    return len(prepared), len(inputs)
+    return {
+        "acts": len(prepared),
+        "chunks": len(inputs),
+        "supplier_blocks": sum(p.supplier_blocks for p in prepared),
+        "totals_mismatches": sum(p.totals_mismatches for p in prepared),
+    }
 
 
 def run(since: date, until: date, *, force: bool = False) -> int:
@@ -100,15 +120,16 @@ def run(since: date, until: date, *, force: bool = False) -> int:
                 pdf = store.pdf_path(edition) if store.has(edition) else store.save(client, edition)
                 with conn.transaction():
                     db.delete_edition(conn, edition.cespro_id)
-                    acts, chunks = ingest_edition(conn, edition, pdf, embeddings)
+                    stats = ingest_edition(conn, edition, pdf, embeddings)
             except Exception:
                 logger.exception("failed %s", label)
                 failures += 1
                 continue
             done += 1
             logger.info(
-                "ingested %s: %d acts, %d chunks in %.1fs",
-                label, acts, chunks, time.monotonic() - started,
+                "ingested %s: %d acts, %d chunks, %d supplier blocks (%d totals mismatches) in %.1fs",
+                label, stats["acts"], stats["chunks"], stats["supplier_blocks"],
+                stats["totals_mismatches"], time.monotonic() - started,
             )  # fmt: skip
 
     logger.info("done: %d ingested, %d skipped, %d failed", done, skipped, failures)
