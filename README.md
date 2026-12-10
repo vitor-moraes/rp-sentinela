@@ -18,7 +18,7 @@ For each topic you see the press view and the city-hall view side by side. When 
 ## How it works
 
 1. **Ingestion**: download gazettes and news, then split each gazette into acts. Tender tables go to a database and text goes to search. Personal IDs (CPF) are masked; company IDs (CNPJ) are kept.
-2. **RAG**: hybrid search over acts and articles, and SQL for numbers and totals.
+2. **RAG**: hybrid search (pgvector semantic search + BM25 keyword search) over acts and articles, and SQL for numbers and totals.
 3. **Question answering**: the agent decides where to look, retrieves the evidence and answers in neutral language, citing its sources.
 4. **Human in the loop**: every answer and summary gets a quality score. If the score is low, a person reviews it for clarity before it is shown or sent.
 

@@ -37,7 +37,8 @@ The other values already work for local development:
 | `EMBEDDING_DIM` | `1024` | Must match the `vector(1024)` column in the migrations |
 | `CHAT_MODEL` | `anthropic/claude-haiku-5.5` | Writes the answers |
 | `JUDGE_MODEL` | `anthropic/claude-haiku-5.5` | Scores the answers in `make eval` |
-| `RETRIEVAL_K` | `5` | How many chunks each question retrieves |
+| `RETRIEVAL_K` | `8` | How many chunks each question retrieves (then grouped into acts) |
+| `RETRIEVAL_MODE` | `hybrid` | `hybrid` (semantic + BM25 keyword search) or `vector` (semantic only) |
 
 `.env` is in `.gitignore`. Never commit it.
 
@@ -155,9 +156,27 @@ EOF
 make ask q="Quem foi nomeado Gerente de Gestão Democrática da Secretaria de Educação?"
 ```
 
-The system finds the 5 most similar chunks (`k=8` to change it), and `CHAT_MODEL` writes an answer using only those chunks, citing them as `[1]`, `[2]`… The sources are listed below the answer, with `*` on the ones it cited. If the chunks don't hold the answer, it replies *"Não encontrei essa informação nas fontes disponíveis."*
+`CHAT_MODEL` answers using only what retrieval finds, citing it as `[1]`, `[2]`… The sources are listed below the answer, with `*` on the ones it cited. If they don't hold the answer, it replies *"Não encontrei essa informação nas fontes disponíveis."*
 
-For a closer look at what search returns, without an answer, use the notebook `app/quality_checks/semantic_search.ipynb`.
+### How retrieval works
+
+Retrieval searches small pieces (chunks), but the answer model sees whole acts:
+
+- **Hit**: one chunk returned by search. Search works best on small pieces.
+- **Source**: one act, built from its hits, as shown to the answer model. A small act (up to 3,000 characters) is sent whole. A big act is sent as its header (title, number, object), the list of all its suppliers if it is a tender award, and the matched chunks, with `[...]` wherever text was left out. That way the model always knows which act a piece belongs to.
+
+Search is **hybrid** by default. Two searches run and their rankings are merged:
+
+| Search | How | Good at |
+|--------|-----|---------|
+| Semantic | pgvector, cosine distance between the question's embedding and each chunk's | Same meaning with different words ("roçada de gramados" ≈ "manutenção de áreas verdes") |
+| Keyword | BM25 (`rank_bm25`) over all chunks, built in memory from the database and rebuilt after each ingest | Exact terms: CNPJs, "Pregão nº 0211/2026", contract numbers, supplier names |
+
+Keyword matching ignores accents and word endings ("licitacao" = "licitação" = "licitações"). IDs match with or without punctuation. The two rankings are merged with Reciprocal Rank Fusion: each chunk scores `1/(60 + rank)` in each list. The top `k=8` chunks are kept and grouped into acts.
+
+Options: `make ask q="..." k=12 mode=vector`. `mode=vector` turns keyword search off, which is useful for comparing.
+
+For a closer look at the raw hits, without an answer, use the notebook `app/quality_checks/semantic_search.ipynb` (`MODE` sets the search type).
 
 ## 9. Evaluate (RAG triad)
 
@@ -169,16 +188,16 @@ This runs every question in `app/evals/questions.yaml`: retrieve, answer, then a
 
 | Metric | Question it answers | How it is scored |
 |--------|---------------------|------------------|
-| **Context relevance** | Are the retrieved chunks about the question? | Share of the `k` chunks the judge marks as relevant. With one relevant act and `k=5`, the best possible is 0.2, so read it as precision. |
-| **Groundedness** | Is every claim in the answer backed by the chunks? | The judge lists the answer's claims and checks each one. An honest "not found" counts as grounded. |
+| **Context relevance** | Are the retrieved acts about the question? | Share of the sources (acts) the judge marks as relevant. When only one act holds the answer, a low score just means the others were noise, so read it as precision. |
+| **Groundedness** | Is every claim in the answer backed by the sources? | The judge lists the answer's claims and checks each one. An honest "not found" counts as grounded. |
 | **Answer relevance** | Does the answer address the question? | The judge's rating from 1 to 5, mapped to 0–1. |
 
 It also checks, without a judge:
 
-- `act@k`: the position of the act that holds the answer in the results (`-` means it was not retrieved).
+- `act@`: the position of the act that holds the answer among the sources (`-` means it was not retrieved).
 - Abstention: unanswerable questions should get "not found", and answerable ones should not.
 
-The table goes to the terminal, and the full run is saved to `app/evals/reports/<timestamp>.json` (not committed). The file holds the chunks, the answers, the scores and the judge's reasons.
+To compare search types, run `make eval mode=vector` and `make eval mode=hybrid`. The table goes to the terminal, and the full run is saved to `app/evals/reports/<timestamp>-<mode>.json` (not committed). The file holds the sources, the answers, the scores and the judge's reasons.
 
 **Check the judge before trusting the numbers.** Read a few results in the report and decide for yourself whether the scores make sense. This matters even more when the judge is the same model as the one answering.
 
@@ -205,8 +224,8 @@ The unit tests run offline. They need neither the database nor an API key.
 | `make migrate` | Apply the pending migrations |
 | `make rollback` | Undo the last migration |
 | `make ingest since=... [until=...] [force=1]` | Ingest editions |
-| `make ask q="..." [k=5]` | Ask one question and get an answer with sources |
-| `make eval [k=5]` | Score the question set on the RAG triad |
+| `make ask q="..." [k=8] [mode=hybrid\|vector]` | Ask one question and get an answer with sources |
+| `make eval [k=8] [mode=hybrid\|vector]` | Score the question set on the RAG triad |
 
 ## Changing the database schema
 
