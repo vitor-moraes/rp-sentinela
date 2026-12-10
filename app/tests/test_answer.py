@@ -4,14 +4,14 @@ from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
 from rag.answer import NOT_FOUND, Answer, answer, build_messages, format_sources
 from rag.evaluation.triad import abstained
-from rag.retrieval import Hit
+from rag.retrieval import Source
 
 
-def hit(n: int, content: str = "texto") -> Hit:
-    return Hit(
-        score=0.5, act_id=n, chunk_seq=0, act_type="portaria", title=f"PORTARIA Nº {n}",
+def hit(n: int, content: str = "texto") -> Source:
+    return Source(
+        act_id=n, act_type="portaria", title=f"PORTARIA Nº {n}",
         department="Gabinete do Prefeito", published_on=date(2026, 11, 10), edition="12.518",
-        page=2, content=content,
+        page=2, text=content, chunk_seqs=[0], whole_act=True,
     )  # fmt: skip
 
 

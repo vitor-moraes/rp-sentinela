@@ -60,6 +60,25 @@
   expected_act: {date: 2026-11-10, title: EXTRATO TERMO DE CONVÊNIO Nº 214/2026, contains: Santa Casa}
   reference: Sim, Termo de Convênio nº 214/2026, para custeio de serviços de saúde do SUS com recursos de emenda parlamentar.
 
+# Exact-term questions: an ID or number that vector search alone tends to miss.
+- id: cnpj-o-caminho
+  question: Qual empresa tem o CNPJ 41.992.588/0001-94 e o que ela venceu?
+  answerable: true
+  expected_act: {date: 2026-11-10, title: EDITAL DE ADJUDICAÇÃO, contains: 41.992.588/0001-94}
+  reference: O Caminho RP Comércio Atacadista de Mercadorias Ltda, adjudicada no Pregão Eletrônico nº 0127/2026 (hortifruti para a Educação), R$ 551.097,00.
+
+- id: pregao-0211-2026
+  question: Qual é o objeto do Pregão Eletrônico nº 0211/2026 e o preço máximo estimado?
+  answerable: true
+  expected_act: {date: 2026-11-12, title: AVISO DE LICITAÇÃO, contains: 0211/2026}
+  reference: Serviços em áreas verdes públicas (roçada com coleta de resíduos verdes, ajardinamento, irrigação e limpeza); preço máximo estimado R$ 57.264.593,28.
+
+- id: contrato-1490-2026
+  question: Quem é a contratada do Contrato nº 1490/2026 e qual o valor?
+  answerable: true
+  expected_act: {date: 2026-11-09, title: EXTRATO DE CONTRATO, contains: 1490/2026}
+  reference: Ponto e Letra Assessoria de Imprensa Ltda, serviços de jornalismo para a Fundação Hospital Santa Lydia por 24 meses, R$ 288.000,00.
+
 - id: salario-prefeito
   question: Qual é o salário do prefeito de Ribeirão Preto?
   answerable: false
