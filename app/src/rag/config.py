@@ -1,0 +1,37 @@
+"""Runtime settings, read from environment variables or the repo-root ``.env``."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=REPO_ROOT / ".env", extra="ignore")
+
+    database_url: str = "postgresql://sentinela:sentinela@localhost:5432/sentinela"
+
+    openrouter_api_key: SecretStr | None = None
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+
+    embedding_model: str = "qwen/qwen3-embedding-8b"
+    # Must match the vector(N) column created by the migrations.
+    embedding_dim: int = 1024
+    embedding_batch_size: int = 64
+
+    data_dir: Path = REPO_ROOT / "data" / "gazette"
+
+    @property
+    def sqlalchemy_url(self) -> str:
+        """Alembic goes through SQLAlchemy, which needs the psycopg 3 driver named."""
+        return self.database_url.replace("postgresql://", "postgresql+psycopg://", 1)
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
