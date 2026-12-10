@@ -79,6 +79,7 @@ class KeywordIndex:
         self.fingerprint = fingerprint
         self._terms = [frozenset(doc_tokens) for doc_tokens in tokens]
         self._bm25 = BM25Okapi(tokens) if tokens else None
+        self.build_seconds: float | None = None  # set by ``build``; None when reused from cache
 
     @classmethod
     def build(cls, conn: psycopg.Connection) -> KeywordIndex:
@@ -94,7 +95,8 @@ class KeywordIndex:
         ).fetchall()
         docs = [_Doc(r[0], r[2], r[3]) for r in rows]
         index = cls(docs, [tokenize(r[1]) for r in rows], _fingerprint(conn))
-        logger.info("BM25 index: %d chunks in %.2fs", len(docs), time.monotonic() - started)
+        index.build_seconds = round(time.monotonic() - started, 3)
+        logger.info("BM25 index: %d chunks in %.2fs", len(docs), index.build_seconds)
         return index
 
     def search(
@@ -143,4 +145,6 @@ def get_index(conn: psycopg.Connection) -> KeywordIndex:
     global _cache
     if _cache is None or _cache.fingerprint != _fingerprint(conn):
         _cache = KeywordIndex.build(conn)
+    else:
+        _cache.build_seconds = None  # reused: no build in this call
     return _cache

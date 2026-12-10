@@ -6,7 +6,9 @@ check whether the score makes sense.
 
 from __future__ import annotations
 
+import functools
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -14,7 +16,8 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field, field_validator
 
-from rag.answer import NOT_FOUND, Answer, format_sources
+from rag import telemetry
+from rag.answer import Answer, format_sources
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,6 +95,24 @@ def _ask(judge: BaseChatModel, schema: type[BaseModel], instructions: str, body:
 # --- metrics ----------------------------------------------------------------
 
 
+def _traced(metric: str) -> Callable[[Callable[..., Score]], Callable[..., Score]]:
+    """One ``rag.judge.<metric>`` span per judgement (the judge's chat span goes under it)."""
+
+    def decorate(fn: Callable[..., Score]) -> Callable[..., Score]:
+        @functools.wraps(fn)
+        def wrapper(judge: BaseChatModel, answer: Answer) -> Score:
+            with telemetry.span(f"rag.judge.{metric}") as current:
+                score = fn(judge, answer)
+                current.set_attribute(f"eval.{metric}", score.value)
+                telemetry.eval_score.record(score.value, {"eval.metric": metric})
+                return score
+
+        return wrapper
+
+    return decorate
+
+
+@_traced("context_relevance")
 def context_relevance(judge: BaseChatModel, answer: Answer) -> Score:
     if not answer.sources:
         return Score(0.0, "nenhuma fonte recuperada")
@@ -109,6 +130,7 @@ def score_context(verdict: ContextVerdict, n_sources: int) -> Score:
     return Score(len(relevant) / n_sources, reasons)
 
 
+@_traced("groundedness")
 def groundedness(judge: BaseChatModel, answer: Answer) -> Score:
     sources = format_sources(answer.sources) if answer.sources else "(nenhuma fonte)"
     verdict = _ask(
@@ -127,6 +149,7 @@ def score_groundedness(verdict: GroundednessVerdict) -> Score:
     return Score(supported / len(verdict.claims), reasons)
 
 
+@_traced("answer_relevance")
 def answer_relevance(judge: BaseChatModel, answer: Answer) -> Score:
     verdict = _ask(
         judge, RelevanceVerdict, RELEVANCE_PROMPT,
@@ -141,4 +164,4 @@ def score_relevance(verdict: RelevanceVerdict) -> Score:
 
 
 def abstained(answer: Answer) -> bool:
-    return NOT_FOUND.lower().rstrip(".") in answer.text.lower()
+    return answer.abstained

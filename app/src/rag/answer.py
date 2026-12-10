@@ -6,16 +6,17 @@
 from __future__ import annotations
 
 import argparse
+import logging
 import re
 from dataclasses import dataclass, field
 
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from rag import db
+from rag import db, telemetry
 from rag.config import get_settings
 from rag.embeddings import OpenRouterEmbeddings
-from rag.llm import chat
+from rag.llm import chat, usage_cost
 from rag.retrieval import Mode, Source, retrieve
 
 NOT_FOUND = "Não encontrei essa informação nas fontes disponíveis."
@@ -38,6 +39,8 @@ class Answer:
     text: str
     sources: list[Source]
     usage: dict[str, int] = field(default_factory=dict)
+    cost_usd: float | None = None  # OpenRouter's cost for the answer call
+    trace_id: str | None = None  # set by ``ask``: the question's trace in Grafana Tempo
 
     @property
     def cited(self) -> list[int]:
@@ -47,6 +50,11 @@ class Answer:
             if 1 <= n <= len(self.sources) and n not in seen:
                 seen.append(n)
         return seen
+
+    @property
+    def abstained(self) -> bool:
+        """The model said the sources don't hold the answer."""
+        return NOT_FOUND.lower().rstrip(".") in self.text.lower()
 
 
 def format_sources(sources: list[Source]) -> str:
@@ -69,15 +77,42 @@ def answer(question: str, sources: list[Source], model: BaseChatModel | None = N
     model = model or chat(get_settings().chat_model)
     response = model.invoke(build_messages(question, sources))
     usage = dict(getattr(response, "usage_metadata", None) or {})
+    cost = usage_cost(getattr(response, "response_metadata", None))
     text = str(response.content).strip()
-    return Answer(question=question, text=text, sources=sources, usage=usage)
+    return Answer(question=question, text=text, sources=sources, usage=usage, cost_usd=cost)
+
+
+def describe(result: Answer) -> dict[str, object]:
+    """Span attributes for an answered question; text only when content capture is on."""
+    attributes: dict[str, object] = {
+        "rag.sources": len(result.sources),
+        "rag.cited": result.cited,
+        "rag.abstained": result.abstained,
+        "gen_ai.usage.input_tokens": result.usage.get("input_tokens"),
+        "gen_ai.usage.output_tokens": result.usage.get("output_tokens"),
+    }
+    if telemetry.capture_content():
+        attributes["rag.answer"] = result.text
+    return attributes
 
 
 def ask(question: str, k: int | None = None, mode: Mode | None = None) -> Answer:
-    """Retrieve and answer in one call."""
-    with db.connect() as conn:
-        sources = retrieve(conn, OpenRouterEmbeddings(get_settings()), question, k, mode=mode)
-    return answer(question, sources)
+    """Retrieve and answer in one call: one ``rag.ask`` trace."""
+    settings = get_settings()
+    mode = mode or settings.retrieval_mode
+    attributes = {"rag.source": "gazette", "rag.mode": mode, "rag.k": k or settings.retrieval_k}
+    if telemetry.capture_content():
+        attributes["rag.question"] = question
+    with telemetry.root_span("rag.ask", **attributes) as root:
+        with db.connect() as conn:
+            sources = retrieve(conn, OpenRouterEmbeddings(settings), question, k, mode=mode)
+        result = answer(question, sources)
+        telemetry.set_attributes(root.span, describe(result))
+    labels = {"rag.mode": mode, "rag.source": "gazette"}
+    telemetry.question_duration.record(root.duration_s, labels)
+    telemetry.question_cost.record(root.cost_usd, labels)
+    result.trace_id = root.trace_id
+    return result
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -87,13 +122,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mode", choices=["vector", "hybrid"], help="default: RETRIEVAL_MODE")
     args = parser.parse_args(argv)
 
-    result = ask(args.question, args.k, args.mode)
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    telemetry.setup("ask")
+    try:
+        result = ask(args.question, args.k, args.mode)
+    finally:
+        telemetry.shutdown()
     print(f"\n{result.text}\n\nFontes:")
     for i, source in enumerate(result.sources, 1):
         mark = "*" if i in result.cited else " "
         part = "ato inteiro" if source.whole_act else f"trechos {source.chunk_seqs}"
         print(f" {mark}[{i}] {source.citation}  ({part}, act_id {source.act_id})")
     print("\n * = citada na resposta")
+    tokens = f"{result.usage.get('input_tokens', 0)} in / {result.usage.get('output_tokens', 0)} out"
+    cost = f"US$ {result.cost_usd:.5f}" if result.cost_usd is not None else "custo indisponível"
+    print(f"\nresposta: {tokens} tokens, {cost}")
+    if result.trace_id:
+        print(f"trace: {result.trace_id}")
     return 0
 
 

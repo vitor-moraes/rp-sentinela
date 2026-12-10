@@ -16,19 +16,22 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+import numpy as np
 import psycopg
 
-from rag import db
+from rag import db, telemetry
 from rag.config import get_settings
 from rag.embeddings import OpenRouterEmbeddings
 from rag.ingestion.acts import Act, split_acts
 from rag.ingestion.chunking import chunk_act
 from rag.ingestion.download import Edition, GazetteClient, GazetteStore
 from rag.ingestion.parse import parse_pdf
-from rag.ingestion.pii import mask_cpf
+from rag.ingestion.pii import CPF_MASK, mask_cpf
 from rag.ingestion.tables import restructure_awards
 
 logger = logging.getLogger(__name__)
+
+SOURCE = "gazette"  # value of the rag.source attribute and metric label
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +42,7 @@ class PreparedAct:
     chunks: list[str]
     supplier_blocks: int = 0
     totals_mismatches: int = 0
+    cpfs_masked: int = 0
 
     def embedding_inputs(self) -> list[str]:
         """Chunks after the first lose the act's title, so it is added back for the embedding."""
@@ -47,24 +51,40 @@ class PreparedAct:
 
 
 def prepare_acts(pdf: Path, embeddings: OpenRouterEmbeddings) -> list[PreparedAct]:
-    prepared = []
-    for act in split_acts(parse_pdf(pdf)):
-        # Tender award tables: put each supplier above its own rows before anything else.
-        lines, blocks = restructure_awards(act.lines)
-        mismatches = 0
-        for block in blocks:
-            if not block.totals_match:
-                mismatches += 1
-                logger.warning(
-                    "%s p.%d: rows of %s add up to %s, VALOR EMPRESA says %s",
-                    act.title, act.page_start, block.name, block.rows_total, block.total,
-                )  # fmt: skip
-        content = mask_cpf("\n".join(lines))
-        chunks = chunk_act(content.splitlines(), embeddings)
-        prepared.append(
-            PreparedAct(act, mask_cpf(act.title), content, chunks, len(blocks), mismatches)
-        )
+    with telemetry.span("parse") as current:
+        lines = parse_pdf(pdf)
+        current.set_attribute("rag.lines", len(lines))
+        current.set_attribute("rag.pages", max((line.page for line in lines), default=0))
+    with telemetry.span("split_acts") as current:
+        acts = split_acts(lines)
+        current.set_attribute("rag.acts", len(acts))
+    with telemetry.span("prepare_acts") as current:
+        prepared = [_prepare(act, embeddings) for act in acts]
+        telemetry.set_attributes(current, {
+            "rag.supplier_blocks": sum(p.supplier_blocks for p in prepared),
+            "rag.totals_mismatches": sum(p.totals_mismatches for p in prepared),
+            "rag.cpfs_masked": sum(p.cpfs_masked for p in prepared),
+            "rag.chunks": sum(len(p.chunks) for p in prepared),
+        })  # fmt: skip
     return prepared
+
+
+def _prepare(act: Act, embeddings: OpenRouterEmbeddings) -> PreparedAct:
+    # Tender award tables: put each supplier above its own rows before anything else.
+    lines, blocks = restructure_awards(act.lines)
+    mismatches = 0
+    for block in blocks:
+        if not block.totals_match:
+            mismatches += 1
+            logger.warning(
+                "%s p.%d: rows of %s add up to %s, VALOR EMPRESA says %s",
+                act.title, act.page_start, block.name, block.rows_total, block.total,
+            )  # fmt: skip
+    raw = "\n".join(lines)
+    content = mask_cpf(raw)
+    masked = content.count(CPF_MASK) - raw.count(CPF_MASK)
+    chunks = chunk_act(content.splitlines(), embeddings)
+    return PreparedAct(act, mask_cpf(act.title), content, chunks, len(blocks), mismatches, masked)
 
 
 def ingest_edition(
@@ -76,8 +96,28 @@ def ingest_edition(
     """Store one edition and return counts for the log. The caller owns the transaction."""
     prepared = prepare_acts(pdf, embeddings)
     inputs = [text for p in prepared for text in p.embedding_inputs()]
-    vectors = embeddings.embed_array(inputs)
+    with telemetry.span("embed", **{"rag.chunks": len(inputs)}):
+        vectors = embeddings.embed_array(inputs)
 
+    with telemetry.span("store", **{"rag.acts": len(prepared), "rag.chunks": len(inputs)}):
+        _store(conn, edition, pdf, prepared, vectors, embeddings.model)
+    return {
+        "acts": len(prepared),
+        "chunks": len(inputs),
+        "supplier_blocks": sum(p.supplier_blocks for p in prepared),
+        "totals_mismatches": sum(p.totals_mismatches for p in prepared),
+        "cpfs_masked": sum(p.cpfs_masked for p in prepared),
+    }
+
+
+def _store(
+    conn: psycopg.Connection,
+    edition: Edition,
+    pdf: Path,
+    prepared: list[PreparedAct],
+    vectors: np.ndarray,
+    model: str,
+) -> None:
     db.insert_edition(conn, edition, pdf)
     offset = 0
     for p in prepared:
@@ -89,16 +129,17 @@ def ingest_edition(
         )  # fmt: skip
         n = len(p.chunks)
         db.insert_chunks(
-            conn, edition.cespro_id, act_id, p.chunks, vectors[offset : offset + n],
-            embeddings.model,
+            conn, edition.cespro_id, act_id, p.chunks, vectors[offset : offset + n], model,
         )  # fmt: skip
         offset += n
-    return {
-        "acts": len(prepared),
-        "chunks": len(inputs),
-        "supplier_blocks": sum(p.supplier_blocks for p in prepared),
-        "totals_mismatches": sum(p.totals_mismatches for p in prepared),
-    }
+
+
+def _download(client: GazetteClient, store: GazetteStore, edition: Edition) -> Path:
+    with telemetry.span("download") as current:
+        cached = store.has(edition)
+        pdf = store.pdf_path(edition) if cached else store.save(client, edition)
+        telemetry.set_attributes(current, {"rag.cached": cached, "rag.bytes": pdf.stat().st_size})
+        return pdf
 
 
 def run(since: date, until: date, *, force: bool = False) -> int:
@@ -111,20 +152,37 @@ def run(since: date, until: date, *, force: bool = False) -> int:
     with db.connect() as conn:
         for edition in client.editions(since, until):
             label = f"{edition.published_on} #{edition.number} ({edition.cespro_id})"
-            if db.edition_exists(conn, edition.cespro_id) and not force:
+            started = time.monotonic()
+            with telemetry.root_span("ingest.document", **{
+                "rag.source": SOURCE, "gazette.cespro_id": edition.cespro_id,
+                "gazette.number": edition.number, "gazette.published_on": edition.published_on,
+                "gazette.is_extra": edition.is_extra,
+            }) as root:  # fmt: skip
+                status, failure = "ingested", None
+                if db.edition_exists(conn, edition.cespro_id) and not force:
+                    status = "skipped"
+                else:
+                    try:
+                        pdf = _download(client, store, edition)
+                        with conn.transaction():
+                            db.delete_edition(conn, edition.cespro_id)
+                            stats = ingest_edition(conn, edition, pdf, embeddings)
+                    except Exception as error:
+                        telemetry.mark_error(root.span, error)
+                        status, failure = "failed", error
+                root.span.set_attribute("rag.status", status)
+            labels = {"rag.source": SOURCE}
+            telemetry.ingest_documents.add(1, {**labels, "rag.status": status})
+            if status == "skipped":
                 logger.info("skip %s: already ingested", label)
                 skipped += 1
                 continue
-            started = time.monotonic()
-            try:
-                pdf = store.pdf_path(edition) if store.has(edition) else store.save(client, edition)
-                with conn.transaction():
-                    db.delete_edition(conn, edition.cespro_id)
-                    stats = ingest_edition(conn, edition, pdf, embeddings)
-            except Exception:
-                logger.exception("failed %s", label)
+            if status == "failed":
+                logger.error("failed %s", label, exc_info=failure)
                 failures += 1
                 continue
+            telemetry.ingest_chunks.add(stats["chunks"], labels)
+            telemetry.ingest_duration.record(root.duration_s, labels)
             done += 1
             logger.info(
                 "ingested %s: %d acts, %d chunks, %d supplier blocks (%d totals mismatches) in %.1fs",
@@ -151,8 +209,13 @@ def main(argv: list[str] | None = None) -> int:
         level=logging.DEBUG if args.debug else logging.INFO,
         format="%(asctime)s %(levelname)-7s %(name)s: %(message)s",
     )
-    logging.getLogger("httpx").setLevel(logging.WARNING)
-    return run(args.since, until, force=args.force)
+    for noisy in ("httpx", "httpx2", "openai"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
+    telemetry.setup("ingest")
+    try:
+        return run(args.since, until, force=args.force)
+    finally:
+        telemetry.shutdown()
 
 
 if __name__ == "__main__":

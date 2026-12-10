@@ -16,6 +16,7 @@ from typing import Literal
 
 import psycopg
 
+from rag import telemetry
 from rag.config import get_settings
 from rag.embeddings import OpenRouterEmbeddings
 from rag.ingestion.tables import SUPPLIER_PREFIX
@@ -131,20 +132,37 @@ def search(
     mode = mode or get_settings().retrieval_mode
     since, until = _as_date(since), _as_date(until)
     query = embeddings.embed_array([question])[0]
-    vector_rows = conn.execute(
-        _VECTOR_SQL,
-        {
-            "q": query, "k": k if mode == "vector" else CANDIDATES,
-            "act_type": act_type, "since": since, "until": until,
-        },
-    ).fetchall()  # fmt: skip
+    with telemetry.span("rag.search.vector") as current:
+        vector_rows = conn.execute(
+            _VECTOR_SQL,
+            {
+                "q": query, "k": k if mode == "vector" else CANDIDATES,
+                "act_type": act_type, "since": since, "until": until,
+            },
+        ).fetchall()  # fmt: skip
+        telemetry.set_attributes(current, {
+            "rag.hits": len(vector_rows),
+            "rag.top_score": float(vector_rows[0][0]) if vector_rows else None,
+        })  # fmt: skip
     if mode == "vector":
         return [_hit(r[1:], float(r[0])) for r in vector_rows]
 
-    keyword = get_index(conn).search(question, CANDIDATES, act_type=act_type, since=since, until=until)
-    fused = rrf([r[1] for r in vector_rows], [chunk_id for chunk_id, _ in keyword])[:k]
-    rows = {r[0]: r for r in conn.execute(_BY_IDS_SQL, ([cid for cid, _ in fused],)).fetchall()}
-    return [_hit(rows[cid], score) for cid, score in fused if cid in rows]
+    with telemetry.span("rag.search.bm25") as current:
+        index = get_index(conn)
+        keyword = index.search(question, CANDIDATES, act_type=act_type, since=since, until=until)
+        telemetry.set_attributes(current, {
+            "rag.hits": len(keyword),
+            "rag.bm25.index_chunks": len(index.docs),
+            "rag.bm25.index_build_s": index.build_seconds,
+        })  # fmt: skip
+    with telemetry.span("rag.search.fuse") as current:
+        fused = rrf([r[1] for r in vector_rows], [chunk_id for chunk_id, _ in keyword])[:k]
+        rows = {r[0]: r for r in conn.execute(_BY_IDS_SQL, ([cid for cid, _ in fused],)).fetchall()}
+        hits = [_hit(rows[cid], score) for cid, score in fused if cid in rows]
+        telemetry.set_attributes(current, {
+            "rag.hits": len(hits), "rag.chunk_ids": [h.chunk_id for h in hits],
+        })  # fmt: skip
+    return hits
 
 
 def act_header(content: str) -> str:
@@ -241,7 +259,20 @@ def retrieve(
 ) -> list[Source]:
     """Search ``k`` chunks and group them into act sources for the answer model."""
     k = k or get_settings().retrieval_k
-    hits = search(
-        conn, embeddings, question, k, mode=mode, act_type=act_type, since=since, until=until
-    )
-    return group_by_act(conn, hits)
+    mode = mode or get_settings().retrieval_mode
+    with telemetry.span(
+        "rag.retrieve", **{"rag.mode": mode, "rag.k": k, "rag.filter.act_type": act_type,
+                           "rag.filter.since": since, "rag.filter.until": until}
+    ):  # fmt: skip
+        hits = search(
+            conn, embeddings, question, k, mode=mode, act_type=act_type, since=since, until=until
+        )
+        with telemetry.span("rag.group_sources") as current:
+            sources = group_by_act(conn, hits)
+            telemetry.set_attributes(current, {
+                "rag.sources": len(sources),
+                "rag.act_ids": [s.act_id for s in sources],
+                "rag.whole_acts": sum(s.whole_act for s in sources),
+                "rag.chars_sent": sum(len(s.text) for s in sources),
+            })  # fmt: skip
+    return sources

@@ -12,6 +12,7 @@ import argparse
 import json
 import logging
 import time
+import uuid
 from dataclasses import asdict
 from datetime import date, datetime
 from pathlib import Path
@@ -19,7 +20,7 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel
 
-from rag import db
+from rag import db, telemetry
 from rag.answer import Answer, answer
 from rag.config import REPO_ROOT, get_settings
 from rag.embeddings import OpenRouterEmbeddings
@@ -75,21 +76,33 @@ def run(questions_path: Path, k: int, mode: Mode) -> dict:
     judge = chat(settings.judge_model)
     results = []
     usage: dict[str, int] = {}
+    run_id = uuid.uuid4().hex[:12]
 
     with db.connect() as conn:
         for q in load_questions(questions_path):
             started = time.monotonic()
-            sources = retrieve(conn, embeddings, q.question, k, mode=mode)
-            result: Answer = answer(q.question, sources, answer_model)
-            _add_usage(usage, result.usage)
+            with telemetry.root_span(
+                "rag.eval.question",
+                **{"eval.run_id": run_id, "eval.question_id": q.id, "eval.answerable": q.answerable,
+                   "rag.source": "gazette", "rag.mode": mode, "rag.k": k},
+            ) as root:  # fmt: skip
+                sources = retrieve(conn, embeddings, q.question, k, mode=mode)
+                result: Answer = answer(q.question, sources, answer_model)
+                _add_usage(usage, result.usage)
 
-            ctx, grd, rel = (
-                context_relevance(judge, result),
-                groundedness(judge, result),
-                answer_relevance(judge, result),
-            )
-            expected_id = expected_act_id(conn, q.expected_act) if q.expected_act else None
-            act_ids = [s.act_id for s in sources]
+                ctx, grd, rel = (
+                    context_relevance(judge, result),
+                    groundedness(judge, result),
+                    answer_relevance(judge, result),
+                )
+                expected_id = expected_act_id(conn, q.expected_act) if q.expected_act else None
+                act_ids = [s.act_id for s in sources]
+                rank = act_ids.index(expected_id) + 1 if expected_id in act_ids else None
+                telemetry.set_attributes(root.span, {
+                    "eval.context_relevance": ctx.value, "eval.groundedness": grd.value,
+                    "eval.answer_relevance": rel.value, "eval.expected_act_rank": rank,
+                    "rag.sources": len(sources), "rag.abstained": result.abstained,
+                })  # fmt: skip
             results.append(
                 {
                     "id": q.id,
@@ -98,9 +111,9 @@ def run(questions_path: Path, k: int, mode: Mode) -> dict:
                     "reference": q.reference,
                     "answer": result.text,
                     "abstained": abstained(result),
-                    "expected_act_rank": (
-                        act_ids.index(expected_id) + 1 if expected_id in act_ids else None
-                    ),
+                    "expected_act_rank": rank,
+                    "trace_id": root.trace_id,
+                    "cost_usd": round(root.cost_usd, 6),
                     "scores": {
                         "context_relevance": asdict(ctx),
                         "groundedness": asdict(grd),
@@ -130,8 +143,11 @@ def run(questions_path: Path, k: int, mode: Mode) -> dict:
         "expected_act_found": f"{sum(r['expected_act_rank'] is not None for r in answerable)}/{len(answerable)}",
         "abstained_when_unanswerable": f"{sum(r['abstained'] for r in unanswerable)}/{len(unanswerable)}",
         "abstained_when_answerable": f"{sum(r['abstained'] for r in answerable)}/{len(answerable)}",
+        "cost_usd": round(sum(r["cost_usd"] for r in results), 4),
+        "seconds_per_question": round(sum(r["seconds"] for r in results) / max(len(results), 1), 1),
     }
     return {
+        "run_id": run_id,
         "run_at": datetime.now().isoformat(timespec="seconds"),
         "config": {
             "k_chunks": k,
@@ -149,7 +165,7 @@ def run(questions_path: Path, k: int, mode: Mode) -> dict:
 
 def print_report(report: dict) -> None:
     config = report["config"]
-    print(f"\nmode={config['retrieval_mode']}  k={config['k_chunks']} chunks")
+    print(f"\nrun {report['run_id']}  mode={config['retrieval_mode']}  k={config['k_chunks']} chunks")
     print(f"\n{'question':<30} {'ctx':>5} {'grd':>5} {'ans':>5}  {'act@':>5}  note")
     for r in report["results"]:
         s = r["scores"]
@@ -177,10 +193,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s")
-    for noisy in ("httpx", "openai"):
+    for noisy in ("httpx", "httpx2", "openai"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
-    report = run(args.questions, args.k, args.mode)
+    telemetry.setup("eval")
+    try:
+        report = run(args.questions, args.k, args.mode)
+    finally:
+        telemetry.shutdown()
     out_dir = EVALS_DIR / "reports"
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{datetime.now():%Y%m%d-%H%M%S}-{args.mode}.json"
