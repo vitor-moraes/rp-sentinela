@@ -35,6 +35,9 @@ The other values already work for local development:
 | `DATABASE_URL` | `postgresql://sentinela:sentinela@localhost:5432/sentinela` | Used by the app and by the migrations |
 | `EMBEDDING_MODEL` | `qwen/qwen3-embedding-8b` | Any embedding model on OpenRouter with at least 1024 dimensions |
 | `EMBEDDING_DIM` | `1024` | Must match the `vector(1024)` column in the migrations |
+| `CHAT_MODEL` | `anthropic/claude-haiku-5.5` | Writes the answers |
+| `JUDGE_MODEL` | `anthropic/claude-haiku-5.5` | Scores the answers in `make eval` |
+| `RETRIEVAL_K` | `5` | How many chunks each question retrieves |
 
 `.env` is in `.gitignore`. Never commit it.
 
@@ -146,7 +149,42 @@ for title, score, text in rows:
 EOF
 ```
 
-## 8. Run the tests
+## 8. Ask a question
+
+```bash
+make ask q="Quem foi nomeado Gerente de Gestão Democrática da Secretaria de Educação?"
+```
+
+The system finds the 5 most similar chunks (`k=8` to change it), and `CHAT_MODEL` writes an answer using only those chunks, citing them as `[1]`, `[2]`… The sources are listed below the answer, with `*` on the ones it cited. If the chunks don't hold the answer, it replies *"Não encontrei essa informação nas fontes disponíveis."*
+
+For a closer look at what search returns, without an answer, use the notebook `app/quality_checks/semantic_search.ipynb`.
+
+## 9. Evaluate (RAG triad)
+
+```bash
+make eval
+```
+
+This runs every question in `app/evals/questions.yaml`: retrieve, answer, then a judge model (`JUDGE_MODEL`) scores each answer from 0 to 1 on three metrics:
+
+| Metric | Question it answers | How it is scored |
+|--------|---------------------|------------------|
+| **Context relevance** | Are the retrieved chunks about the question? | Share of the `k` chunks the judge marks as relevant. With one relevant act and `k=5`, the best possible is 0.2, so read it as precision. |
+| **Groundedness** | Is every claim in the answer backed by the chunks? | The judge lists the answer's claims and checks each one. An honest "not found" counts as grounded. |
+| **Answer relevance** | Does the answer address the question? | The judge's rating from 1 to 5, mapped to 0–1. |
+
+It also checks, without a judge:
+
+- `act@k`: the position of the act that holds the answer in the results (`-` means it was not retrieved).
+- Abstention: unanswerable questions should get "not found", and answerable ones should not.
+
+The table goes to the terminal, and the full run is saved to `app/evals/reports/<timestamp>.json` (not committed). The file holds the chunks, the answers, the scores and the judge's reasons.
+
+**Check the judge before trusting the numbers.** Read a few results in the report and decide for yourself whether the scores make sense. This matters even more when the judge is the same model as the one answering.
+
+To add a question, append to `questions.yaml`. Give the act that holds the answer as `expected_act` (date, title and a phrase from its text), or set `answerable: false`.
+
+## 10. Run the tests
 
 ```bash
 make test
@@ -167,6 +205,8 @@ The unit tests run offline. They need neither the database nor an API key.
 | `make migrate` | Apply the pending migrations |
 | `make rollback` | Undo the last migration |
 | `make ingest since=... [until=...] [force=1]` | Ingest editions |
+| `make ask q="..." [k=5]` | Ask one question and get an answer with sources |
+| `make eval [k=5]` | Score the question set on the RAG triad |
 
 ## Changing the database schema
 

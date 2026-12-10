@@ -47,7 +47,9 @@ cp .env.example .env        # then set OPENROUTER_API_KEY
 make install                # Python dependencies
 make up                     # Postgres + pgvector
 make migrate                # create the tables
-make ingest since=2026-11-10 until=2026-11-13
+make ingest since=2026-11-09 until=2026-11-13
+make ask q="Qual empresa vai fornecer notebooks para a FIPASE?"
+make eval                   # RAG triad scores
 make test
 ```
 
@@ -68,6 +70,8 @@ For each edition: download the PDF → split it into acts (portarias, decretos, 
 | [app/src/rag/ingestion/](app/src/rag/ingestion/) | Download, parsing, act splitting, CPF masking, chunking, pipeline |
 | [app/src/rag/embeddings.py](app/src/rag/embeddings.py) | OpenRouter embeddings |
 | [app/src/rag/db.py](app/src/rag/db.py) | Database access |
+| [app/src/rag/retrieval.py](app/src/rag/retrieval.py), [answer.py](app/src/rag/answer.py) | Search and answers with citations |
+| [app/src/rag/evaluation/](app/src/rag/evaluation/), [app/evals/](app/evals/) | RAG triad judge and the question set |
 | [app/migrations/](app/migrations/) | Alembic migrations (plain SQL) |
 | [app/tests/](app/tests/) | Unit tests |
 | [compose.yaml](compose.yaml) | Local Postgres + pgvector |
