@@ -1,4 +1,7 @@
 {
+  "python.defaultInterpreterPath": "${workspaceFolder}/app/.venv/bin/python",
+  "python.terminal.activateEnvironment": true,
+  "jupyter.notebookFileRoot": "${workspaceFolder}/app",
   "workbench.colorCustomizations": {
     "activityBar.background": "#52704f",
     "activityBar.foreground": "#ffffe1",
@@ -9,33 +12,27 @@
     "titleBar.inactiveBackground": "#3b523a",
     "titleBar.activeForeground": "#ffffe1",
     "titleBar.inactiveForeground": "#b4c9ad",
-
     "sideBar.background": "#1c2622",
     "sideBar.foreground": "#e6e9cf",
     "sideBarSectionHeader.background": "#243029",
     "sideBarSectionHeader.foreground": "#ffffe1",
-
     "editor.background": "#121815",
     "editor.foreground": "#f0f2d6",
     "editorLineNumber.foreground": "#3a4a40",
     "editorLineNumber.activeForeground": "#ffffe1",
-
     "editorGroupHeader.tabsBackground": "#1c2622",
     "tab.activeBackground": "#121815",
     "tab.activeForeground": "#ffffe1",
     "tab.inactiveBackground": "#1c2622",
     "tab.inactiveForeground": "#8c9a90",
     "tab.border": "#2c3a32",
-
     "editor.selectionBackground": "#87a5a940",
     "editor.wordHighlightBackground": "#94c48230",
     "editorBracketMatch.background": "#94c48250",
     "editorBracketMatch.border": "#94c482",
-
     "panel.background": "#121815",
     "panel.border": "#2c3a32",
     "terminal.background": "#121815",
-
     "activityBar.activeBorder": "#94c482",
     "activityBarBadge.background": "#94c482",
     "activityBarBadge.foreground": "#121815"
