@@ -53,9 +53,9 @@ ingest: ## Ingest editions: make ingest since=YYYY-MM-DD [until=YYYY-MM-DD] [for
 	$(UV) python -m rag.ingestion.pipeline --since $(since) $(if $(until),--until $(until)) $(if $(force),--force)
 
 ## --- Questions and evaluation ---
-ask: ## Ask one question: make ask q="Quem foi nomeado ...?" [k=5]
-	@test -n "$(q)" || (echo 'usage: make ask q="your question" [k=5]' && exit 1)
-	$(UV) python -m rag.answer "$(q)" $(if $(k),-k $(k))
+ask: ## Ask one question: make ask q="Quem foi nomeado ...?" [k=8] [mode=hybrid|vector]
+	@test -n "$(q)" || (echo 'usage: make ask q="your question" [k=8] [mode=hybrid|vector]' && exit 1)
+	$(UV) python -m rag.answer "$(q)" $(if $(k),-k $(k)) $(if $(mode),--mode $(mode))
 
-eval: ## Score the question set on the RAG triad [k=5]
-	$(UV) python -m rag.evaluation.run $(if $(k),-k $(k))
+eval: ## Score the question set on the RAG triad [k=8] [mode=hybrid|vector]
+	$(UV) python -m rag.evaluation.run $(if $(k),-k $(k)) $(if $(mode),--mode $(mode))

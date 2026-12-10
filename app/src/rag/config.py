@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -26,7 +27,8 @@ class Settings(BaseSettings):
 
     chat_model: str = "anthropic/claude-haiku-5.5"  # writes the answers
     judge_model: str = "anthropic/claude-haiku-5.5"  # scores them in evaluations
-    retrieval_k: int = 5
+    retrieval_k: int = 8  # chunks retrieved per question, then grouped into acts
+    retrieval_mode: Literal["vector", "hybrid"] = "hybrid"
 
     data_dir: Path = REPO_ROOT / "data" / "gazette"
 
