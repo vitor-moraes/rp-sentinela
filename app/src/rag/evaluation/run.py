@@ -1,0 +1,189 @@
+"""Run the question set end to end and score it on the RAG triad.
+
+    python -m rag.evaluation.run [--questions evals/questions.yaml] [-k 5]
+
+Prints a table and writes the full run (chunks, answers, scores and the
+judge's reasons) to ``evals/reports/<timestamp>.json`` for review.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import time
+from dataclasses import asdict
+from datetime import date, datetime
+from pathlib import Path
+
+import yaml
+from pydantic import BaseModel
+
+from rag import db
+from rag.answer import Answer, answer
+from rag.config import REPO_ROOT, get_settings
+from rag.embeddings import OpenRouterEmbeddings
+from rag.evaluation.triad import abstained, answer_relevance, context_relevance, groundedness
+from rag.llm import chat
+from rag.retrieval import search
+
+EVALS_DIR = REPO_ROOT / "app" / "evals"
+logger = logging.getLogger(__name__)
+
+
+class ExpectedAct(BaseModel):
+    date: date
+    title: str
+    contains: str
+
+
+class Question(BaseModel):
+    id: str
+    question: str
+    answerable: bool = True
+    expected_act: ExpectedAct | None = None
+    reference: str | None = None
+
+
+def load_questions(path: Path) -> list[Question]:
+    return [Question.model_validate(item) for item in yaml.safe_load(path.read_text())]
+
+
+def expected_act_id(conn, expected: ExpectedAct) -> int | None:
+    row = conn.execute(
+        """
+        SELECT a.id FROM acts a JOIN editions e ON e.cespro_id = a.edition_id
+        WHERE e.published_on = %s AND a.title = %s AND a.content ILIKE %s
+        """,
+        (expected.date, expected.title, f"%{expected.contains}%"),
+    ).fetchall()
+    if len(row) != 1:
+        logger.warning("expected act %s matches %d acts; check the question file", expected, len(row))
+        return None
+    return int(row[0][0])
+
+
+def _add_usage(total: dict[str, int], usage: dict[str, int]) -> None:
+    for key in ("input_tokens", "output_tokens"):
+        total[key] = total.get(key, 0) + int(usage.get(key, 0))
+
+
+def run(questions_path: Path, k: int) -> dict:
+    settings = get_settings()
+    embeddings = OpenRouterEmbeddings(settings)
+    answer_model = chat(settings.chat_model)
+    judge = chat(settings.judge_model)
+    results = []
+    usage: dict[str, int] = {}
+
+    with db.connect() as conn:
+        for q in load_questions(questions_path):
+            started = time.monotonic()
+            hits = search(conn, embeddings, q.question, k)
+            result: Answer = answer(q.question, hits, answer_model)
+            _add_usage(usage, result.usage)
+
+            ctx, grd, rel = (
+                context_relevance(judge, result),
+                groundedness(judge, result),
+                answer_relevance(judge, result),
+            )
+            expected_id = expected_act_id(conn, q.expected_act) if q.expected_act else None
+            hit_ids = [h.act_id for h in hits]
+            results.append(
+                {
+                    "id": q.id,
+                    "question": q.question,
+                    "answerable": q.answerable,
+                    "reference": q.reference,
+                    "answer": result.text,
+                    "abstained": abstained(result),
+                    "expected_act_rank": (
+                        hit_ids.index(expected_id) + 1 if expected_id in hit_ids else None
+                    ),
+                    "scores": {
+                        "context_relevance": asdict(ctx),
+                        "groundedness": asdict(grd),
+                        "answer_relevance": asdict(rel),
+                    },
+                    "sources": [
+                        {"n": i, "score": round(h.score, 4), "act_id": h.act_id,
+                         "citation": h.citation, "cited": i in result.cited, "content": h.content}
+                        for i, h in enumerate(hits, 1)
+                    ],  # fmt: skip
+                    "seconds": round(time.monotonic() - started, 1),
+                }
+            )
+            logger.info("%s done in %.1fs", q.id, time.monotonic() - started)
+
+    def mean(metric: str, rows: list[dict]) -> float | None:
+        values = [r["scores"][metric]["value"] for r in rows]
+        return round(sum(values) / len(values), 3) if values else None
+
+    answerable = [r for r in results if r["answerable"]]
+    unanswerable = [r for r in results if not r["answerable"]]
+    summary = {
+        "context_relevance": mean("context_relevance", answerable),
+        "groundedness": mean("groundedness", results),
+        "answer_relevance": mean("answer_relevance", answerable),
+        "expected_act_found": f"{sum(r['expected_act_rank'] is not None for r in answerable)}/{len(answerable)}",
+        "abstained_when_unanswerable": f"{sum(r['abstained'] for r in unanswerable)}/{len(unanswerable)}",
+        "abstained_when_answerable": f"{sum(r['abstained'] for r in answerable)}/{len(answerable)}",
+    }
+    return {
+        "run_at": datetime.now().isoformat(timespec="seconds"),
+        "config": {
+            "k": k,
+            "embedding_model": settings.embedding_model,
+            "chat_model": settings.chat_model,
+            "judge_model": settings.judge_model,
+            "questions": str(questions_path),
+        },
+        "summary": summary,
+        "answer_tokens": usage,
+        "results": results,
+    }
+
+
+def print_report(report: dict) -> None:
+    print(f"\n{'question':<30} {'ctx':>5} {'grd':>5} {'ans':>5}  {'act@k':>5}  note")
+    for r in report["results"]:
+        s = r["scores"]
+        rank = r["expected_act_rank"] or "-"
+        note = "" if r["answerable"] else "unanswerable" + (" ✓ abstained" if r["abstained"] else " ✗ answered")
+        if r["answerable"] and r["abstained"]:
+            note = "✗ abstained"
+        print(
+            f"{r['id'][:30]:<30} {s['context_relevance']['value']:>5.2f} "
+            f"{s['groundedness']['value']:>5.2f} {s['answer_relevance']['value']:>5.2f}  {rank!s:>5}  {note}"
+        )
+    print("\nsummary (context and answer relevance over answerable questions only):")
+    for key, value in report["summary"].items():
+        print(f"  {key:<30} {value}")
+    print(f"  {'answer tokens':<30} {report['answer_tokens']}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    settings = get_settings()
+    parser = argparse.ArgumentParser(description="Evaluate retrieval + answers on the RAG triad.")
+    parser.add_argument("--questions", type=Path, default=EVALS_DIR / "questions.yaml")
+    parser.add_argument("-k", type=int, default=settings.retrieval_k)
+    args = parser.parse_args(argv)
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s")
+    for noisy in ("httpx", "openai"):
+        logging.getLogger(noisy).setLevel(logging.WARNING)
+
+    report = run(args.questions, args.k)
+    out_dir = EVALS_DIR / "reports"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"{datetime.now():%Y%m%d-%H%M%S}.json"
+    out.write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+
+    print_report(report)
+    print(f"\nfull report: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

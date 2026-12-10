@@ -1,0 +1,65 @@
+# Evaluation questions over the editions of 2026-11-09 to 2026-11-13.
+# Ingest them first: make ingest since=2026-11-09 until=2026-11-13
+#
+# answerable:   false when the gazette has no answer (the system should say so).
+# expected_act: the act that holds the answer (date, title, and a phrase from its text,
+#               because one edition can have several acts with the same title).
+# reference:    short correct answer, for a human reading the report.
+
+- id: nomeacao-gestao-democratica
+  question: Quem foi nomeado para o cargo de Gerente de Gestão Democrática da Secretaria Municipal de Educação?
+  answerable: true
+  expected_act: {date: 2026-11-10, title: PORTARIA Nº 1763, contains: Gestão Democrática}
+  reference: Elaine Maria Leite, a partir de 26 de outubro de 2026.
+
+- id: credito-especial-esportes
+  question: Qual o valor do crédito especial autorizado pela Lei nº 15.355 e qual secretaria ele atende?
+  answerable: true
+  expected_act: {date: 2026-11-12, title: LEI Nº 15.355, contains: crédito especial}
+  reference: R$ 494.051,00, Secretaria Municipal de Esportes (e encargos do município).
+
+- id: programa-zas-santa-tereza
+  question: O que é o programa ZAS - Santa Tereza?
+  answerable: true
+  expected_act: {date: 2026-11-11, title: LEI Nº 15.354, contains: SANTA TEREZA}
+  reference: Programa temporário de proteção socioassistencial para famílias que precisam desocupar moradias na mancha de inundação a jusante da barragem Santa Tereza.
+
+- id: notebooks-fipase
+  question: Qual empresa vai fornecer notebooks para a FIPASE e por qual valor?
+  answerable: true
+  expected_act: {date: 2026-11-11, title: EXTRATO DA ATA DE REGISTRO DE PREÇO, contains: notebooks}
+  reference: Clone Tecnologia Ltda, R$ 205.199,70.
+
+- id: transferencia-pic
+  question: Para qual secretaria foram transferidas as atividades do Programa de Integração Comunitária (PIC)?
+  answerable: true
+  expected_act: {date: 2026-11-11, title: LEI Nº 15.353, contains: Integração Comunitária}
+  reference: Da Secretaria de Cultura e Turismo para a Secretaria Municipal de Saúde.
+
+- id: hortifruti-educacao
+  question: Quais empresas venceram o pregão de hortifruti para a Secretaria Municipal de Educação?
+  answerable: true
+  expected_act: {date: 2026-11-10, title: EDITAL DE ADJUDICAÇÃO, contains: hortifruti}
+  reference: Pregão Eletrônico nº 0127/2026 — Agro Lucas Comercial Agrícola, Distribuidora de Alimentos Nagib, M.R. Comércio de Legumes e Frutas, Majj Alimentos, O Caminho RP Comércio Atacadista de Mercadorias.
+
+- id: ipm-transporte-aplicativo
+  question: Quanto o IPM vai pagar pelo contrato de transporte por aplicativo?
+  answerable: true
+  expected_act: {date: 2026-11-12, title: EXTRATO, contains: transporte individual}
+  reference: R$ 21.420,00 por 12 meses, com a I9 Solutions.
+
+- id: convenio-santa-casa
+  question: A prefeitura assinou algum convênio com a Santa Casa?
+  answerable: true
+  expected_act: {date: 2026-11-10, title: EXTRATO TERMO DE CONVÊNIO Nº 214/2026, contains: Santa Casa}
+  reference: Sim, Termo de Convênio nº 214/2026, para custeio de serviços de saúde do SUS com recursos de emenda parlamentar.
+
+- id: salario-prefeito
+  question: Qual é o salário do prefeito de Ribeirão Preto?
+  answerable: false
+  reference: Não está nessas edições.
+
+- id: metro-ribeirao
+  question: Quando será inaugurado o metrô de Ribeirão Preto?
+  answerable: false
+  reference: Não está nessas edições (a cidade não tem metrô).
