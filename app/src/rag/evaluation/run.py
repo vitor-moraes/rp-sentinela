@@ -25,7 +25,7 @@ from rag.config import REPO_ROOT, get_settings
 from rag.embeddings import OpenRouterEmbeddings
 from rag.evaluation.triad import abstained, answer_relevance, context_relevance, groundedness
 from rag.llm import chat
-from rag.retrieval import search
+from rag.retrieval import Mode, retrieve
 
 EVALS_DIR = REPO_ROOT / "app" / "evals"
 logger = logging.getLogger(__name__)
@@ -68,7 +68,7 @@ def _add_usage(total: dict[str, int], usage: dict[str, int]) -> None:
         total[key] = total.get(key, 0) + int(usage.get(key, 0))
 
 
-def run(questions_path: Path, k: int) -> dict:
+def run(questions_path: Path, k: int, mode: Mode) -> dict:
     settings = get_settings()
     embeddings = OpenRouterEmbeddings(settings)
     answer_model = chat(settings.chat_model)
@@ -79,8 +79,8 @@ def run(questions_path: Path, k: int) -> dict:
     with db.connect() as conn:
         for q in load_questions(questions_path):
             started = time.monotonic()
-            hits = search(conn, embeddings, q.question, k)
-            result: Answer = answer(q.question, hits, answer_model)
+            sources = retrieve(conn, embeddings, q.question, k, mode=mode)
+            result: Answer = answer(q.question, sources, answer_model)
             _add_usage(usage, result.usage)
 
             ctx, grd, rel = (
@@ -89,7 +89,7 @@ def run(questions_path: Path, k: int) -> dict:
                 answer_relevance(judge, result),
             )
             expected_id = expected_act_id(conn, q.expected_act) if q.expected_act else None
-            hit_ids = [h.act_id for h in hits]
+            act_ids = [s.act_id for s in sources]
             results.append(
                 {
                     "id": q.id,
@@ -99,7 +99,7 @@ def run(questions_path: Path, k: int) -> dict:
                     "answer": result.text,
                     "abstained": abstained(result),
                     "expected_act_rank": (
-                        hit_ids.index(expected_id) + 1 if expected_id in hit_ids else None
+                        act_ids.index(expected_id) + 1 if expected_id in act_ids else None
                     ),
                     "scores": {
                         "context_relevance": asdict(ctx),
@@ -107,9 +107,10 @@ def run(questions_path: Path, k: int) -> dict:
                         "answer_relevance": asdict(rel),
                     },
                     "sources": [
-                        {"n": i, "score": round(h.score, 4), "act_id": h.act_id,
-                         "citation": h.citation, "cited": i in result.cited, "content": h.content}
-                        for i, h in enumerate(hits, 1)
+                        {"n": i, "act_id": s.act_id, "citation": s.citation,
+                         "whole_act": s.whole_act, "chunk_seqs": s.chunk_seqs,
+                         "cited": i in result.cited, "text": s.text}
+                        for i, s in enumerate(sources, 1)
                     ],  # fmt: skip
                     "seconds": round(time.monotonic() - started, 1),
                 }
@@ -133,7 +134,8 @@ def run(questions_path: Path, k: int) -> dict:
     return {
         "run_at": datetime.now().isoformat(timespec="seconds"),
         "config": {
-            "k": k,
+            "k_chunks": k,
+            "retrieval_mode": mode,
             "embedding_model": settings.embedding_model,
             "chat_model": settings.chat_model,
             "judge_model": settings.judge_model,
@@ -146,7 +148,9 @@ def run(questions_path: Path, k: int) -> dict:
 
 
 def print_report(report: dict) -> None:
-    print(f"\n{'question':<30} {'ctx':>5} {'grd':>5} {'ans':>5}  {'act@k':>5}  note")
+    config = report["config"]
+    print(f"\nmode={config['retrieval_mode']}  k={config['k_chunks']} chunks")
+    print(f"\n{'question':<30} {'ctx':>5} {'grd':>5} {'ans':>5}  {'act@':>5}  note")
     for r in report["results"]:
         s = r["scores"]
         rank = r["expected_act_rank"] or "-"
@@ -157,7 +161,8 @@ def print_report(report: dict) -> None:
             f"{r['id'][:30]:<30} {s['context_relevance']['value']:>5.2f} "
             f"{s['groundedness']['value']:>5.2f} {s['answer_relevance']['value']:>5.2f}  {rank!s:>5}  {note}"
         )
-    print("\nsummary (context and answer relevance over answerable questions only):")
+    print("\nsummary (context and answer relevance over answerable questions only;")
+    print("context relevance = share of retrieved acts that are relevant):")
     for key, value in report["summary"].items():
         print(f"  {key:<30} {value}")
     print(f"  {'answer tokens':<30} {report['answer_tokens']}")
@@ -167,17 +172,18 @@ def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     parser = argparse.ArgumentParser(description="Evaluate retrieval + answers on the RAG triad.")
     parser.add_argument("--questions", type=Path, default=EVALS_DIR / "questions.yaml")
-    parser.add_argument("-k", type=int, default=settings.retrieval_k)
+    parser.add_argument("-k", type=int, default=settings.retrieval_k, help="chunks to retrieve")
+    parser.add_argument("--mode", choices=["vector", "hybrid"], default=settings.retrieval_mode)
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s")
     for noisy in ("httpx", "openai"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
 
-    report = run(args.questions, args.k)
+    report = run(args.questions, args.k, args.mode)
     out_dir = EVALS_DIR / "reports"
     out_dir.mkdir(parents=True, exist_ok=True)
-    out = out_dir / f"{datetime.now():%Y%m%d-%H%M%S}.json"
+    out = out_dir / f"{datetime.now():%Y%m%d-%H%M%S}-{args.mode}.json"
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
 
     print_report(report)

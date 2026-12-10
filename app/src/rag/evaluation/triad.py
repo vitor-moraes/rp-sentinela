@@ -93,14 +93,14 @@ def _ask(judge: BaseChatModel, schema: type[BaseModel], instructions: str, body:
 
 
 def context_relevance(judge: BaseChatModel, answer: Answer) -> Score:
-    if not answer.hits:
+    if not answer.sources:
         return Score(0.0, "nenhuma fonte recuperada")
     verdict = _ask(
         judge, ContextVerdict, CONTEXT_PROMPT,
-        f"Pergunta: {answer.question}\n\nFontes:\n\n{format_sources(answer.hits)}",
+        f"Pergunta: {answer.question}\n\nFontes:\n\n{format_sources(answer.sources)}",
     )  # fmt: skip
     assert isinstance(verdict, ContextVerdict)
-    return score_context(verdict, len(answer.hits))
+    return score_context(verdict, len(answer.sources))
 
 
 def score_context(verdict: ContextVerdict, n_sources: int) -> Score:
@@ -110,7 +110,7 @@ def score_context(verdict: ContextVerdict, n_sources: int) -> Score:
 
 
 def groundedness(judge: BaseChatModel, answer: Answer) -> Score:
-    sources = format_sources(answer.hits) if answer.hits else "(nenhuma fonte)"
+    sources = format_sources(answer.sources) if answer.sources else "(nenhuma fonte)"
     verdict = _ask(
         judge, GroundednessVerdict, GROUNDEDNESS_PROMPT,
         f"Fontes:\n\n{sources}\n\nResposta:\n{answer.text}",
