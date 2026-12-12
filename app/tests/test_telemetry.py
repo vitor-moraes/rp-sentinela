@@ -213,7 +213,7 @@ def test_ask_makes_one_trace_with_retrieval_and_the_answer_call(monkeypatch, cap
     def no_db():
         yield None
 
-    def fake_retrieve(conn, embeddings, question, k, mode):
+    def fake_retrieve(conn, embeddings, question, k, mode, rerank=None, top_n=None):
         with telemetry.span("rag.retrieve"):
             return [fake_source()]
 
@@ -305,3 +305,42 @@ def test_an_act_without_award_header_is_not_counted_as_award_act(monkeypatch):
 
     assert not any(p.award_table for p in prepared)
     assert _counter_points("rag.ingest.award_acts") == before
+
+
+# --- reranking -------------------------------------------------------------------
+
+
+def test_rerank_span_records_candidates_acts_and_model(monkeypatch):
+    from datetime import date
+
+    from rag import retrieval
+    from rag.retrieval import Hit
+
+    hits = [
+        Hit(i, 0.1, act, 0, "edital", f"ATO {act}", None, date(2026, 11, 10), "12.518", 1, f"ATO {act} text")
+        for i, act in enumerate((10, 20, 30, 40), 1)
+    ]
+    monkeypatch.setattr(retrieval, "search", lambda *a, **kw: hits)
+
+    class Conn:
+        def execute(self, sql, params):
+            rows = [(i, f"act {i}", 1) for i in params[0]]
+            return type("R", (), {"fetchall": lambda self: rows})()
+
+    class Scorer:
+        model = "fake"
+
+        def score(self, question, texts):
+            return [float(n) for n in range(len(texts))]
+
+    retrieval.retrieve(Conn(), None, "q", rerank=True, top_n=2, reranker=Scorer())
+
+    spans = spans_by_name()
+    rerank = spans["rag.rerank"].attributes
+    assert rerank["rag.rerank.candidates"] == 4
+    assert rerank["rag.rerank.acts_before"] == 4
+    assert rerank["rag.rerank.acts_kept"] == 2
+    assert rerank["rag.rerank.model"]
+    assert spans["rag.rerank"].parent.span_id == spans["rag.retrieve"].context.span_id
+    assert spans["rag.retrieve"].attributes["rag.rerank.enabled"] is True
+    assert spans["rag.retrieve"].attributes["rag.rerank.top_n"] == 2

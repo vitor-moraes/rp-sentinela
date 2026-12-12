@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     judge_model: str = "anthropic/claude-haiku-5.5"  # scores them in evaluations
     retrieval_k: int = 8  # chunks retrieved per question, then grouped into acts
     retrieval_mode: Literal["vector", "hybrid"] = "hybrid"
+    # Reranking: search rerank_candidates chunks, score them with an OpenRouter rerank model,
+    # keep the best rerank_top_n acts.
+    rerank_enabled: bool = True
+    rerank_model: str = "cohere/rerank-5-fast"
+    rerank_candidates: int = 30
+    rerank_top_n: int = 3
 
     data_dir: Path = REPO_ROOT / "data" / "gazette"
 

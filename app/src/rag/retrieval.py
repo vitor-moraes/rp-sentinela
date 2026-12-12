@@ -5,12 +5,16 @@
 * ``retrieve`` groups those hits into **sources**: one per act. A small act is
   sent whole; a big one as its header plus the matched chunks, so the answer
   model always sees which act (number, object, date) a piece belongs to.
+* With reranking on, ``retrieve`` searches more candidate chunks, scores each
+  against the question with a rerank model (``rerank``, via OpenRouter), groups
+  them by their best score and keeps only the first ``top_n`` acts.
 """
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Hashable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from typing import Literal
 
@@ -21,6 +25,9 @@ from rag.config import get_settings
 from rag.embeddings import OpenRouterEmbeddings
 from rag.ingestion.tables import SUPPLIER_PREFIX
 from rag.keyword import get_index
+from rag.rerank import Reranker, get_reranker
+
+logger = logging.getLogger(__name__)
 
 Mode = Literal["vector", "hybrid"]
 
@@ -246,6 +253,42 @@ def group_by_act(conn: psycopg.Connection, hits: list[Hit]) -> list[Source]:
     return sources
 
 
+def rerank_hits(reranker: Reranker, question: str, hits: list[Hit]) -> list[Hit]:
+    """Hits sorted by the reranker's score (stored as ``score``), best first.
+
+    Chunks after an act's first lose its title, so it is put back for scoring.
+    """
+    texts = [h.content if h.content.startswith(h.title) else f"{h.title}\n{h.content}" for h in hits]
+    scores = reranker.score(question, texts)
+    ranked = sorted(zip(hits, scores, strict=True), key=lambda pair: pair[1], reverse=True)
+    return [replace(hit, score=score) for hit, score in ranked]
+
+
+def _rerank(
+    reranker: Reranker | None, model: str, question: str, hits: list[Hit], conn: psycopg.Connection,
+    top_n: int,
+) -> list[Source]:
+    """Rerank, group by act and cut to ``top_n``; on any failure keep the search order."""
+    with telemetry.span(
+        "rag.rerank", **{"rag.rerank.model": model, "rag.rerank.candidates": len(hits)}
+    ) as current:  # fmt: skip
+        ordered = hits
+        if hits:
+            try:
+                if reranker is None:
+                    raise RuntimeError(f"reranker {model} is not available")
+                ordered = rerank_hits(reranker, question, hits)
+            except Exception as error:
+                logger.warning("reranking failed, using the search order: %s", error)
+                telemetry.mark_error(current, error)
+        sources = group_by_act(conn, ordered)
+        kept = sources[:top_n]
+        telemetry.set_attributes(current, {
+            "rag.rerank.acts_before": len(sources), "rag.rerank.acts_kept": len(kept),
+        })  # fmt: skip
+    return kept
+
+
 def retrieve(
     conn: psycopg.Connection,
     embeddings: OpenRouterEmbeddings,
@@ -256,23 +299,42 @@ def retrieve(
     act_type: str | None = None,
     since: date | str | None = None,
     until: date | str | None = None,
+    rerank: bool | None = None,
+    top_n: int | None = None,
+    reranker: Reranker | None = None,
 ) -> list[Source]:
-    """Search ``k`` chunks and group them into act sources for the answer model."""
-    k = k or get_settings().retrieval_k
-    mode = mode or get_settings().retrieval_mode
+    """Search ``k`` chunks and group them into act sources for the answer model.
+
+    With reranking on (``rerank`` or ``RERANK_ENABLED``), search ``rerank_candidates``
+    chunks instead, rerank them and keep the best ``top_n`` acts. ``reranker`` is
+    for tests; by default the configured OpenRouter rerank model is used.
+    """
+    settings = get_settings()
+    k = k or settings.retrieval_k
+    mode = mode or settings.retrieval_mode
+    rerank = settings.rerank_enabled if rerank is None else rerank
+    top_n = top_n or settings.rerank_top_n
     with telemetry.span(
         "rag.retrieve", **{"rag.mode": mode, "rag.k": k, "rag.filter.act_type": act_type,
-                           "rag.filter.since": since, "rag.filter.until": until}
+                           "rag.filter.since": since, "rag.filter.until": until,
+                           "rag.rerank.enabled": rerank, "rag.rerank.top_n": top_n if rerank else None}
     ):  # fmt: skip
+        n_hits = settings.rerank_candidates if rerank else k
         hits = search(
-            conn, embeddings, question, k, mode=mode, act_type=act_type, since=since, until=until
+            conn, embeddings, question, n_hits, mode=mode, act_type=act_type, since=since, until=until
         )
-        with telemetry.span("rag.group_sources") as current:
-            sources = group_by_act(conn, hits)
-            telemetry.set_attributes(current, {
-                "rag.sources": len(sources),
-                "rag.act_ids": [s.act_id for s in sources],
-                "rag.whole_acts": sum(s.whole_act for s in sources),
-                "rag.chars_sent": sum(len(s.text) for s in sources),
-            })  # fmt: skip
+        if rerank:
+            model = settings.rerank_model
+            if reranker is None and hits:
+                reranker = get_reranker(model)
+            sources = _rerank(reranker, model, question, hits, conn, top_n)
+        else:
+            with telemetry.span("rag.group_sources") as current:
+                sources = group_by_act(conn, hits)
+                telemetry.set_attributes(current, {
+                    "rag.sources": len(sources),
+                    "rag.act_ids": [s.act_id for s in sources],
+                    "rag.whole_acts": sum(s.whole_act for s in sources),
+                    "rag.chars_sent": sum(len(s.text) for s in sources),
+                })  # fmt: skip
     return sources

@@ -96,16 +96,26 @@ def describe(result: Answer) -> dict[str, object]:
     return attributes
 
 
-def ask(question: str, k: int | None = None, mode: Mode | None = None) -> Answer:
+def ask(
+    question: str, k: int | None = None, mode: Mode | None = None,
+    rerank: bool | None = None, top_n: int | None = None,
+) -> Answer:
     """Retrieve and answer in one call: one ``rag.ask`` trace."""
     settings = get_settings()
     mode = mode or settings.retrieval_mode
-    attributes = {"rag.source": "gazette", "rag.mode": mode, "rag.k": k or settings.retrieval_k}
+    rerank = settings.rerank_enabled if rerank is None else rerank
+    attributes = {
+        "rag.source": "gazette", "rag.mode": mode, "rag.k": k or settings.retrieval_k,
+        "rag.rerank.enabled": rerank,
+    }  # fmt: skip
     if telemetry.capture_content():
         attributes["rag.question"] = question
     with telemetry.root_span("rag.ask", **attributes) as root:
         with db.connect() as conn:
-            sources = retrieve(conn, OpenRouterEmbeddings(settings), question, k, mode=mode)
+            sources = retrieve(
+                conn, OpenRouterEmbeddings(settings), question, k, mode=mode,
+                rerank=rerank, top_n=top_n,
+            )  # fmt: skip
         result = answer(question, sources)
         telemetry.set_attributes(root.span, describe(result))
     labels = {"rag.mode": mode, "rag.source": "gazette"}
@@ -120,12 +130,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("question")
     parser.add_argument("-k", type=int, help="number of chunks to retrieve")
     parser.add_argument("--mode", choices=["vector", "hybrid"], help="default: RETRIEVAL_MODE")
+    parser.add_argument("--rerank", action=argparse.BooleanOptionalAction, default=None,
+                        help="rerank candidates and keep the best acts (default: RERANK_ENABLED)")
+    parser.add_argument("--top", type=int, help="acts kept after reranking (default: RERANK_TOP_N)")
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     telemetry.setup("ask")
     try:
-        result = ask(args.question, args.k, args.mode)
+        result = ask(args.question, args.k, args.mode, args.rerank, args.top)
     finally:
         telemetry.shutdown()
     print(f"\n{result.text}\n\nFontes:")

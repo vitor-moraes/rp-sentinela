@@ -69,7 +69,34 @@ def _add_usage(total: dict[str, int], usage: dict[str, int]) -> None:
         total[key] = total.get(key, 0) + int(usage.get(key, 0))
 
 
-def run(questions_path: Path, k: int, mode: Mode) -> dict:
+def ranking_metrics(results: list[dict]) -> dict:
+    """hit@1 and MRR over answerable questions with an expected act; acts sent over all questions."""
+    ranked = [r for r in results if r["answerable"] and "expected_act_rank" in r]
+    ranks = [r["expected_act_rank"] for r in ranked]
+    hits = sum(rank == 1 for rank in ranks)
+    mrr = sum(1 / rank for rank in ranks if rank) / len(ranks) if ranks else None
+    acts = [r["n_sources"] for r in results]
+    return {
+        "hit_at_1": f"{hits}/{len(ranks)}",
+        "mrr": round(mrr, 3) if mrr is not None else None,
+        "acts_per_question": round(sum(acts) / len(acts), 1) if acts else None,
+    }
+
+
+def retrieval_config(k: int, mode: Mode, rerank: bool, top_n: int) -> dict:
+    """How the sources were retrieved, for the report."""
+    settings = get_settings()
+    return {
+        "k_chunks": k,
+        "retrieval_mode": mode,
+        "rerank_enabled": rerank,
+        "rerank_model": settings.rerank_model if rerank else None,
+        "rerank_candidates": settings.rerank_candidates if rerank else None,
+        "rerank_top_n": top_n if rerank else None,
+    }
+
+
+def run(questions_path: Path, k: int, mode: Mode, rerank: bool = False, top_n: int | None = None) -> dict:
     settings = get_settings()
     embeddings = OpenRouterEmbeddings(settings)
     answer_model = chat(settings.chat_model)
@@ -77,6 +104,7 @@ def run(questions_path: Path, k: int, mode: Mode) -> dict:
     results = []
     usage: dict[str, int] = {}
     run_id = uuid.uuid4().hex[:12]
+    top_n = top_n or settings.rerank_top_n
 
     with db.connect() as conn:
         for q in load_questions(questions_path):
@@ -84,9 +112,12 @@ def run(questions_path: Path, k: int, mode: Mode) -> dict:
             with telemetry.root_span(
                 "rag.eval.question",
                 **{"eval.run_id": run_id, "eval.question_id": q.id, "eval.answerable": q.answerable,
-                   "rag.source": "gazette", "rag.mode": mode, "rag.k": k},
+                   "rag.source": "gazette", "rag.mode": mode, "rag.k": k,
+                   "rag.rerank.enabled": rerank, "rag.rerank.top_n": top_n if rerank else None},
             ) as root:  # fmt: skip
-                sources = retrieve(conn, embeddings, q.question, k, mode=mode)
+                sources = retrieve(
+                    conn, embeddings, q.question, k, mode=mode, rerank=rerank, top_n=top_n
+                )
                 result: Answer = answer(q.question, sources, answer_model)
                 _add_usage(usage, result.usage)
 
@@ -112,6 +143,7 @@ def run(questions_path: Path, k: int, mode: Mode) -> dict:
                     "answer": result.text,
                     "abstained": abstained(result),
                     "expected_act_rank": rank,
+                    "n_sources": len(sources),
                     "trace_id": root.trace_id,
                     "cost_usd": round(root.cost_usd, 6),
                     "scores": {
@@ -143,6 +175,7 @@ def run(questions_path: Path, k: int, mode: Mode) -> dict:
         "expected_act_found": f"{sum(r['expected_act_rank'] is not None for r in answerable)}/{len(answerable)}",
         "abstained_when_unanswerable": f"{sum(r['abstained'] for r in unanswerable)}/{len(unanswerable)}",
         "abstained_when_answerable": f"{sum(r['abstained'] for r in answerable)}/{len(answerable)}",
+        **ranking_metrics(results),
         "cost_usd": round(sum(r["cost_usd"] for r in results), 4),
         "seconds_per_question": round(sum(r["seconds"] for r in results) / max(len(results), 1), 1),
     }
@@ -150,8 +183,7 @@ def run(questions_path: Path, k: int, mode: Mode) -> dict:
         "run_id": run_id,
         "run_at": datetime.now().isoformat(timespec="seconds"),
         "config": {
-            "k_chunks": k,
-            "retrieval_mode": mode,
+            **retrieval_config(k, mode, rerank, top_n),
             "embedding_model": settings.embedding_model,
             "chat_model": settings.chat_model,
             "judge_model": settings.judge_model,
@@ -165,7 +197,11 @@ def run(questions_path: Path, k: int, mode: Mode) -> dict:
 
 def print_report(report: dict) -> None:
     config = report["config"]
-    print(f"\nrun {report['run_id']}  mode={config['retrieval_mode']}  k={config['k_chunks']} chunks")
+    rerank = (
+        f"  rerank top={config['rerank_top_n']} of {config['rerank_candidates']} ({config['rerank_model']})"
+        if config.get("rerank_enabled") else ""
+    )
+    print(f"\nrun {report['run_id']}  mode={config['retrieval_mode']}  k={config['k_chunks']} chunks{rerank}")
     print(f"\n{'question':<30} {'ctx':>5} {'grd':>5} {'ans':>5}  {'act@':>5}  note")
     for r in report["results"]:
         s = r["scores"]
@@ -190,6 +226,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--questions", type=Path, default=EVALS_DIR / "questions.yaml")
     parser.add_argument("-k", type=int, default=settings.retrieval_k, help="chunks to retrieve")
     parser.add_argument("--mode", choices=["vector", "hybrid"], default=settings.retrieval_mode)
+    parser.add_argument("--rerank", action=argparse.BooleanOptionalAction, default=settings.rerank_enabled,
+                        help="rerank candidates and keep the best acts (default: RERANK_ENABLED)")
+    parser.add_argument("--top", type=int, default=settings.rerank_top_n, help="acts kept after reranking")
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s")
@@ -198,12 +237,13 @@ def main(argv: list[str] | None = None) -> int:
 
     telemetry.setup("eval")
     try:
-        report = run(args.questions, args.k, args.mode)
+        report = run(args.questions, args.k, args.mode, args.rerank, args.top)
     finally:
         telemetry.shutdown()
     out_dir = EVALS_DIR / "reports"
     out_dir.mkdir(parents=True, exist_ok=True)
-    out = out_dir / f"{datetime.now():%Y%m%d-%H%M%S}-{args.mode}.json"
+    suffix = f"-rerank{args.top}" if args.rerank else ""
+    out = out_dir / f"{datetime.now():%Y%m%d-%H%M%S}-{args.mode}{suffix}.json"
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
 
     print_report(report)
