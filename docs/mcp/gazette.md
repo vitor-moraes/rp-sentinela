@@ -21,9 +21,9 @@ Every act in every result carries `act_id`, `title`, `act_type`, `department`, `
 
 | Tool | Inputs | Returns |
 |------|--------|---------|
-| `search_acts` | `question`; optional `act_type`, `since`, `until`, `top_n` (1–10, default 3) | The best acts in rank order with the matching text (`whole_act` says if it is the whole act). Same retrieval as `make ask`: hybrid search, then Cohere reranking |
+| `search_acts` | `question`; optional `act_type`, `topic`, `since`, `until`, `top_n` (1–10, default 3) | The best acts in rank order with the matching text (`whole_act` says if it is the whole act), each with its `topics`. `topic` keeps only acts labeled with it; the filter applies before reranking. Same retrieval as `make ask`: hybrid search, then Cohere reranking |
 | `get_act` | `act_id` | The act's full text (CPFs already masked), cut at 20,000 characters with `truncated: true` |
-| `list_acts` | `since`, `until` (at most 31 days); optional `act_type`, `department` (part of the name), `limit` (1–200, default 50), `offset` | The period's acts in edition order, without text, and `total` |
+| `list_acts` | `since`, `until` (at most 31 days); optional `act_type`, `department` (part of the name), `topic`, `limit` (1–200, default 50), `offset` | The period's acts in edition order, without text, each with its `topics` (`null` when not classified yet), and `total` (of the topic, when one is given) |
 | `query_awards` | Optional `cnpj` (any punctuation), `supplier` and `buyer` (part of the name), `tender_number` (e.g. `0127/2026`), `since`, `until`, `group_by`, `limit`, `offset` | Without `group_by`: award records with their items and act. With `group_by` = `supplier`, `buyer` or `tender`: one row per group with the summed declared totals, the number of awards, how many are price registrations, and the `act_ids` behind the sum |
 
 `act_type` is the first word of the act title in lower case: `portaria`, `decreto`, `edital`, `extrato`, `lei`, `resolução`… (award notices are `edital`). An unknown value returns the list of valid ones.
@@ -42,6 +42,8 @@ Bad input (dates in the wrong order, a range over 31 days, an unknown `act_type`
 - **Clean stdout.** Only MCP messages go to stdout; logs go to stderr and telemetry.
 
 ## Tracing
+
+`topic` takes one of the six topic keys and returns only acts labeled with it. Topics come from an automatic classifier still under review, so rely on the cited text, not on the label. For cross-source topic lists, see the [topics server](topics.md).
 
 Each tool call is a trace `mcp.tool <name>` (service entrypoint `mcp-gazette`) with the arguments as `mcp.arg.*`, the number of results in `mcp.results` and an error status when it fails. `search_acts` holds the usual retrieval spans, so the rerank cost shows on the trace. The question text is recorded only when content capture is on, as for `make ask`. See [observability](../observability.md).
 

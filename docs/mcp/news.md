@@ -19,9 +19,11 @@ The database must be up (`make up`) and the news ingested (`make ingest-news`).
 
 | Tool | What it does | Main inputs | Limits |
 |------|--------------|-------------|--------|
-| `search_news` | Finds articles by meaning. Each article appears once, with its best excerpt | `query`, `top_n` (default 5), `since`, `until` | `top_n` 1–10; query up to 1,000 characters |
+| `search_news` | Finds articles by meaning. Each article appears once, with its best excerpt and its `topics` | `query`, `top_n` (default 5), `since`, `until`, `topic` | `top_n` 1–10; query up to 1,000 characters; `topic` keeps only articles labeled with it |
 | `get_article` | Reads one article's cleaned text and citation | `article_id` (from another tool) | Text over 20,000 characters is cut and flagged `truncated` |
-| `list_news` | Lists articles in a date window, newest first, with no text | `since`, `until` (default `since`), `limit` (default 20), `offset` | Window at most 31 days; `limit` 1–50; `total` counts the whole window |
+| `list_news` | Lists articles in a date window, newest first, with no text and each article's `topics` (`null` when not classified yet) | `since`, `until` (default `since`), `topic`, `limit` (default 20), `offset` | Window at most 31 days; `limit` 1–50; `total` counts the whole window, or only the topic when one is given |
+
+Topics are labels from an automatic classifier still under review; rely on the article text, not on the label. For acts and articles of one topic in one list, see the [topics server](topics.md).
 
 Dates are `YYYY-MM-DD` and mean the **local date** in Ribeirão Preto, so a late-evening story belongs to its local day, and a date covers the whole day.
 

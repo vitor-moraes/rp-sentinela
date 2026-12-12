@@ -33,7 +33,7 @@ sentinela.ask                      mode, k, sources, cited, abstained, cost tota
 └─ chat anthropic/…          tokens, cost, finish reason
 ```
 
-A call to the gazette MCP server is a trace `mcp.tool <name>` (entrypoint `mcp-gazette`) with the arguments (`mcp.arg.*`), the number of results (`mcp.results`) and an error status when the call fails. `mcp.tool search_acts` holds the same `sentinela.retrieve` spans as above. See [mcp/gazette.md](mcp/gazette.md).
+The topic filter is recorded on the retrieval span as `sentinela.filter.topic`. A call to the topics MCP server is a trace `mcp.tool <name>` with `mcp.server=topics`, and its result count is the acts plus the articles returned. A call to the gazette MCP server is a trace `mcp.tool <name>` (entrypoint `mcp-gazette`) with the arguments (`mcp.arg.*`), the number of results (`mcp.results`) and an error status when the call fails. `mcp.tool search_acts` holds the same `sentinela.retrieve` spans as above. See [mcp/gazette.md](mcp/gazette.md).
 
 An ingestion trace has the steps `download`, `parse`, `split_acts`, `prepare_acts` (supplier blocks, totals mismatches, CPFs masked) with the chunker's embedding calls, then `embed` (one `embeddings` span per batch) and `store`. An evaluation trace has the question's spans plus `sentinela.judge.context_relevance`, `sentinela.judge.groundedness` and `sentinela.judge.answer_relevance`, each with its score and the judge's `chat` span.
 

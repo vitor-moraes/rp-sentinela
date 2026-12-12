@@ -20,5 +20,6 @@ Every command runs from the repository root. `make` alone lists them.
 | `make ask q="..." [k=8] [mode=hybrid\|vector] [rerank=0\|1] [top=3]` | Ask one question and get an answer with sources. Reranking keeps the best `top` acts; `rerank=0` turns it off for this run |
 | `make mcp-gazette` | Run the gazette MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/gazette.md](mcp/gazette.md) |
 | `make mcp-news` | Run the news MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/news.md](mcp/news.md) |
+| `make mcp-topics` | Run the topics MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/topics.md](mcp/topics.md) |
 | `make eval [k=8] [mode=hybrid\|vector] [rerank=0\|1] [top=3]` | Score the question set on the RAG triad and the ranking metrics. `rerank=0` gives the baseline without reranking |
 | `make eval-topics` | Label the 40 reference acts in `app/evals/topics.yaml` with the topic classifier and report exact match, precision and recall per topic |
