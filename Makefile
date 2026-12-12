@@ -7,7 +7,7 @@ APP := cd app &&
 UV  := $(APP) uv run
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs logs-otel grafana psql db-reset migrate migration rollback install test ingest ask eval ingest-news reclean-news label-news mcp-gazette mcp-news mcp-topics gateway-check agent eval-agents
+.PHONY: help up down logs logs-otel grafana psql db-reset migrate migration rollback install test ingest ask eval ingest-news reclean-news label-news mcp-gazette mcp-news mcp-topics gateway-check agent eval-agents digest digest-review digest-unpublish
 
 help: ## List the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -96,3 +96,14 @@ eval-topics: ## Measure the topic classifier on the reference set (app/evals/top
 
 eval: ## Score the question set on the RAG triad [k=8] [mode=hybrid|vector] [rerank=0|1] [top=3]
 	$(UV) python -m sentinela.evaluation.run $(if $(k),-k $(k)) $(if $(mode),--mode $(mode)) $(if $(rerank),$(if $(filter 0,$(rerank)),--no-rerank,--rerank)) $(if $(top),--top $(top))
+
+digest: ## Start a topic digest: make digest topic=health since=2026-12-10 until=2026-12-11
+	@test -n "$(topic)" -a -n "$(since)" -a -n "$(until)" || (echo 'usage: make digest topic=<key> since=YYYY-MM-DD until=YYYY-MM-DD' && exit 1)
+	$(UV) python -m sentinela.digests.cli start --topic "$(topic)" --since "$(since)" --until "$(until)"
+
+digest-review: ## Review pending digests, or one run: make digest-review [id=<run> decision=approve|refuse reason="..."]
+	$(UV) python -m sentinela.digests.cli review $(if $(id),--id "$(id)") $(if $(decision),--decision "$(decision)") $(if $(reason),--reason "$(reason)")
+
+digest-unpublish: ## Take a published digest out of circulation: make digest-unpublish id=<digest> reason="..."
+	@test -n "$(id)" -a -n "$(reason)" || (echo 'usage: make digest-unpublish id=<digest> reason="..."' && exit 1)
+	$(UV) python -m sentinela.digests.cli unpublish --id "$(id)" --reason "$(reason)"

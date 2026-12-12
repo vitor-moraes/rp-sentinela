@@ -575,3 +575,14 @@ def test_an_agent_evaluation_run_is_one_trace_with_its_scores():
     assert root.attributes["eval.question_id"] == "q" and root.attributes["eval.run"] == 1
     assert root.attributes["eval.trajectory_score"] == 0.5 and root.attributes["eval.completed"] is True
     assert runs[0]["trace_id"] == format(root.context.trace_id, "032x")
+
+
+def test_each_digest_step_is_its_own_trace_carrying_the_run_id():
+    from sentinela.digests import runner
+
+    with runner.segment("resume", "run-42", **{"digest.decision": "approve"}) as root:
+        pass
+    span = spans_by_name()["sentinela.digest"]
+    assert span.attributes["digest.segment"] == "resume" and span.attributes["digest.run_id"] == "run-42"
+    assert span.attributes["digest.decision"] == "approve"
+    assert root.trace_id == format(span.context.trace_id, "032x")
