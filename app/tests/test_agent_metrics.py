@@ -27,10 +27,10 @@ def test_facts_are_found_without_accents_or_case():
 
 
 def test_citations_count_only_valid_ones():
-    a = answer(citations=["ato 1482", "ato 999"], invalid=["ato 999"])
-    assert m.missing_citations(a, {"ato 1482": "ato 1482"}, {}) == []
-    assert m.missing_citations(a, {"ato 999": "ato 999"}, {}) == ["ato 999"]
-    assert m.missing_citations(a, {}, {"notícia 7": "notícia 7"}) == ["notícia 7"]
+    a = answer(citations=["act 1482", "act 999"], invalid=["act 999"])
+    assert m.missing_citations(a, {"act 1482": "act 1482"}, {}) == []
+    assert m.missing_citations(a, {"act 999": "act 999"}, {}) == ["act 999"]
+    assert m.missing_citations(a, {}, {"news 7": "news 7"}) == ["news 7"]
 
 
 def test_a_server_that_never_answered_ok_is_missing():
@@ -75,3 +75,9 @@ def test_trajectory_match_in_order_any_order_and_subset():
     }
     assert m.trajectory_match(a, ["gazette.search_acts", "news.search_news"], ["news.search_news"])["in_order"] is False
     assert m.trajectory_match(a, ["news.search_news"], ["news.search_news"])["subset"] is False
+
+
+def test_facts_match_across_number_and_date_formats():
+    a = answer(text="The award totals R$ 551,097.00, published on 2026-11-17, total R$ 4,613,563.24.")
+    assert m.missing_facts(a, ["551.097", "17/11/2026", "4.613.563,24"]) == []
+    assert m.missing_facts(a, ["551.098"]) == ["551.098"]

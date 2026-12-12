@@ -44,13 +44,28 @@ def _args_match(expected: dict[str, Any], actual: dict[str, Any]) -> bool:
 # --- completion ------------------------------------------------------------
 
 
+def _join_numbers(text: str) -> str:
+    """551.097,00 and 551,097.00 both become 55109700: the separators differ between languages."""
+    return re.sub(r"(?<=\d)[.,](?=\d)", "", text)
+
+
+def _fact_forms(fact: str) -> set[str]:
+    """A fact as it may be written: as given, with its number separators dropped, and a dd/mm/yyyy date as yyyy-mm-dd."""
+    text = normalize(fact)
+    forms = {text, _join_numbers(text)}
+    if date := re.fullmatch(r"(\d{2})/(\d{2})/(\d{4})", text):
+        forms.add(f"{date[3]}-{date[2]}-{date[1]}")
+    return forms
+
+
 def missing_facts(answer: Answer, must_state: list[str]) -> list[str]:
     text = normalize(answer.text)
-    return [fact for fact in must_state if normalize(fact) not in text]
+    texts = (text, _join_numbers(text))
+    return [fact for fact in must_state if not any(form in t for form in _fact_forms(fact) for t in texts)]
 
 
 def missing_citations(answer: Answer, act_ids: dict[str, str], article_ids: dict[str, str]) -> list[str]:
-    """``act_ids`` maps a required citation (``ato 1520``, Portuguese for act) to its label; same for articles (``notícia 23``, news)."""
+    """``act_ids`` maps a required citation (``act 1520``) to its label; same for articles (``news 23``)."""
     cited = set(answer.citations) - set(answer.invalid_citations)
     return [label for citation, label in {**act_ids, **article_ids}.items() if citation not in cited]
 

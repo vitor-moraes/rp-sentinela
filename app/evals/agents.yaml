@@ -21,7 +21,7 @@
     acts: [{edition: "12.518", page: 11, text: "O CAMINHO RP"}]
     articles: []
   must_state: ["551.097", "0127/2026"]
-  answer: A O CAMINHO RP venceu o pregão 0127/2026 (hortifruti para a Secretaria de Educação), com total de R$ 551.097,00 por registro de preços. Não há notícia sobre alimentação escolar ou hortifruti nesse período.
+  answer: A O CAMINHO RP venceu o pregão 0127/2026 (hortifruti para a Secretaria de Educação), com total de R$ 551.097,00 por registro de preços. Não há notícia sobre alimentação escolar ou hortifruti; citar uma notícia só vagamente relacionada (como a entrega de cestas de Natal) não é erro se a resposta disser que ela não trata do tema.
 
 - id: health-acts-news
   question: Quais atos de saúde saíram entre 09/11/2026 e 13/11/2026, e há notícias recentes sobre saúde em Ribeirão Preto?
@@ -36,10 +36,10 @@
     acts: [{edition: "12.517", page: 34, text: "RESOLUÇÃO CMS Nº 18/2026"}]
     articles: []
   must_state: ["18/2026"]
-  answer: Há atos de saúde nesse período, como a Resolução CMS nº 18/2026 (09/11). Não há notícia recente sobre saúde marcada como tal, e a resposta deve dizer isso.
+  answer: Há atos de saúde nesse período, como a Resolução CMS nº 18/2026 (09/11). Há notícias recentes sobre saúde (de 10/12 a 12/12/2026), como a alta de casos graves de Covid-19, a morte de um paciente com suspeita de mpox e o alerta para doação de sangue.
 
 - id: water-acts-news
-  question: Há notícias sobre falta de água em Ribeirão Preto e algum ato do Diário Oficial sobre abastecimento de água entre 09/11 e 13/11 de 2026?
+  question: Há notícias recentes sobre falta de água em Ribeirão Preto? E algum ato do Diário Oficial sobre abastecimento de água entre 09/11 e 13/11 de 2026?
   servers: [gazette, news]
   reference:
     trajectory:
@@ -52,10 +52,10 @@
     articles:
       - "https://www.acidadeon.com/ribeiraopreto/cotidiano/6-bairros-ribeirao-que-podem-ficar-sem-agua-nesta-sexta-feira/"
   must_state: ["17/11/2026"]
-  answer: Há uma notícia sobre bairros que podem ficar sem água e uma audiência pública da Câmara, em 17/11/2026, sobre estudo de uma empresa pública municipal de água e esgoto.
+  answer: Há notícias recentes sobre falta de água, como a de seis bairros que podem ficar sem água (11/12/2026) e a de falta d'água em Bonfim Paulista (10/12/2026). No Diário Oficial do período há a convocação de uma audiência pública da Câmara, em 17/11/2026, sobre estudo de uma empresa pública municipal de água e esgoto.
 
 - id: education-acts-news
-  question: Qual portaria da Secretaria Municipal de Educação saiu em 11/11/2026, e há notícias sobre escolas ou educação nesta semana?
+  question: Qual portaria da Secretaria Municipal de Educação saiu em 11/11/2026, e há notícias sobre escolas ou educação entre 09/11 e 13/11/2026?
   servers: [gazette, news]
   reference:
     trajectory:
@@ -81,5 +81,5 @@
   must_cite:
     acts: [{edition: "12.518", page: 11, text: "O CAMINHO RP"}]
     articles: []
-  must_state: ["551.097"]
-  answer: Uma adjudicação do pregão 0127/2026 para hortifruti da Secretaria de Educação, de R$ 551.097,00, por registro de preços.
+  must_state: ["4.613.563,24"]
+  answer: Cinco adjudicações do pregão 0127/2026 (hortifruti, registro de preços) para a Secretaria Municipal de Educação, no Edital de Adjudicação publicado em 10/11/2026, com total de R$ 4.613.563,24 (AGRO LUCAS R$ 485.439,00; DISTRIBUIDORA NAGIB R$ 58.866,42; M.R. COMERCIO DE LEGUMES E FRUTAS R$ 2.896.635,30; MAJJ ALIMENTOS R$ 621.525,52; O CAMINHO RP R$ 551.097,00). Os totais são máximos de registro de preços, não pagamentos.
