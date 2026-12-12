@@ -1,4 +1,4 @@
-"""News ingestion with a fake database and fake embeddings: skip, store, isolate failures."""
+"""News ingestion with a fake database, embeddings and classifier: skip, store, label, isolate failures."""
 
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -8,6 +8,7 @@ import pytest
 
 from sentinela import db
 from sentinela.ingestion import news_pipeline
+from sentinela.ingestion.classify import Labels
 from sentinela.ingestion.news import FeedError, NewsItem
 
 
@@ -20,6 +21,28 @@ class FakeEmbeddings:
     def embed_array(self, texts):
         self.calls += 1
         return np.zeros((len(texts), 1024), dtype=np.float32)
+
+
+class FakeClassifier:
+    """Labels by title: "sem rótulo" fails, "água" is water-sanitation, anything else has no topic."""
+
+    model = "fake/topics"
+
+    def __init__(self) -> None:
+        self.calls: list[str] = []
+
+    def classify_article(self, title, categories, content):
+        self.calls.append(title)
+        if title == "sem rótulo":
+            return Labels(None, self.model, 1, False, "ValueError: bad answer")
+        return Labels(["water-sanitation"] if "água" in title else [], self.model, 0, False)
+
+
+@pytest.fixture(autouse=True)
+def classifier(monkeypatch):
+    fake = FakeClassifier()
+    monkeypatch.setattr(news_pipeline, "TopicClassifier", lambda: fake)
+    return fake
 
 
 class FakeConn:
@@ -58,11 +81,11 @@ def stored(monkeypatch):
     return rows
 
 
-def test_known_articles_are_skipped_before_any_model_call(stored):
+def test_known_articles_are_skipped_before_any_model_call(stored, classifier):
     embeddings = FakeEmbeddings()
     stats = news_pipeline.ingest_items(FakeConn(), [item("known-1", "<p>Texto</p>")], embeddings)
     assert (stats.stored, stats.skipped, stats.failed) == (0, 1, [])
-    assert embeddings.calls == 0
+    assert embeddings.calls == 0 and classifier.calls == []
     assert stored["articles"] == []
 
 
@@ -124,3 +147,34 @@ def test_reclean_changes_only_articles_whose_text_changes(monkeypatch):
     assert changed == 1
     assert written == [(1, "Texto da matéria.", 1)]
     assert embeddings.calls == 1  # only the changed article was embedded
+
+
+def test_new_articles_are_stored_with_their_topics(stored):
+    items = [item("a-1", "<p>Saerp faz reparo</p>", title="Bairros sem água"), item("a-2", "<p>Loteria</p>", title="Loteria")]
+    news_pipeline.ingest_items(FakeConn(), items, FakeEmbeddings())
+    water, lottery = stored["articles"]
+    assert water["topics"] == ["water-sanitation"] and water["topics_model"] == "fake/topics"
+    assert water["topics_version"] == news_pipeline.TOPICS_VERSION
+    assert lottery["topics"] == [] and lottery["topics_version"] == news_pipeline.TOPICS_VERSION
+
+
+def test_article_the_classifier_cannot_label_is_stored_without_topics(stored):
+    stats = news_pipeline.ingest_items(FakeConn(), [item("a-3", "<p>Texto</p>", title="sem rótulo")], FakeEmbeddings())
+    assert stats.stored == 1 and stats.failed == []
+    article = stored["articles"][0]
+    assert article["topics"] is None and article["topics_model"] is None and article["topics_version"] is None
+
+
+def test_empty_article_is_not_sent_to_the_classifier(stored, classifier):
+    news_pipeline.ingest_items(FakeConn(), [item("empty-2", "<script>x()</script>", title="vazio")], FakeEmbeddings())
+    assert classifier.calls == []
+
+
+def test_label_stored_updates_only_articles_it_could_label(monkeypatch):
+    rows = [(1, "Bairros sem água", ["Cotidiano"], "Saerp"), (2, "sem rótulo", [], "texto"), (3, "Show", [], "texto")]
+    monkeypatch.setattr(db, "unlabeled_news", lambda conn, version: rows)
+    updates = []
+    monkeypatch.setattr(db, "set_news_topics", lambda conn, i, topics, model, version: updates.append((i, topics, version)))
+    labeled, failed = news_pipeline.label_stored(FakeConn())
+    assert (labeled, failed) == (2, 1)
+    assert updates == [(1, ["water-sanitation"], news_pipeline.TOPICS_VERSION), (3, [], news_pipeline.TOPICS_VERSION)]

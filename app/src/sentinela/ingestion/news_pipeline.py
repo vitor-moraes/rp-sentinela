@@ -1,8 +1,10 @@
-"""Ingest ACidade ON articles: read the feed, store new articles, chunk and embed them.
+"""Ingest ACidade ON articles: read the feed, store new articles, label, chunk and embed them.
 
 Known articles (same feed ``guid``) are skipped before any model call, so re-running
-costs nothing for stories already stored. Each new article is written in its own
-transaction, so one bad item does not stop the run.
+costs nothing for stories already stored. New articles are labeled with topics in a
+bounded pool before any transaction opens; an article the classifier cannot label is
+stored with no topics and picked up later by ``--label``. Each new article is written in
+its own transaction, so one bad item does not stop the run.
 """
 
 from __future__ import annotations
@@ -18,8 +20,10 @@ from sentinela import db, telemetry
 from sentinela.config import get_settings
 from sentinela.embeddings import OpenRouterEmbeddings
 from sentinela.ingestion.chunking import chunk_act
+from sentinela.ingestion.classify import Labels, TopicClassifier, classify_articles, count_labels
 from sentinela.ingestion.news import NewsItem, clean_body, drop_footer, fetch_feed
 from sentinela.ingestion.pii import mask_cpf
+from sentinela.topics import TOPICS_VERSION
 
 logger = logging.getLogger(__name__)
 SOURCE = "news"
@@ -32,17 +36,32 @@ class NewsStats:
     failed: list[tuple[str, str]] = field(default_factory=list)  # (guid, reason)
 
 
-def ingest_items(conn: psycopg.Connection, items: list[NewsItem], embeddings: OpenRouterEmbeddings) -> NewsStats:
+def ingest_items(
+    conn: psycopg.Connection,
+    items: list[NewsItem],
+    embeddings: OpenRouterEmbeddings,
+    classifier: TopicClassifier | None = None,
+) -> NewsStats:
     stats = NewsStats()
     known = db.known_news_guids(conn)
+    new: list[tuple[NewsItem, str]] = []
     for item in items:
         if item.guid in known:
             stats.skipped += 1
             telemetry.ingest_news_articles.add(1, {"sentinela.outcome": "skipped"})
             continue
+        new.append((item, clean_body(item.body_html)))
+
+    labeled = [(item, body) for item, body in new if body]
+    labels = classify_articles(
+        [(item.title, item.categories, body) for item, body in labeled], classifier or TopicClassifier()
+    ) if labeled else []
+    count_labels(labels, SOURCE)
+    by_guid = {item.guid: label for (item, _), label in zip(labeled, labels)}
+
+    for item, body in new:
         with telemetry.span("news.article", **{"news.guid": item.guid}) as span:
             try:
-                body = clean_body(item.body_html)
                 if not body:
                     raise ValueError("article has no text")
                 chunks = chunk_act(body.splitlines(), embeddings)
@@ -56,6 +75,7 @@ def ingest_items(conn: psycopg.Connection, items: list[NewsItem], embeddings: Op
                         published_at=item.published_at,
                         categories=item.categories,
                         body_text=body,
+                        **_topic_columns(by_guid.get(item.guid)),
                     )
                     db.insert_news_chunks(conn, article_id, chunks, vectors, embeddings.model)
                 stats.stored += 1
@@ -67,6 +87,29 @@ def ingest_items(conn: psycopg.Connection, items: list[NewsItem], embeddings: Op
                 telemetry.ingest_news_articles.add(1, {"sentinela.outcome": "failed"})
                 telemetry.mark_error(span, error)
     return stats
+
+
+def _topic_columns(labels: Labels | None) -> dict:
+    if labels is None or labels.topics is None:
+        return {"topics": None, "topics_model": None, "topics_version": None}
+    return {"topics": labels.topics, "topics_model": labels.model, "topics_version": TOPICS_VERSION}
+
+
+def label_stored(conn: psycopg.Connection, classifier: TopicClassifier | None = None) -> tuple[int, int]:
+    """Label stored articles with no topics or older-version topics, in place. Returns (labeled, failed)."""
+    rows = db.unlabeled_news(conn, TOPICS_VERSION)
+    labels = classify_articles([(t, c, b) for _, t, c, b in rows], classifier or TopicClassifier())
+    count_labels(labels, SOURCE)
+    labeled = failed = 0
+    for (article_id, *_), label in zip(rows, labels):
+        if label.topics is None:
+            failed += 1
+            continue
+        with conn.transaction():
+            db.set_news_topics(conn, article_id, label.topics, label.model, TOPICS_VERSION)
+        labeled += 1
+    logger.info("label: %d articles labeled, %d failed", labeled, failed)
+    return labeled, failed
 
 
 def reclean(conn: psycopg.Connection, embeddings: OpenRouterEmbeddings) -> int:
@@ -118,6 +161,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--url", help="feed URL (default: NEWS_FEED_URL)")
     parser.add_argument("--reclean", action="store_true",
                         help="re-apply the footer rules to stored articles instead of reading the feed")
+    parser.add_argument("--label", action="store_true",
+                        help="label stored articles with no topics or older-version topics, instead of reading the feed")
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args(argv)
     logging.basicConfig(
@@ -128,6 +173,12 @@ def main(argv: list[str] | None = None) -> int:
         logging.getLogger(noisy).setLevel(logging.WARNING)
     telemetry.setup("ingest")
     try:
+        if args.label:
+            with telemetry.root_span("ingest.label", **{"sentinela.source": SOURCE}) as root:
+                with db.connect() as conn:
+                    labeled, failed = label_stored(conn)
+                root.span.set_attributes({"news.labeled": labeled, "news.label_failed": failed})
+            return 1 if failed else 0
         if args.reclean:
             settings = get_settings()
             with db.connect() as conn:

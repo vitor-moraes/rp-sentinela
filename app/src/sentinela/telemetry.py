@@ -73,10 +73,10 @@ ingest_award_acts = meter.create_counter(
 )
 ingest_awards = meter.create_counter("sentinela.ingest.awards", unit="{award}", description="Awards stored")
 ingest_topics = meter.create_counter(
-    "sentinela.ingest.topics", unit="{act}", description="Acts per topic (none = no topic)"
+    "sentinela.ingest.topics", unit="{item}", description="Acts and articles per topic (none = no topic), by source"
 )
 ingest_classified = meter.create_counter(
-    "sentinela.ingest.classified", unit="{act}", description="Acts classified, by outcome (classified or failed)"
+    "sentinela.ingest.classified", unit="{item}", description="Acts and articles classified, by source and outcome (classified or failed)"
 )
 ingest_duration = meter.create_histogram(
     "sentinela.ingest.duration", unit="s", description="Time to ingest one document",

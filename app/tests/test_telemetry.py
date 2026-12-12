@@ -293,7 +293,7 @@ def test_prepare_acts_records_the_gazette_steps_and_counts(monkeypatch):
 def _counter_points(name: str) -> dict[tuple, int]:
     points = {}
     data = METRICS.get_metrics_data()
-    for rm in data.resource_metrics:
+    for rm in data.resource_metrics if data else []:
         for sm in rm.scope_metrics:
             for metric in sm.metrics:
                 if metric.name != name:
@@ -439,8 +439,8 @@ def test_classification_keeps_its_spans_in_the_trace_and_counts_topics():
         return after.get(key, 0) - before.get(key, 0)
 
     topics_after = _counter_points("sentinela.ingest.topics")
-    assert delta(topics_after, before_topics, (("sentinela.topic", "health"),)) == 1
-    assert delta(topics_after, before_topics, (("sentinela.topic", "education"),)) == 1
+    assert delta(topics_after, before_topics, (("sentinela.source", "gazette"), ("sentinela.topic", "health"))) == 1
+    assert delta(topics_after, before_topics, (("sentinela.source", "gazette"), ("sentinela.topic", "education"))) == 1
     outcomes_after = _counter_points("sentinela.ingest.classified")
-    assert delta(outcomes_after, before_outcomes, (("sentinela.outcome", "classified"),)) == 1
-    assert delta(outcomes_after, before_outcomes, (("sentinela.outcome", "failed"),)) == 1
+    assert delta(outcomes_after, before_outcomes, (("sentinela.outcome", "classified"), ("sentinela.source", "gazette"))) == 1
+    assert delta(outcomes_after, before_outcomes, (("sentinela.outcome", "failed"), ("sentinela.source", "gazette"))) == 1

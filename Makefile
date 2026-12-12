@@ -7,7 +7,7 @@ APP := cd app &&
 UV  := $(APP) uv run
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs logs-otel grafana psql db-reset migrate migration rollback install test ingest ask eval
+.PHONY: help up down logs logs-otel grafana psql db-reset migrate migration rollback install test ingest ask eval ingest-news reclean-news label-news
 
 help: ## List the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -63,6 +63,9 @@ ingest-news: ## Ingest the latest ACidade ON articles from the feed (only new on
 
 reclean-news: ## Re-apply the footer rules to stored news articles (re-embeds only the changed ones)
 	$(UV) python -m sentinela.ingestion.news_pipeline --reclean
+
+label-news: ## Label stored news articles with no topics or older-version topics (no download, no re-embedding)
+	$(UV) python -m sentinela.ingestion.news_pipeline --label
 
 ## --- Questions and evaluation ---
 ask: ## Ask one question: make ask q="Quem foi nomeado ...?" [k=8] [mode=hybrid|vector] [rerank=0|1] [top=3]

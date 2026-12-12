@@ -27,7 +27,7 @@ from sentinela.topics import TOPICS_VERSION
 from sentinela.ingestion.acts import Act, split_acts
 from sentinela.ingestion.awards import AwardRecord, extract_awards
 from sentinela.ingestion.chunking import chunk_act
-from sentinela.ingestion.classify import Labels, TopicClassifier, classify_all
+from sentinela.ingestion.classify import Labels, TopicClassifier, classify_all, count_labels
 from sentinela.ingestion.download import Edition, GazetteClient, GazetteStore
 from sentinela.ingestion.parse import parse_pdf
 from sentinela.ingestion.pii import CPF_MASK, mask_cpf
@@ -115,13 +115,7 @@ def _classify(prepared: list[PreparedAct], classifier: TopicClassifier) -> list[
     labels = classify_all(
         [(p.title, p.act.department, p.act.act_type, p.content) for p in prepared], classifier
     )
-    for label in labels:
-        if label.topics is None:
-            telemetry.ingest_classified.add(1, {"sentinela.outcome": "failed"})
-            continue
-        telemetry.ingest_classified.add(1, {"sentinela.outcome": "classified"})
-        for key in label.topics or ["none"]:
-            telemetry.ingest_topics.add(1, {"sentinela.topic": key})
+    count_labels(labels, SOURCE)
     return [replace(p, labels=label) for p, label in zip(prepared, labels)]
 
 

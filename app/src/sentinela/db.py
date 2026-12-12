@@ -160,17 +160,44 @@ def insert_news_article(
     published_at: datetime,
     categories: Sequence[str],
     body_text: str,
+    topics: Sequence[str] | None = None,
+    topics_model: str | None = None,
+    topics_version: str | None = None,
 ) -> int:
+    """Insert one article; ``topics`` None means not classified, [] means no topic."""
     with conn.cursor() as cur:
         cur.execute(
             """
-            INSERT INTO news_articles (guid, url, title, published_at, categories, body_text)
-            VALUES (%s, %s, %s, %s, %s, %s)
+            INSERT INTO news_articles
+                (guid, url, title, published_at, categories, body_text, topics, topics_model, topics_version)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING id
             """,
-            (guid, url, title, published_at, list(categories), body_text),
-        )
+            (guid, url, title, published_at, list(categories), body_text,
+             None if topics is None else list(topics), topics_model, topics_version),
+        )  # fmt: skip
         return cur.fetchone()[0]
+
+
+def unlabeled_news(conn: psycopg.Connection, version: str) -> list[tuple[int, str, list[str], str]]:
+    """(id, title, categories, body) of stored articles with no topics, or topics from another version."""
+    with conn.cursor() as cur:
+        cur.execute(
+            "SELECT id, title, categories, body_text FROM news_articles"
+            " WHERE topics IS NULL OR topics_version IS DISTINCT FROM %s ORDER BY id",
+            (version,),
+        )
+        return [(i, t, list(c or []), b) for i, t, c, b in cur.fetchall()]
+
+
+def set_news_topics(
+    conn: psycopg.Connection, article_id: int, topics: Sequence[str], model: str, version: str
+) -> None:
+    with conn.cursor() as cur:
+        cur.execute(
+            "UPDATE news_articles SET topics = %s, topics_model = %s, topics_version = %s WHERE id = %s",
+            (list(topics), model, version, article_id),
+        )
 
 
 def insert_news_chunks(

@@ -812,7 +812,7 @@
     },
     {
       "type": "bargauge",
-      "title": "Acts classified by outcome",
+      "title": "Acts and articles classified, by source and outcome",
       "id": 21,
       "datasource": {
         "type": "prometheus",
@@ -832,9 +832,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (sentinela_outcome) (max_over_time(sentinela_ingest_classified_total[$__range]))",
+          "expr": "sum by (sentinela_source, sentinela_outcome) (max_over_time(sentinela_ingest_classified_total[$__range]))",
           "instant": true,
-          "legendFormat": "{{sentinela_outcome}}"
+          "legendFormat": "{{sentinela_source}} {{sentinela_outcome}}"
         }
       ],
       "fieldConfig": {
@@ -876,7 +876,7 @@
     },
     {
       "type": "bargauge",
-      "title": "Acts by topic",
+      "title": "Acts and articles by topic, by source",
       "id": 22,
       "datasource": {
         "type": "prometheus",
@@ -896,9 +896,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (sentinela_topic) (max_over_time(sentinela_ingest_topics_total[$__range]))",
+          "expr": "sum by (sentinela_source, sentinela_topic) (max_over_time(sentinela_ingest_topics_total[$__range]))",
           "instant": true,
-          "legendFormat": "{{sentinela_topic}}"
+          "legendFormat": "{{sentinela_source}} {{sentinela_topic}}"
         }
       ],
       "fieldConfig": {

@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 # Bump when the prompt or the topic descriptions change, so labels can be told apart.
-TOPICS_VERSION = "1"
+TOPICS_VERSION = "2"
 
 
 @dataclass(frozen=True, slots=True)
