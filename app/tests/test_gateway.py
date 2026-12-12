@@ -184,9 +184,34 @@ def test_a_server_comes_back_after_the_cool_down():
 
 
 def test_argument_checker_refuses_schemas_it_does_not_know():
-    schema = {"type": "object", "properties": {"ids": {"type": "array", "items": {"type": "integer"}}}}
+    schema = {"type": "object", "properties": {"ids": {"type": "array", "items": {"type": "integer"}, "uniqueItems": True}}}
     assert "unsupported" in check_arguments(schema, {"ids": [1]})[0]
     assert check_arguments({"type": "object", "properties": {"n": {"type": "integer"}}}, {"n": True})
+
+
+def test_arrays_of_scalars_are_checked_item_by_item_and_bounded():
+    schema = {"type": "object", "properties": {"citations": {"type": "array", "items": {"type": "string"}}}}
+    assert check_arguments(schema, {"citations": ["1", "2"]}) == []
+    assert check_arguments(schema, {"citations": []}) == []
+    assert "wrong type" in check_arguments(schema, {"citations": ["1", 2]})[0]
+    assert "wrong type" in check_arguments(schema, {"citations": "1"})[0]
+    assert "wrong type" in check_arguments(schema, {"citations": ["x" * 2001]})[0]
+    assert "wrong type" in check_arguments(schema, {"citations": ["1"] * 51})[0]
+
+
+def test_publish_digest_arguments_pass_the_gateway_checks():
+    from sentinela.mcp_servers import topics
+
+    async def main():
+        from mcp import Client
+
+        async with Client(topics.build_server()) as client:
+            return {t.name: t.input_schema for t in (await client.list_tools()).tools}
+
+    schemas = anyio.run(main)
+    args = {"run_id": "r", "topic": "health", "since": "2026-12-10", "until": "2026-12-11", "text": "x [notícia 1].",
+            "citations": ["1"], "score": 5, "failed": []}
+    assert check_arguments(schemas["publish_digest"], args) == []
 
 
 def test_guard_helpers():

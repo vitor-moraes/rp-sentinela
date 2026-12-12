@@ -2,8 +2,8 @@
 
 Only the JSON Schema constructs the project's servers use are supported: an object with
 ``properties`` and ``required``, and property schemas made of ``type`` (string, integer,
-number, boolean, null) or ``anyOf`` of those. Anything else is refused, so an unsupported
-schema can never let bad input through.
+number, boolean, null), ``anyOf`` of those, or an ``array`` of those with ``items`` and a
+bounded length. Anything else is refused, so an unsupported schema can never let bad input through.
 """
 
 from __future__ import annotations
@@ -11,7 +11,9 @@ from __future__ import annotations
 from typing import Any
 
 MAX_STRING = 2000
+MAX_ITEMS = 50
 _ANNOTATIONS = {"title", "description", "default", "format", "examples"}
+_ARRAY_KEYWORDS = {"items", "maxItems", "minItems"}
 _TYPES = {"string": str, "integer": int, "number": (int, float), "boolean": bool, "null": type(None)}
 
 
@@ -20,7 +22,7 @@ class UnsupportedSchema(ValueError):
 
 
 def _matches(schema: dict[str, Any], value: Any) -> bool:
-    unknown = set(schema) - _ANNOTATIONS - {"type", "anyOf"}
+    unknown = set(schema) - _ANNOTATIONS - _ARRAY_KEYWORDS - {"type", "anyOf"}
     if unknown:
         raise UnsupportedSchema(f"unsupported schema keyword(s): {', '.join(sorted(unknown))}")
     if "anyOf" in schema:
@@ -29,6 +31,10 @@ def _matches(schema: dict[str, Any], value: Any) -> bool:
     if kinds is None:
         raise UnsupportedSchema("a property schema without type or anyOf")
     for kind in [kinds] if isinstance(kinds, str) else kinds:
+        if kind == "array":
+            if _array_matches(schema, value):
+                return True
+            continue
         if kind not in _TYPES:
             raise UnsupportedSchema(f"unsupported type {kind!r}")
         if kind in ("integer", "number") and isinstance(value, bool):
@@ -36,6 +42,18 @@ def _matches(schema: dict[str, Any], value: Any) -> bool:
         if isinstance(value, _TYPES[kind]):
             return True
     return False
+
+
+def _array_matches(schema: dict[str, Any], value: Any) -> bool:
+    if not isinstance(value, list):
+        return False
+    if "items" not in schema or not isinstance(schema["items"], dict):
+        raise UnsupportedSchema("an array without an items schema")
+    if len(value) > int(schema.get("maxItems", MAX_ITEMS)) or len(value) < int(schema.get("minItems", 0)):
+        return False
+    if len(value) > MAX_ITEMS:
+        return False
+    return all(_matches(schema["items"], item) and not (isinstance(item, str) and len(item) > MAX_STRING) for item in value)
 
 
 def check_arguments(schema: dict[str, Any], args: dict[str, Any]) -> list[str]:
