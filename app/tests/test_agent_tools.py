@@ -49,3 +49,9 @@ def test_citations_are_parsed_in_order():
 def test_ids_are_found_in_json_text_results():
     assert collect_ids('{"act_id": 812, "articles": [{"article_id": 7}]}') == {"ato 812", "notícia 7"}
     assert collect_ids("texto solto com 812") == set()
+
+
+def test_grouped_citations_are_split_into_one_per_id():
+    assert citations("Atos [atos 1464, 1466 e 1467] e [notícias 3, 4].") == [
+        "ato 1464", "ato 1466", "ato 1467", "notícia 3", "notícia 4",
+    ]

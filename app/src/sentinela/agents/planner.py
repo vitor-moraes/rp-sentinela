@@ -9,6 +9,7 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from sentinela.gateway.gateway import Catalog
+from sentinela.topics import KEYS, TOPICS
 
 MAX_STEPS = 6
 ATTEMPTS = 2  # the first plan, plus one retry with the reason it was refused
@@ -31,6 +32,7 @@ Regras:
 4. Não use servidores marcados como indisponíveis.
 5. Em "notes", diga o que combinar na resposta final e de quais fontes.
 6. Você não chama ferramentas. Só escreve o plano.
+7. O argumento "topic" aceita somente estas chaves: {", ".join(f"{t.key} ({t.label})" for t in TOPICS)}.
 """
 
 
@@ -112,6 +114,9 @@ def validate_plan(plan: Plan, catalog: Catalog, down: list[str]) -> list[str]:
         unknown = [k for k in step.arguments if k not in props]
         if unknown:
             problems.append(f"step {i}: {step.tool} has no argument {', '.join(map(repr, unknown))}")
+        topic = step.arguments.get("topic")
+        if topic is not None and topic not in KEYS:
+            problems.append(f"step {i}: unknown topic {topic!r}; use one of {', '.join(sorted(KEYS))}")
     return problems
 
 

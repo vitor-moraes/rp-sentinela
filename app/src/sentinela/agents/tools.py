@@ -73,9 +73,16 @@ def collect_ids(value: Any, found: set[str] | None = None) -> set[str]:
     return found
 
 
-CITATION = re.compile(r"\[(ato|notícia) (\d+)\]")
+CITATION = re.compile(r"\[(atos?|notícias?) (\d+(?:\s*(?:,|e)\s*\d+)*)\]")
 
 
 def citations(text: str) -> list[str]:
-    """The citations in an answer, in order: ``ato 812``, ``notícia 7``."""
-    return [f"{kind} {num}" for kind, num in CITATION.findall(text)]
+    """The citations in an answer, in order: ``ato 812``, ``notícia 7``.
+
+    Grouped forms such as ``[atos 1464, 1466 e 1467]`` count as one citation per id, so they are checked too.
+    """
+    found = []
+    for kind, numbers in CITATION.findall(text):
+        singular = "ato" if kind.startswith("ato") else "notícia"
+        found.extend(f"{singular} {n}" for n in re.findall(r"\d+", numbers))
+    return found

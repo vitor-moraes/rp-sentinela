@@ -300,3 +300,13 @@ def test_a_run_opens_one_root_span_with_the_planner_model_and_the_result_summary
     assert captured["name"] == "sentinela.agent" and captured["attributes"]["agent.planner_model"] == "m"
     assert result.status == "answered" and result.calls == 1
     assert result.trace_id is None  # no exporter configured in tests
+
+
+def test_an_unknown_topic_in_a_plan_is_refused_with_the_keys():
+    from sentinela.gateway.gateway import Catalog, ToolSpec
+
+    spec = ToolSpec(name="alpha.list", server="alpha", tool="list", description="d", input_schema={"type": "object", "properties": {"topic": {"type": "string"}}})
+    catalog = Catalog(tools={"alpha.list": spec}, unavailable={})
+    problems = validate_plan(plan(("alpha.list", {"topic": "saude"})), catalog, [])
+    assert problems and "unknown topic 'saude'" in problems[0] and "health" in problems[0]
+    assert validate_plan(plan(("alpha.list", {"topic": "health"})), catalog, []) == []
