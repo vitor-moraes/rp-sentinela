@@ -809,6 +809,52 @@
           "query": "{name=\"sentinela.ask\" || name=\"sentinela.eval.question\" || name=\"ingest.document\"}"
         }
       ]
+    },
+    {
+      "id": 21,
+      "title": "News articles by outcome",
+      "type": "bargauge",
+      "gridPos": {
+        "h": 7,
+        "w": 8,
+        "x": 0,
+        "y": 47
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (sentinela_outcome) (max_over_time(sentinela_ingest_news_articles_total[$__range]))",
+          "instant": true,
+          "legendFormat": "{{sentinela_outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "continuous-GrYlRd"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
     }
   ]
 }

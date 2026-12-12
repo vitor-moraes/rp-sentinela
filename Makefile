@@ -58,6 +58,9 @@ ingest: ## Ingest editions: make ingest since=YYYY-MM-DD [until=YYYY-MM-DD] [for
 	@test -n "$(since)" || (echo 'usage: make ingest since=YYYY-MM-DD [until=YYYY-MM-DD] [force=1]' && exit 1)
 	$(UV) python -m sentinela.ingestion.pipeline --since $(since) $(if $(until),--until $(until)) $(if $(force),--force)
 
+ingest-news: ## Ingest the latest ACidade ON articles from the feed (only new ones are stored)
+	$(UV) python -m sentinela.ingestion.news_pipeline
+
 ## --- Questions and evaluation ---
 ask: ## Ask one question: make ask q="Quem foi nomeado ...?" [k=8] [mode=hybrid|vector] [rerank=0|1] [top=3]
 	@test -n "$(q)" || (echo 'usage: make ask q="your question" [k=8] [mode=hybrid|vector] [rerank=0|1] [top=3]' && exit 1)

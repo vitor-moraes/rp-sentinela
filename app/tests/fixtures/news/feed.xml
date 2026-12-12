@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>ACidade ON Ribeirão Preto</title>
+    <item>
+      <title>Falta de água atinge bairros da zona norte</title>
+      <link>https://www.acidadeon.com/ribeiraopreto/falta-de-agua/</link>
+      <guid isPermaLink="false">https://www.acidadeon.com/ribeiraopreto/?p=1001</guid>
+      <pubDate>Sat, 12 Dec 2026 14:32:30 +0000</pubDate>
+      <category>Cotidiano</category>
+      <category>falta de água</category>
+      <content:encoded><![CDATA[<p>Moradores relatam <a href="https://example.com/x">falta de água</a> desde a manhã.&nbsp;A SAERP informou&nbsp;reparo na adutora.</p><script>var tracking = 1;</script><style>p { color: red; }</style><p>A empresa <strong>ACME LTDA</strong>, CNPJ 41.992.588/0001-94, foi citada. Um morador informou o CPF 123.456.789-09 à reportagem.</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Item sem identificador</title>
+      <link>https://www.acidadeon.com/ribeiraopreto/sem-guid/</link>
+      <pubDate>Sat, 12 Dec 2026 13:00:00 +0000</pubDate>
+      <content:encoded><![CDATA[<p>Texto</p>]]></content:encoded>
+    </item>
+    <item>
+      <title>Data inválida</title>
+      <link>https://www.acidadeon.com/ribeiraopreto/data-ruim/</link>
+      <guid isPermaLink="false">https://www.acidadeon.com/ribeiraopreto/?p=1003</guid>
+      <pubDate>not a date</pubDate>
+      <content:encoded><![CDATA[<p>Texto</p>]]></content:encoded>
+    </item>
+  </channel>
+</rss>

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import datetime
 from pathlib import Path
 
 import numpy as np
@@ -138,3 +139,51 @@ def insert_awards(
                     for i in award.items
                 ],
             )
+
+
+def known_news_guids(conn: psycopg.Connection) -> set[str]:
+    with conn.cursor() as cur:
+        cur.execute("SELECT guid FROM news_articles")
+        return {row[0] for row in cur.fetchall()}
+
+
+def insert_news_article(
+    conn: psycopg.Connection,
+    *,
+    guid: str,
+    url: str,
+    title: str,
+    published_at: datetime,
+    categories: Sequence[str],
+    body_text: str,
+) -> int:
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO news_articles (guid, url, title, published_at, categories, body_text)
+            VALUES (%s, %s, %s, %s, %s, %s)
+            RETURNING id
+            """,
+            (guid, url, title, published_at, list(categories), body_text),
+        )
+        return cur.fetchone()[0]
+
+
+def insert_news_chunks(
+    conn: psycopg.Connection,
+    article_id: int,
+    contents: Sequence[str],
+    vectors: np.ndarray,
+    model: str,
+) -> None:
+    with conn.cursor() as cur:
+        cur.executemany(
+            """
+            INSERT INTO news_chunks (article_id, seq, content, embedding, embedding_model)
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            [
+                (article_id, seq, content, vector, model)
+                for seq, (content, vector) in enumerate(zip(contents, vectors, strict=True))
+            ],
+        )

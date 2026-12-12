@@ -64,6 +64,9 @@ ingest_documents = meter.create_counter(
     "sentinela.ingest.documents", unit="{document}", description="Documents by ingestion status"
 )
 ingest_chunks = meter.create_counter("sentinela.ingest.chunks", unit="{chunk}", description="Chunks stored")
+ingest_news_articles = meter.create_counter(
+    "sentinela.ingest.news_articles", unit="{article}", description="News articles by outcome"
+)
 ingest_award_acts = meter.create_counter(
     "sentinela.ingest.award_acts", unit="{act}",
     description="Acts with an award table header, by outcome (parsed or failed)",

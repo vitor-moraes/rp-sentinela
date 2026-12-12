@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     rerank_candidates: int = 30
     rerank_top_n: int = 3
 
+    news_feed_url: str = "https://www.acidadeon.com/ribeiraopreto/feed/"
+    news_timeout_seconds: int = 30
+
     data_dir: Path = REPO_ROOT / "data" / "gazette"
 
     telemetry_enabled: bool = True
