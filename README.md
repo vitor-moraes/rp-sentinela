@@ -82,7 +82,7 @@ Run `make` to see every target. The step-by-step guide is in [docs/setup.md](doc
 
 | Doc | What it covers |
 |-----|----------------|
-| [Ingestion](docs/rag/ingestion.md) | How editions become acts and chunks (parsing, CPF masking, chunking, embeddings), and how to check what was stored |
+| [Ingestion](docs/rag/ingestion.md) | How editions become acts and chunks (parsing, CPF masking, chunking, embeddings), award tables, and how to check what was stored |
 | [Asking questions and retrieval](docs/rag/retrieval.md) | `make ask`, hybrid search (pgvector + BM25), hits vs sources, and the step-by-step debug notebook |
 | [Evaluation](docs/rag/evaluation.md) | The RAG triad (context relevance, groundedness, answer relevance), the question set and the reports |
 
