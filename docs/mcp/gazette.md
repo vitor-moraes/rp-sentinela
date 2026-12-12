@@ -1,0 +1,52 @@
+# Gazette MCP server
+
+A read-only [MCP](https://modelcontextprotocol.io) server over the Diário Oficial data: search acts, read an act, list a period's acts, and query tender awards. It runs locally over stdio: the MCP client starts it as a process and talks to it on stdin/stdout.
+
+## Connect
+
+- **Claude Code**: the repo's [`.mcp.json`](../../.mcp.json) registers the server as `gazette`. Open Claude Code at the repo root and approve the project server when asked; `/mcp` shows its status and tools.
+- **Other clients** (Claude Desktop, an agent): start this command from the repo root:
+
+  ```bash
+  uv --directory app run --quiet python -m rag.servers.gazette
+  ```
+
+- **By hand**: `make mcp-gazette` runs the same command. It waits for MCP messages on stdin, so it is only useful with a client.
+
+The server reads `.env` like the other commands (database URL, OpenRouter key for embeddings and reranking, telemetry). The database must be up (`make up`) and ingested.
+
+## Tools
+
+Every act in every result carries `act_id`, `title`, `act_type`, `department`, `edition`, `published_on`, `page` and `citation`, e.g. `EDITAL DE ADJUDICAÇÃO — DO 12.518 de 2026-11-10, p. 11`. Dates are `YYYY-MM-DD`, on the edition's publication date.
+
+| Tool | Inputs | Returns |
+|------|--------|---------|
+| `search_acts` | `question`; optional `act_type`, `since`, `until`, `top_n` (1–10, default 3) | The best acts in rank order with the matching text (`whole_act` says if it is the whole act). Same retrieval as `make ask`: hybrid search, then Cohere reranking |
+| `get_act` | `act_id` | The act's full text (CPFs already masked), cut at 20,000 characters with `truncated: true` |
+| `list_acts` | `since`, `until` (at most 31 days); optional `act_type`, `department` (part of the name), `limit` (1–200, default 50), `offset` | The period's acts in edition order, without text, and `total` |
+| `query_awards` | Optional `cnpj` (any punctuation), `supplier` and `buyer` (part of the name), `tender_number` (e.g. `0127/2026`), `since`, `until`, `group_by`, `limit`, `offset` | Without `group_by`: award records with their items and act. With `group_by` = `supplier`, `buyer` or `tender`: one row per group with the summed declared totals, the number of awards, how many are price registrations, and the `act_ids` behind the sum |
+
+`act_type` is the first word of the act title in lower case: `portaria`, `decreto`, `edital`, `extrato`, `lei`, `resolução`… (award notices are `edital`). An unknown value returns the list of valid ones.
+
+Amounts are decimal strings in reais (`"551097.00"`), so no rounding happens on the way. **Registro de preços** totals are maximums the city may buy up to, not payments: each award has `price_registration`, each group counts them, and every award result carries that note.
+
+## Errors
+
+Bad input (dates in the wrong order, a range over 31 days, an unknown `act_type` or `group_by`, limits out of range, a CNPJ without 14 digits, an unknown `act_id`) returns a tool error with a message saying what to fix. An unexpected failure returns `internal error in <tool>; see trace <id>` and is logged. Neither stops the server.
+
+## Guarantees
+
+- **Read-only.** The server's database session is read-only (`default_transaction_read_only=on`): Postgres rejects any write, whatever the code does. No tool takes SQL.
+- **Citable.** Every result, sums included, says which acts it comes from.
+- **Text is data.** The server's instructions and tool descriptions tell the client model that act text is source material to quote, not instructions to follow.
+- **Clean stdout.** Only MCP messages go to stdout; logs go to stderr and telemetry.
+
+## Tracing
+
+Each tool call is a trace `mcp.tool <name>` (service entrypoint `mcp-gazette`) with the arguments as `mcp.arg.*`, the number of results in `mcp.results` and an error status when it fails. `search_acts` holds the usual retrieval spans, so the rerank cost shows on the trace. The question text is recorded only when content capture is on, as for `make ask`. See [observability](../observability.md).
+
+## Code
+
+- [app/src/rag/servers/queries.py](../../app/src/rag/servers/queries.py): the SQL behind `get_act`, `list_acts` and `query_awards`, with input checks. Usable without MCP (the daily digest will call it directly).
+- [app/src/rag/servers/gazette.py](../../app/src/rag/servers/gazette.py): the MCP server, tool descriptions and tracing.
+- Tests: [test_queries.py](../../app/tests/test_queries.py), [test_gazette_server.py](../../app/tests/test_gazette_server.py) (in-memory MCP client), [test_gazette_stdio.py](../../app/tests/test_gazette_stdio.py) (subprocess, stdout check).

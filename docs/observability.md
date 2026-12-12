@@ -31,6 +31,8 @@ rag.ask                      mode, k, sources, cited, abstained, cost total, dur
 └─ chat anthropic/…          tokens, cost, finish reason
 ```
 
+A call to the gazette MCP server is a trace `mcp.tool <name>` (entrypoint `mcp-gazette`) with the arguments (`mcp.arg.*`), the number of results (`mcp.results`) and an error status when the call fails. `mcp.tool search_acts` holds the same `rag.retrieve` spans as above. See [mcp/gazette.md](mcp/gazette.md).
+
 An ingestion trace has the steps `download`, `parse`, `split_acts`, `prepare_acts` (supplier blocks, totals mismatches, CPFs masked) with the chunker's embedding calls, then `embed` (one `embeddings` span per batch) and `store`. An evaluation trace has the question's spans plus `rag.judge.context_relevance`, `rag.judge.groundedness` and `rag.judge.answer_relevance`, each with its score and the judge's `chat` span.
 
 **Cost** comes from OpenRouter's response (`usage.cost`, in USD) for every chat, embedding and rerank call. The root span adds them up in `rag.cost_usd.total`. `make ask` prints it, and the eval report has it per question and in total.

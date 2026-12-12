@@ -28,11 +28,11 @@ For each topic you see the press view and the city-hall view side by side. When 
 
 | Server | Purpose |
 |--------|---------|
-| `gazette` | Search acts, read an act, query contracts |
+| `gazette` | Search acts, read an act, list a period's acts, query tender awards ([docs](docs/mcp/gazette.md)) |
 | `news` | Search and read ACidade ON articles |
 | `notifications` | Send topic alerts to subscribers, only after the quality check |
 
-The `gazette` and `news` servers are read-only.
+The `gazette` and `news` servers are read-only. `gazette` is built: it runs locally over stdio, and the repo's `.mcp.json` registers it for Claude Code.
 
 ## Guardrails
 
@@ -86,7 +86,13 @@ Run `make` to see every target. The step-by-step guide is in [docs/setup.md](doc
 | [Asking questions and retrieval](docs/rag/retrieval.md) | `make ask`, hybrid search (pgvector + BM25), hits vs sources, and the step-by-step debug notebook |
 | [Evaluation](docs/rag/evaluation.md) | The RAG triad (context relevance, groundedness, answer relevance), the question set and the reports |
 
-MCP servers and the agent will get their own folders (`docs/mcp/`, `docs/agents/`) as they are built.
+**MCP servers** ([docs/mcp/](docs/mcp/))
+
+| Doc | What it covers |
+|-----|----------------|
+| [Gazette server](docs/mcp/gazette.md) | How to connect, the four tools and their inputs and outputs, errors, the read-only guarantee, tracing |
+
+The agent will get its own folder (`docs/agents/`) when it is built.
 
 ## Project layout
 
@@ -96,6 +102,7 @@ MCP servers and the agent will get their own folders (`docs/mcp/`, `docs/agents/
 | [app/src/rag/embeddings.py](app/src/rag/embeddings.py) | OpenRouter embeddings |
 | [app/src/rag/db.py](app/src/rag/db.py) | Database access |
 | [app/src/rag/retrieval.py](app/src/rag/retrieval.py), [answer.py](app/src/rag/answer.py) | Search and answers with citations |
+| [app/src/rag/servers/](app/src/rag/servers/), [.mcp.json](.mcp.json) | MCP servers (`gazette`) and their registration for Claude Code |
 | [app/src/rag/evaluation/](app/src/rag/evaluation/), [app/evals/](app/evals/) | RAG triad judge and the question set |
 | [app/migrations/](app/migrations/) | Alembic migrations (plain SQL) |
 | [app/tests/](app/tests/) | Unit tests |
