@@ -22,6 +22,6 @@
 
 ## 4. Verification
 
-- [ ] 4.1 Run `make ask` once and confirm the trace in Grafana is `sentinela.ask` with `sentinela.retrieve` and `sentinela.rerank` under it
-- [ ] 4.2 Run `make ingest` for one day with `force=1` and `make eval`, then confirm every dashboard panel shows data under the new names
-- [ ] 4.3 Start the gazette server from `.mcp.json` (stdio test and one tool call) and confirm `mcp.tool` traces are unchanged
+- [x] 4.1 Run `make ask` once and confirm the trace in Grafana is `sentinela.ask` with `sentinela.retrieve` and `sentinela.rerank` under it
+- [x] 4.2 Run `make ingest` for one day with `force=1` and `make eval`, then confirm every dashboard panel shows data under the new names
+- [x] 4.3 Start the gazette server from `.mcp.json` (stdio test and one tool call) and confirm `mcp.tool` traces are unchanged
