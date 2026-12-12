@@ -12,6 +12,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import StatusCode
 
 import sentinela.rag.answer as answer_module
+from sentinela.ingestion.classify import TopicClassifier
 from sentinela import telemetry
 from sentinela.config import get_settings
 from sentinela.embeddings import OpenRouterEmbeddings
@@ -249,6 +250,26 @@ class ZeroEmbeddings:
         return np.zeros((len(texts), 4), dtype=np.float32)
 
 
+class _Answer:
+    def __init__(self, topics):
+        self.topics = topics
+
+
+class _FakeChat:
+    """Stands in for the chat model: answers the same topics for every act, no network."""
+
+    def with_structured_output(self, schema, method):
+        return self
+
+    def invoke(self, messages):
+        from sentinela.ingestion.classify import TopicAnswer
+
+        return TopicAnswer(topics=[])
+
+
+NO_TOPICS = TopicClassifier(model="fake", llm=_FakeChat())
+
+
 def test_prepare_acts_records_the_gazette_steps_and_counts(monkeypatch):
     lines = [
         Line(page=1, text="PORTARIA Nº 1", size=6.8, bold=True, centered=True),
@@ -258,7 +279,7 @@ def test_prepare_acts_records_the_gazette_steps_and_counts(monkeypatch):
     ]
     monkeypatch.setattr(pipeline, "parse_pdf", lambda pdf: lines)
 
-    prepared = pipeline.prepare_acts("edition.pdf", ZeroEmbeddings())
+    prepared = pipeline.prepare_acts("edition.pdf", ZeroEmbeddings(), NO_TOPICS)
 
     spans = spans_by_name()
     assert spans["parse"].attributes["sentinela.pages"] == 2
@@ -301,7 +322,7 @@ def test_an_act_without_award_header_is_not_counted_as_award_act(monkeypatch):
     monkeypatch.setattr(pipeline, "parse_pdf", lambda pdf: lines)
     before = dict(_counter_points("sentinela.ingest.award_acts"))
 
-    prepared = pipeline.prepare_acts("edition.pdf", ZeroEmbeddings())
+    prepared = pipeline.prepare_acts("edition.pdf", ZeroEmbeddings(), NO_TOPICS)
 
     assert not any(p.award_table for p in prepared)
     assert _counter_points("sentinela.ingest.award_acts") == before
@@ -374,3 +395,52 @@ def test_mcp_tool_call_is_a_root_span_with_args_results_and_errors():
         traced("list_acts")(gazette.list_acts)("2026-11-13", "2026-11-09")
     failed = spans_by_name()["mcp.tool list_acts"]
     assert failed.status.status_code.name == "ERROR"
+
+
+def test_classification_keeps_its_spans_in_the_trace_and_counts_topics():
+    from sentinela.ingestion import pipeline
+    from sentinela.ingestion.acts import Act
+    from sentinela.ingestion.classify import TopicAnswer, TopicClassifier
+
+    class ByTitle:
+        """Labels acts by their title; the act titled BAD gets no usable answer."""
+
+        def with_structured_output(self, schema, method):
+            return self
+
+        def invoke(self, messages):
+            if "Título: BAD" in messages[1].content:
+                return SimpleNamespace(topics=["not-a-topic"])
+            return TopicAnswer(topics=["health", "education"])
+
+    def act(seq, title):
+        return Act(seq, None, "Saúde", "portaria", title, 1, 1, [title])
+
+    from sentinela.ingestion.pipeline import PreparedAct
+
+    prepared = [
+        PreparedAct(act(0, "GOOD"), "GOOD", "texto", ["c"]),
+        PreparedAct(act(1, "BAD"), "BAD", "texto", ["c"]),
+    ]
+    classifier = TopicClassifier(model="fake", llm=ByTitle())
+    before_topics = _counter_points("sentinela.ingest.topics")
+    before_outcomes = _counter_points("sentinela.ingest.classified")
+    with telemetry.root_span("ingest.document") as root:
+        out = pipeline._classify(prepared, classifier)
+
+    assert out[0].labels.topics == ["health", "education"]
+    assert out[1].labels.topics is None and out[1].labels.error
+    spans = spans_by_name()
+    classify_spans = [s for s in SPANS.get_finished_spans() if s.name == "sentinela.classify"]
+    assert len(classify_spans) == 2
+    assert all(s.parent.span_id == root.span.get_span_context().span_id for s in classify_spans)
+    assert spans["sentinela.classify"] is not None
+    def delta(after, before, key):
+        return after.get(key, 0) - before.get(key, 0)
+
+    topics_after = _counter_points("sentinela.ingest.topics")
+    assert delta(topics_after, before_topics, (("sentinela.topic", "health"),)) == 1
+    assert delta(topics_after, before_topics, (("sentinela.topic", "education"),)) == 1
+    outcomes_after = _counter_points("sentinela.ingest.classified")
+    assert delta(outcomes_after, before_outcomes, (("sentinela.outcome", "classified"),)) == 1
+    assert delta(outcomes_after, before_outcomes, (("sentinela.outcome", "failed"),)) == 1

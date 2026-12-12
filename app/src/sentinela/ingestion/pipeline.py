@@ -12,7 +12,8 @@ from __future__ import annotations
 import argparse
 import logging
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from typing import Any
 from datetime import date
 from pathlib import Path
 
@@ -22,9 +23,11 @@ import psycopg
 from sentinela import db, telemetry
 from sentinela.config import get_settings
 from sentinela.embeddings import OpenRouterEmbeddings
+from sentinela.topics import TOPICS_VERSION
 from sentinela.ingestion.acts import Act, split_acts
 from sentinela.ingestion.awards import AwardRecord, extract_awards
 from sentinela.ingestion.chunking import chunk_act
+from sentinela.ingestion.classify import Labels, TopicClassifier, classify_all
 from sentinela.ingestion.download import Edition, GazetteClient, GazetteStore
 from sentinela.ingestion.parse import parse_pdf
 from sentinela.ingestion.pii import CPF_MASK, mask_cpf
@@ -47,6 +50,7 @@ class PreparedAct:
     award_table: bool = False  # the act has an award table header
     awards: list[AwardRecord] = field(default_factory=list)
     award_reason: str | None = None  # why an award table produced no records
+    labels: Labels | None = None  # topics; labels.topics is None when not classified
 
     def embedding_inputs(self) -> list[str]:
         """Chunks after the first lose the act's title, so it is added back for the embedding."""
@@ -54,7 +58,9 @@ class PreparedAct:
         return [c if c.startswith(self.title) else f"{header}\n{c}" for c in self.chunks]
 
 
-def prepare_acts(pdf: Path, embeddings: OpenRouterEmbeddings) -> list[PreparedAct]:
+def prepare_acts(
+    pdf: Path, embeddings: OpenRouterEmbeddings, classifier: TopicClassifier | None = None
+) -> list[PreparedAct]:
     with telemetry.span("parse") as current:
         lines = parse_pdf(pdf)
         current.set_attribute("sentinela.lines", len(lines))
@@ -64,6 +70,7 @@ def prepare_acts(pdf: Path, embeddings: OpenRouterEmbeddings) -> list[PreparedAc
         current.set_attribute("sentinela.acts", len(acts))
     with telemetry.span("prepare_acts") as current:
         prepared = [_prepare(act, embeddings) for act in acts]
+        prepared = _classify(prepared, classifier or TopicClassifier())
         telemetry.set_attributes(current, {
             "sentinela.supplier_blocks": sum(p.supplier_blocks for p in prepared),
             "sentinela.totals_mismatches": sum(p.totals_mismatches for p in prepared),
@@ -104,14 +111,29 @@ def _prepare(act: Act, embeddings: OpenRouterEmbeddings) -> PreparedAct:
     )  # fmt: skip
 
 
+def _classify(prepared: list[PreparedAct], classifier: TopicClassifier) -> list[PreparedAct]:
+    labels = classify_all(
+        [(p.title, p.act.department, p.act.act_type, p.content) for p in prepared], classifier
+    )
+    for label in labels:
+        if label.topics is None:
+            telemetry.ingest_classified.add(1, {"sentinela.outcome": "failed"})
+            continue
+        telemetry.ingest_classified.add(1, {"sentinela.outcome": "classified"})
+        for key in label.topics or ["none"]:
+            telemetry.ingest_topics.add(1, {"sentinela.topic": key})
+    return [replace(p, labels=label) for p, label in zip(prepared, labels)]
+
+
 def ingest_edition(
     conn: psycopg.Connection,
     edition: Edition,
     pdf: Path,
     embeddings: OpenRouterEmbeddings,
+    classifier: TopicClassifier | None = None,
 ) -> dict[str, int]:
     """Store one edition and return counts for the log. The caller owns the transaction."""
-    prepared = prepare_acts(pdf, embeddings)
+    prepared = prepare_acts(pdf, embeddings, classifier)
     inputs = [text for p in prepared for text in p.embedding_inputs()]
     with telemetry.span("embed", **{"sentinela.chunks": len(inputs)}):
         vectors = embeddings.embed_array(inputs)
@@ -128,7 +150,15 @@ def ingest_edition(
         "award_items": sum(len(a.items) for p in prepared for a in p.awards),
         "award_acts_parsed": sum(p.award_table and not p.award_reason for p in prepared),
         "award_acts_failed": sum(p.award_table and bool(p.award_reason) for p in prepared),
+        "acts_classified": sum(p.labels is not None and p.labels.topics is not None for p in prepared),
+        "acts_unclassified": sum(p.labels is not None and p.labels.topics is None for p in prepared),
     }
+
+
+def _topic_columns(labels: Labels | None) -> dict[str, Any]:
+    if labels is None or labels.topics is None:
+        return {"topics": None, "topics_model": None, "topics_version": None}
+    return {"topics": labels.topics, "topics_model": labels.model, "topics_version": TOPICS_VERSION}
 
 
 def _store(
@@ -147,6 +177,7 @@ def _store(
             seq=p.act.seq, section=p.act.section, department=p.act.department,
             act_type=p.act.act_type, title=p.title,
             page_start=p.act.page_start, page_end=p.act.page_end, content=p.content,
+            **_topic_columns(p.labels),
         )  # fmt: skip
         db.insert_awards(conn, edition.cespro_id, act_id, p.awards)
         n = len(p.chunks)

@@ -1,0 +1,65 @@
+# Reference set for the topic classifier (make eval-topics).
+#
+# 40 acts labeled from their text. Each act is found by its edition number and a
+# `match` string that occurs in exactly one act of that edition (its title or its
+# first lines), so the set survives re-ingestion, which changes act ids. An entry
+# may add `title` to pick one act when a match is shared (for example, an award and
+# its homologation of the same tender).
+#
+# Status: DRAFT. The labels were drafted from the act text and must be reviewed
+# before the eval is trusted. Rows marked `review` are the least certain.
+#
+# Coverage is uneven in the five editions the set is drawn from (2026-11-09 to
+# 2026-11-13): there are no clear `mobility` acts and only three `infrastructure-works`
+# acts. The report shows the support for each topic, so these gaps stay visible.
+
+acts:
+  # health
+  - {edition: "12.517", match: "EDITAL DE CHAMAMENTO 850/2026", topics: [health]}
+  - {edition: "12.518", match: "EDITAL DE CHAMAMENTO 855/2026", topics: [health]}
+  - {edition: "12.519", match: "EDITAL DE CONVOCAÇÃO 857/2026", topics: [health]}
+  - {edition: "12.519", match: "EDITAL DE CHAMAMENTO 856/2026", topics: [health]}
+  - {edition: "12.520", match: "EDITAL DE CHAMAMENTO 860/2026", topics: [health]}
+  - {edition: "12.517", match: "RESOLUÇÃO CMS Nº 18/2026", topics: [health, infrastructure-works], review: true}
+  - {edition: "12.517", match: "GERÊNCIA DE VIGILÂNCIA SANITÁRIA", topics: [health]}
+  - {edition: "12.517", match: "EDITAL DE CHAMAMENTO 851/2026", topics: [health]}
+  - {edition: "12.518", match: "ADJUDICAÇÃO E HOMOLOGAÇÃO Pregão Eletrônico nº 930003-7/2026", topics: [health, procurement-contracts]}
+  - {edition: "12.519", match: "Pregão Eletrônico nº 03/2026", topics: [health, procurement-contracts], review: true}
+
+  # water-sanitation (purchases for the water and sewage secretariat)
+  - {edition: "12.517", match: "Pregão Eletrônico nº 0112/2026", title: "EDITAL DE ADJUDICAÇÃO", topics: [procurement-contracts, water-sanitation]}
+  - {edition: "12.518", match: "Pregão Eletrônico nº 0150/2026", title: "EDITAL DE ADJUDICAÇÃO", topics: [procurement-contracts, water-sanitation]}
+  - {edition: "12.518", match: "Pregão Eletrônico nº 0193/2026", title: "EDITAL DE ADJUDICAÇÃO", topics: [procurement-contracts, water-sanitation]}
+  - {edition: "12.519", match: "Pregão Eletrônico nº 0169/2026", title: "EDITAL DE ADJUDICAÇÃO", topics: [procurement-contracts, water-sanitation], review: true}
+  - {edition: "12.520", match: "Pregão Eletrônico nº 0182/2026", title: "EDITAL DE ADJUDICAÇÃO", topics: [procurement-contracts, water-sanitation]}
+
+  # procurement and contracts (other buyers)
+  - {edition: "12.517", match: "Pregão Eletrônico nº 228/2026", topics: [procurement-contracts, education], review: true}
+  - {edition: "12.520", match: "Pregão Eletrônico nº 0211/2026", topics: [procurement-contracts, infrastructure-works]}
+  - {edition: "12.518", match: "Pregão Eletrônico n° 002/2026", topics: [procurement-contracts]}
+
+  # education
+  - {edition: "12.518", match: "EDITAL DE CHAMAMENTO ENSINO SUPERIOR 030/2026", topics: [education]}
+  - {edition: "12.518", match: "EDITAL DE CLASSIFICAÇÃO DE ENSINO SUPERIOR 029/2026", topics: [education]}
+  - {edition: "12.518", match: "PROCESSO DE ESCOLHA DE CONSELHEIROS DO CACS-FUNDEB", topics: [education]}
+  - {edition: "12.518", match: "PROGRAMA MUNICIPAL CUIDAR DE QUEM EDUCA", topics: [education]}
+  - {edition: "12.519", match: "RESOLUÇÃO SME Nº33", topics: [education]}
+  - {edition: "12.519", match: "PORTARIA SME Nº 29", topics: [education]}
+  - {edition: "12.520", match: "SEGUNDO TERMO DE RERRATIFICAÇ", topics: [procurement-contracts, infrastructure-works, education], review: true}
+
+  # no topic: personnel, budget, taxes, councils outside the six topics, pensions
+  - {edition: "12.518", match: "PORTARIA Nº 1814", topics: []}
+  - {edition: "12.518", match: "PORTARIA Nº 1822", topics: [], review: true}
+  - {edition: "12.518", match: "PORTARIA Nº 1823", topics: []}
+  - {edition: "12.519", match: "PORTARIA Nº 1831", topics: []}
+  - {edition: "12.519", match: "PORTARIA Nº 1836", topics: []}
+  - {edition: "12.521", match: "PORTARIA Nº 1838", topics: []}
+  - {edition: "12.521", match: "PORTARIA Nº 1839", topics: []}
+  - {edition: "12.521", match: "PORTARIA Nº 1803", topics: []}
+  - {edition: "12.519", match: "DECRETO Nº 252", topics: []}
+  - {edition: "12.517", match: "DECRETO Nº 251", topics: [], review: true}
+  - {edition: "12.518", match: "Atos da Superintendência dos dias 09 e 10/11/2026", topics: []}
+  - {edition: "12.520", match: "LEI Nº 15.355", topics: [], review: true}
+  - {edition: "12.520", match: "EDITAL DE NOTIFICAÇÃO Nº 30/2026", topics: []}
+  - {edition: "12.520", match: "RESOLUÇÃO Nº 59/2026", topics: []}
+  - {edition: "12.518", match: "PORTARIA Nº 143", topics: []}

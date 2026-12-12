@@ -75,5 +75,8 @@ mcp-gazette: ## Run the gazette MCP server over stdio (MCP clients start it from
 mcp-news: ## Run the news MCP server over stdio (MCP clients start it from .mcp.json)
 	@$(UV) --quiet python -m sentinela.mcp_servers.news
 
+eval-topics: ## Measure the topic classifier on the reference set (app/evals/topics.yaml)
+	$(UV) python -m sentinela.evaluation.topics
+
 eval: ## Score the question set on the RAG triad [k=8] [mode=hybrid|vector] [rerank=0|1] [top=3]
 	$(UV) python -m sentinela.evaluation.run $(if $(k),-k $(k)) $(if $(mode),--mode $(mode)) $(if $(rerank),$(if $(filter 0,$(rerank)),--no-rerank,--rerank)) $(if $(top),--top $(top))

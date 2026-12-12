@@ -780,7 +780,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 36
+        "y": 43
       }
     },
     {
@@ -795,7 +795,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 37
+        "y": 44
       },
       "targets": [
         {
@@ -811,14 +811,126 @@
       ]
     },
     {
+      "type": "bargauge",
+      "title": "Acts classified by outcome",
       "id": 21,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Acts stored with a topic list ('classified') or left unclassified after one retry ('failed'). Unclassified acts are stored without topics and can be re-ingested with force.",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 36
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (sentinela_outcome) (max_over_time(sentinela_ingest_classified_total[$__range]))",
+          "instant": true,
+          "legendFormat": "{{sentinela_outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#94c482"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e24d42"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "type": "bargauge",
+      "title": "Acts by topic",
+      "id": 22,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "How many acts of the ingested editions carry each topic. 'none' is an act with no topic (for example a personnel appointment).",
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 36
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (sentinela_topic) (max_over_time(sentinela_ingest_topics_total[$__range]))",
+          "instant": true,
+          "legendFormat": "{{sentinela_topic}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#94c482"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 23,
       "title": "News articles by outcome",
       "type": "bargauge",
       "gridPos": {
         "h": 7,
         "w": 8,
         "x": 0,
-        "y": 47
+        "y": 54
       },
       "datasource": {
         "type": "prometheus",

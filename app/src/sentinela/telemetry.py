@@ -72,6 +72,12 @@ ingest_award_acts = meter.create_counter(
     description="Acts with an award table header, by outcome (parsed or failed)",
 )
 ingest_awards = meter.create_counter("sentinela.ingest.awards", unit="{award}", description="Awards stored")
+ingest_topics = meter.create_counter(
+    "sentinela.ingest.topics", unit="{act}", description="Acts per topic (none = no topic)"
+)
+ingest_classified = meter.create_counter(
+    "sentinela.ingest.classified", unit="{act}", description="Acts classified, by outcome (classified or failed)"
+)
 ingest_duration = meter.create_histogram(
     "sentinela.ingest.duration", unit="s", description="Time to ingest one document",
     explicit_bucket_boundaries_advisory=SECONDS,

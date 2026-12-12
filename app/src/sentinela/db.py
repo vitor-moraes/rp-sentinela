@@ -72,15 +72,19 @@ def insert_act(
     page_start: int,
     page_end: int,
     content: str,
+    topics: list[str] | None = None,
+    topics_model: str | None = None,
+    topics_version: str | None = None,
 ) -> int:
     row = conn.execute(
         """
         INSERT INTO acts (edition_id, seq, section, department, act_type, title,
-                          page_start, page_end, content)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                          page_start, page_end, content, topics, topics_model, topics_version)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         RETURNING id
         """,
-        (edition_id, seq, section, department, act_type, title, page_start, page_end, content),
+        (edition_id, seq, section, department, act_type, title, page_start, page_end, content,
+         topics, topics_model, topics_version),
     ).fetchone()
     assert row is not None
     return int(row[0])
