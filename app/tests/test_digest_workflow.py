@@ -29,7 +29,7 @@ class Writer:
 
     async def ainvoke(self, messages):
         self.calls.append(messages[1].content)
-        return AIMessage(content=f"Resumo {len(self.calls)} [notícia 1].")
+        return AIMessage(content=f"Resumo {len(self.calls)} [article 1].")
 
 
 class Harness:
@@ -74,7 +74,7 @@ def test_a_run_pauses_for_review_with_the_score_and_the_text():
     graph = wf.build_graph(h.ports(), InMemorySaver())
     payload = wf.pending_review(start(graph))
     # the fake draft is three words long, so only the length criterion fails: the reviewer sees why
-    assert payload["text"] == "Resumo 1 [notícia 1]." and payload["score"] == 4 and payload["failed"] == ["length"]
+    assert payload["text"] == "Resumo 1 [article 1]." and payload["score"] == 4 and payload["failed"] == ["length"]
     assert payload["articles"] == [{"id": 1, "title": "Água", "url": "u1"}]
     assert h.published == []
     assert h.records[-1][1]["status"] == "awaiting_review"
@@ -86,7 +86,7 @@ def test_approval_publishes_once_with_the_cited_articles():
     start(graph)
     result = resume(graph, "run-1", {"decision": "approve"})
     assert result["status"] == "published" and result["digest_id"] == 99
-    assert len(h.published) == 1 and h.published[0]["citations"] == ["1"] and h.published[0]["text"] == "Resumo 1 [notícia 1]."
+    assert len(h.published) == 1 and h.published[0]["citations"] == ["1"] and h.published[0]["text"] == "Resumo 1 [article 1]."
     assert wf.pending_review(result) is None
 
 
@@ -95,10 +95,10 @@ def test_a_refusal_with_a_reason_is_rewritten_once_and_reviewed_again():
     graph = wf.build_graph(h.ports(), InMemorySaver())
     start(graph)
     second = wf.pending_review(resume(graph, "run-1", {"decision": "refuse", "reason": "muito longo"}))
-    assert second["text"] == "Resumo 2 [notícia 1]." and second["rewrites"] == 1
+    assert second["text"] == "Resumo 2 [article 1]." and second["rewrites"] == 1
     assert "muito longo" in h.writer.calls[1]  # the reviewer's reason reached the writer
     result = resume(graph, "run-1", {"decision": "approve"})
-    assert result["status"] == "published" and h.published[0]["text"] == "Resumo 2 [notícia 1]."
+    assert result["status"] == "published" and h.published[0]["text"] == "Resumo 2 [article 1]."
 
 
 def test_a_second_refusal_ends_as_refused_and_publishes_nothing():

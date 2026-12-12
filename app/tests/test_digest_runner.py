@@ -63,7 +63,7 @@ def test_a_failed_listing_stops_the_run_with_its_message():
 
 def test_publishing_issues_an_approval_for_the_exact_digest_and_passes_it():
     digest = {"run_id": "r1", "topic": "health", "since": "2026-12-10", "until": "2026-12-11",
-              "text": "x [notícia 1].", "citations": ["1"], "score": 5, "failed": []}
+              "text": "x [article 1].", "citations": ["1"], "score": 5, "failed": []}
     gw = FakeGateway({"topics.publish_digest": lambda args: ok({"id": 42, "status": "published"})})
     digest_id = anyio.run(runner._publish, gw, digest)
     assert digest_id == 42

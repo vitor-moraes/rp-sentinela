@@ -19,7 +19,7 @@ class NoSql:
 def publish_args(**overrides):
     args = dict(
         run_id="run-1", topic="health", since="2026-12-10", until="2026-12-11",
-        text="Resumo [notícia 1].", citations=["1"], score=5, failed=[],
+        text="Resumo [article 1].", citations=["1"], score=5, failed=[],
     )
     args.update(overrides)
     return args

@@ -27,7 +27,7 @@ class Judge:
 
 class Writer:
     async def ainvoke(self, messages):
-        return AIMessage(content="Resumo [notícia 1].")
+        return AIMessage(content="Resumo [article 1].")
 
 
 class Harness:
