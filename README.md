@@ -103,7 +103,7 @@ The agent will get its own folder (`docs/agents/`) when it is built.
 
 | Path | What it is |
 |------|------------|
-| [app/src/sentinela/ingestion/](app/src/sentinela/ingestion/) | Download, parsing, act splitting, CPF masking, chunking, pipeline |
+| [app/src/sentinela/ingestion/](app/src/sentinela/ingestion/) | Download, parsing, act splitting, CPF masking, chunking, pipeline; news feed reader and news pipeline |
 | [app/src/sentinela/config.py](app/src/sentinela/config.py), [db.py](app/src/sentinela/db.py), [llm.py](app/src/sentinela/llm.py), [embeddings.py](app/src/sentinela/embeddings.py) | Settings, database access, OpenRouter chat and embeddings |
 | [app/src/sentinela/rag/](app/src/sentinela/rag/) | Search (hybrid retrieval, keyword index, reranking) and answers with citations |
 | [app/src/sentinela/gazette/](app/src/sentinela/gazette/), [app/src/sentinela/mcp_servers/](app/src/sentinela/mcp_servers/), [.mcp.json](.mcp.json) | Read queries over acts and awards, the MCP server (`gazette`) and its registration for Claude Code |

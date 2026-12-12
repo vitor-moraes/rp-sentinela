@@ -14,7 +14,8 @@ Every command sends OpenTelemetry data to the `otel` container started by `make 
 |---------|---------------|-----------|
 | `make ask`, the notebook | question | `sentinela.ask` (`sentinela.notebook` in the notebook) |
 | `make eval` | evaluation question; a run's questions share `eval.run_id` | `sentinela.eval.question` |
-| `make ingest` | ingested document (a gazette edition today, a news article later) | `ingest.document` |
+| `make ingest`, `make ingest-news` | ingested document: a gazette edition, or one news feed run | `ingest.document` |
+| `make ingest-news` | one news article, under the run's `ingest.document` trace with `sentinela.source="news"` | `news.article` |
 
 A question's trace looks like this:
 
@@ -57,7 +58,7 @@ An ingestion trace has the steps `download`, `parse`, `split_acts`, `prepare_act
 - **Questions:** count, p50 and p95 latency, and average cost per question. The targets are p95 ≤ 20 s and ≤ US$0.10 per question.
 - **Model calls:** cost, p95 latency and tokens by model.
 - **Evaluation:** average score by metric. Unanswerable questions count here, so answer relevance is lower than in the report. There is also the number of judgements and the cost of evaluation.
-- **Ingestion:** documents by status, chunks stored, and p95 duration per document. The "Award acts by outcome" panel counts acts with an award table as `parsed` or `failed`; a rising `failed` line means the parser does not read a new table layout yet, and the log names the act and the reason.
+- **Ingestion:** documents by status, chunks stored, and p95 duration per document. "News articles by outcome" counts articles as `stored`, `skipped` or `failed`; a rising `failed` line means feed items are arriving in a shape the reader does not handle yet. The "Award acts by outcome" panel counts acts with an award table as `parsed` or `failed`; a rising `failed` line means the parser does not read a new table layout yet, and the log names the act and the reason.
 - **Recent traces:** click one to open it.
 
 Each command is a short process with its own counters, so the panels add up each run's final value inside the selected time range. To see one eval run alone, narrow the time range to that run.

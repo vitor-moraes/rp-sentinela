@@ -86,6 +86,26 @@ EOF
 | `expected a PDF` error for one edition | The Dropbox link failed. Run the same command again later; the editions already stored are skipped. |
 | You changed `EMBEDDING_MODEL` or `EMBEDDING_DIM` | Old and new vectors can't be compared. Re-ingest everything with `force=1`, and if the dimension changed, add a migration that changes the `vector(N)` column. |
 
+## News articles (ACidade ON)
+
+```bash
+make ingest-news
+```
+
+The feed at `NEWS_FEED_URL` lists the latest stories, about 50 at a time. For each item:
+
+1. Skips it if its feed `guid` is already stored, before any model call.
+2. Removes HTML, scripts and styles from the body, and masks CPF numbers as `[CPF]`. CNPJs are kept.
+3. Splits the text into chunks and creates the embeddings through OpenRouter.
+4. Stores the article and its chunks in one transaction. A failed article is reported with its `guid` and the reason, and the run continues.
+
+Articles are stored without topic labels for now. The topic step will be added once the topic classification change is merged.
+
+Notes:
+
+- Only the latest stories are in the feed. An older story that has left the feed window is not ingested.
+- If the feed cannot be read after one retry, the run exits with an error and stores nothing.
+
 ## Award tables
 
 Tender award acts (EDITAL DE ADJUDICAÇÃO) also become rows in `awards` (one per winning supplier) and `award_items` (one per table row). Each row points to its act, so a figure can always be cited with the act's title, edition and page.
