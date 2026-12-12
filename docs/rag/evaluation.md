@@ -43,7 +43,7 @@ With 14 questions, a difference of one question is noise: read these as a direct
 
 ## Topic classification
 
-`make eval-topics` labels the 40 acts in [app/evals/topics.yaml](../../app/evals/topics.yaml) with the topic classifier and compares the result with the reference labels. Each entry finds one act by edition and a text match, so the set survives re-ingestion.
+`make eval-topics` labels the 40 acts and 30 news articles in [app/evals/topics.yaml](../../app/evals/topics.yaml) with the topic classifier and compares the result with the reference labels. Each act is found by edition and a text match, and each article by its URL slug, so the set survives re-ingestion. Acts and articles are scored separately, since they use different prompts.
 
 The report gives:
 

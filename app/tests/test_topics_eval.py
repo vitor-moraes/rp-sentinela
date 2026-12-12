@@ -10,13 +10,31 @@ from sentinela.evaluation import topics as evaluation
 
 
 def test_reference_set_is_well_formed():
-    items = evaluation.load_set()
-    assert len(items) == 40
-    keys = [(i["edition"], i["match"]) for i in items]
+    sets = evaluation.load_set()
+    acts, news = sets["acts"], sets["news"]
+    assert len(acts) == 40 and len(news) == 30
+    keys = [(i["edition"], i["match"], i.get("title")) for i in acts]
     assert len(set(keys)) == len(keys)
-    for item in items:
+    for item in acts:
         assert set(item["topics"]) <= topics.KEYS
         assert item["edition"].startswith("12.5")
+    slugs = [i["slug"] for i in news]
+    assert len(set(slugs)) == len(slugs) and all("/" not in s for s in slugs)
+    for item in news:
+        assert set(item["topics"]) <= topics.KEYS
+
+
+def test_a_set_without_news_still_loads(tmp_path):
+    path = tmp_path / "set.yaml"
+    path.write_text(yaml.safe_dump({"acts": [{"edition": "12.517", "match": "x", "topics": []}]}))
+    assert evaluation.load_set(path)["news"] == []
+
+
+def test_unknown_topic_in_the_news_set_is_rejected(tmp_path):
+    path = tmp_path / "set.yaml"
+    path.write_text(yaml.safe_dump({"news": [{"slug": "a", "topics": ["crime"]}]}))
+    with pytest.raises(ValueError, match="news a: unknown topic"):
+        evaluation.load_set(path)
 
 
 def test_unknown_topic_in_the_set_is_rejected(tmp_path):
@@ -34,7 +52,7 @@ def test_exact_match_and_per_topic_scores():
         ({"education"}, None),                       # unclassified: a miss
     ]
     result = evaluation.score(pairs)
-    assert result["acts"] == 4
+    assert result["items"] == 4
     assert result["exact_match"] == 0.25
     assert result["unclassified"] == 1
     health = result["per_topic"]["health"]
@@ -47,5 +65,5 @@ def test_exact_match_and_per_topic_scores():
 
 def test_empty_input_has_no_score():
     result = evaluation.score([])
-    assert result["exact_match"] is None and result["acts"] == 0
+    assert result["exact_match"] is None and result["items"] == 0
 

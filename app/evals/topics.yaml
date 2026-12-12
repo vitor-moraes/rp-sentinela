@@ -1,4 +1,4 @@
-# Reference set for the topic classifier (make eval-topics).
+# Reference set for the topic classifier (make eval-topics): gazette acts and news articles.
 #
 # 40 acts labeled from their text. Each act is found by its edition number and a
 # `match` string that occurs in exactly one act of that edition (its title or its
@@ -63,3 +63,39 @@ acts:
   - {edition: "12.520", match: "EDITAL DE NOTIFICAÇÃO Nº 30/2026", topics: []}
   - {edition: "12.520", match: "RESOLUÇÃO Nº 59/2026", topics: []}
   - {edition: "12.518", match: "PORTARIA Nº 143", topics: []}
+
+news:
+  # ACidade ON articles stored on 2026-12-12, found by the last part of their URL (the slug).
+  # Thirty of the fifty stored articles: every one with a plausible topic, plus no-topic
+  # stories of each kind the feed carries (crime, lottery, weather, events, sport, business).
+  # DRAFT like the acts above; `review` marks the least certain.
+  - {slug: o-premio-saiu-ou-acumulou-de-novo-veja-os-numeros-da-milionaria, topics: []}
+  - {slug: motociclista-morre-apos-batida-com-carro-em-rodovia-da-regiao-de-ribeirao-preto, topics: []}
+  - {slug: fim-de-ano-acende-alerta-para-doacao-de-sangue, topics: [health], review: true}
+  - {slug: justica-manda-soltar-6-acusados-de-assalto-milionario-em-predio-de-ribeirao, topics: []}
+  - {slug: cinco-frentes-frias-ate-o-natal-veja-como-fica-o-tempo-em-sp, topics: []}
+  - {slug: motoristas-de-onibus-paralisam-as-atividades-por-atraso-de-salario, topics: [mobility], review: true}
+  - {slug: ultima-chance-em-2026-ribeirao-preto-faz-mutirao-de-inscricao-para-castracao-de-caes-e-gatos, topics: [health], review: true}
+  - {slug: vai-ao-show-da-pitty-confira-tudo-o-que-voce-precisa-saber, topics: []}
+  - {slug: refis-ribeirao-preto-pode-ser-prorrogado-entenda, topics: [], review: true}
+  - {slug: sobram-vagas-supermercados-de-ribeirao-preto-precisam-de-quase-3-mil-trabalhadores, topics: []}
+  - {slug: 6-bairros-ribeirao-que-podem-ficar-sem-agua-nesta-sexta-feira, topics: [water-sanitation]}
+  - {slug: apostador-de-ribeirao-preto-bate-na-trave-e-leva-r-23-mil-na-mega-sena, topics: []}
+  - {slug: motoristas-enfrentam-congestionamento-apos-caminhao-derrubar-fios, topics: [mobility]}
+  - {slug: caminhao-derruba-fios-e-bloqueia-cruzamento-em-ribeirao-preto, topics: [mobility]}
+  - {slug: mp-vai-multar-loja-de-pneus-em-r-5-mil-para-cada-cliente-que-teve-prejuizo, topics: []}
+  - {slug: coletor-e-flagrado-agredindo-cachorro-durante-trabalho-video, topics: [], review: true}
+  - {slug: cestas-de-natal-em-ribeirao-preto-veja-como-retirar-na-sexta, topics: [education], review: true}
+  - {slug: ribeirao-preto-registra-alta-de-casos-graves-de-covid-19, topics: [health]}
+  - {slug: sp-decreta-emergencia-em-10-cidades-apos-fortes-chuvas, topics: [], review: true}
+  - {slug: morre-paciente-internado-com-suspeita-de-mpox, topics: [health]}
+  - {slug: falta-dagua-pode-ir-ate-o-fim-da-noite-em-bonfim-paulista, topics: [water-sanitation]}
+  - {slug: troca-de-pneus-de-21-mil-vira-cobranca-de-r-215-mil-e-acaba-em-prisao, topics: []}
+  - {slug: trilhos-desativados-podem-virar-ruas-e-parque-em-ribeirao-preto, topics: [infrastructure-works, mobility]}
+  - {slug: milionaria-3-apostas-ganham-r-145-mil-cada-uma, topics: []}
+  - {slug: incendio-destroi-carro-na-zona-sul-de-ribeirao-preto-video, topics: []}
+  - {slug: quer-comprar-casa-em-ribeirao-preto-veja-quanto-custa-o-metro-quadrado-e-por-que-a-regiao-lidera-vendas, topics: []}
+  - {slug: alerta-do-inmet-frente-fria-chega-ao-interior-de-sp-e-aumenta-o-risco-de-temporais, topics: []}
+  - {slug: pitty-roupa-nova-e-esquadrilha-da-fumaca-veja-o-que-fazer-em-ribeirao-preto-e-regiao-neste-fim-de-semana, topics: []}
+  - {slug: vila-virginia-faz-do-futebol-amador-uma-paixao-de-bairro, topics: []}
+  - {slug: sempre-alerta-grupo-escoteiro-abre-inscricoes-para-criancas-e-jovens-em-ribeirao-preto, topics: []}

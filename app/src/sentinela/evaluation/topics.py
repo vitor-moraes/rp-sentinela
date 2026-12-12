@@ -1,8 +1,9 @@
 """Measure the topic classifier against the reference set (``make eval-topics``).
 
 The set (``evals/topics.yaml``) names each act by edition number and a text that occurs in
-exactly one of its acts, so it survives re-ingestion. Each act is classified again from the
-stored text, and the answer is compared with the expected topics.
+exactly one of its acts, and each news article by its URL slug, so it survives re-ingestion.
+Each item is classified again from the stored text, and the answer is compared with the
+expected topics. Acts and articles are scored separately, since they use different prompts.
 """
 
 from __future__ import annotations
@@ -27,13 +28,17 @@ SET_PATH = REPO_ROOT / "app" / "evals" / "topics.yaml"
 REPORTS = REPO_ROOT / "app" / "evals" / "reports"
 
 
-def load_set(path: Path = SET_PATH) -> list[dict[str, Any]]:
-    items = yaml.safe_load(path.read_text(encoding="utf-8"))["acts"]
-    for item in items:
-        unknown = [t for t in item["topics"] if t not in topics.KEYS]
-        if unknown:
-            raise ValueError(f"{item['edition']} {item['match']!r}: unknown topic(s) {unknown}")
-    return items
+def load_set(path: Path = SET_PATH) -> dict[str, list[dict[str, Any]]]:
+    """{"acts": [...], "news": [...]}; a set without a section has an empty list for it."""
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    sets = {"acts": data.get("acts") or [], "news": data.get("news") or []}
+    for kind, items in sets.items():
+        for item in items:
+            unknown = [t for t in item["topics"] if t not in topics.KEYS]
+            if unknown:
+                name = item.get("slug") or f"{item.get('edition')} {item.get('match')!r}"
+                raise ValueError(f"{kind} {name}: unknown topic(s) {unknown}")
+    return sets
 
 
 def score(pairs: Iterable[tuple[set[str], set[str] | None]]) -> dict[str, Any]:
@@ -61,7 +66,7 @@ def score(pairs: Iterable[tuple[set[str], set[str] | None]]) -> dict[str, Any]:
             "recall": round(tp / (tp + fn), 3) if tp + fn else None,
         }
     return {
-        "acts": len(pairs),
+        "items": len(pairs),
         "exact_match": round(exact / len(pairs), 3) if pairs else None,
         "unclassified": sum(1 for _, predicted in pairs if predicted is None),
         "per_topic": per_topic,
@@ -91,31 +96,56 @@ def find_act(conn, item: dict[str, Any]) -> tuple[int, str, str, str | None, str
     return rows[0]
 
 
+def find_article(conn, item: dict[str, Any]) -> tuple[int, str, list[str], str]:
+    rows = conn.execute(
+        "SELECT id, title, categories, body_text FROM news_articles WHERE url LIKE %s",
+        (f"%/{item['slug']}/%",),
+    ).fetchall()
+    if len(rows) != 1:
+        raise LookupError(f"news {item['slug']!r} matches {len(rows)} articles, expected 1")
+    return rows[0]
+
+
+def _detail(name: str, item: dict[str, Any], labels) -> dict[str, Any]:
+    expected = set(item["topics"])
+    predicted = None if labels.topics is None else set(labels.topics)
+    return {
+        "item": name, "expected": sorted(expected),
+        "predicted": None if predicted is None else sorted(predicted),
+        "review": bool(item.get("review")), "error": labels.error,
+        "differs": predicted != expected,
+    }  # fmt: skip
+
+
+def _scored(details: list[dict[str, Any]]) -> dict[str, Any]:
+    result = score([
+        (set(d["expected"]), None if d["predicted"] is None else set(d["predicted"])) for d in details
+    ])  # fmt: skip
+    result["differing"] = [d for d in details if d["differs"]]
+    return result
+
+
 def run(classifier: TopicClassifier | None = None, path: Path = SET_PATH) -> dict[str, Any]:
-    items = load_set(path)
+    sets = load_set(path)
     classifier = classifier or TopicClassifier()
-    details = []
     with telemetry.root_span("sentinela.eval.topics", **{"sentinela.topics.model": classifier.model}) as root:
         with db.connect_read_only() as conn:
-            found = [(item, find_act(conn, item)) for item in items]
-        for item, (_, title, act_type, department, content) in found:
-            labels = classifier.classify(title, department, act_type, content)
-            expected = set(item["topics"])
-            predicted = None if labels.topics is None else set(labels.topics)
-            details.append({
-                "act": title, "edition": item["edition"], "expected": sorted(expected),
-                "predicted": None if predicted is None else sorted(predicted),
-                "review": bool(item.get("review")), "error": labels.error,
-                "differs": predicted != expected,
-            })  # fmt: skip
-        result = score([(set(i["topics"]), None if d["predicted"] is None else set(d["predicted"]))
-                        for i, d in zip(items, details)])
-    result.update({
+            acts = [(item, find_act(conn, item)) for item in sets["acts"]]
+            articles = [(item, find_article(conn, item)) for item in sets["news"]]
+        act_details = [
+            _detail(f"{item['edition']} {title}", item, classifier.classify(title, department, act_type, content))
+            for item, (_, title, act_type, department, content) in acts
+        ]
+        news_details = [
+            _detail(title, item, classifier.classify_article(title, categories or [], body))
+            for item, (_, title, categories, body) in articles
+        ]
+    return {
         "model": classifier.model,
         "cost_usd": round(root.cost_usd, 6),
-        "differing": [d for d in details if d["differs"]],
-    })
-    return result
+        "acts": _scored(act_details),
+        "news": _scored(news_details),
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -129,12 +159,17 @@ def main(argv: list[str] | None = None) -> int:
     report = REPORTS / f"{datetime.now():%Y%m%d-%H%M%S}-topics.json"
     report.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    print(f"\nmodel {result['model']}  acts {result['acts']}  unclassified {result['unclassified']}")
-    print(f"exact match {result['exact_match']}  cost ${result['cost_usd']:.4f}\n")
-    print(f"{'topic':<24}{'support':>8}{'precision':>11}{'recall':>9}")
-    for key, row in result["per_topic"].items():
-        print(f"{key:<24}{row['support']:>8}{str(row['precision']):>11}{str(row['recall']):>9}")
-    print(f"\n{len(result['differing'])} acts differ; see {report}")
+    print(f"\nmodel {result['model']}  cost ${result['cost_usd']:.4f}")
+    for kind in ("acts", "news"):
+        part = result[kind]
+        if not part["items"]:
+            continue
+        print(f"\n{kind}: {part['items']} items  exact match {part['exact_match']}  "
+              f"unclassified {part['unclassified']}  differ {len(part['differing'])}")
+        print(f"{'topic':<24}{'support':>8}{'precision':>11}{'recall':>9}")
+        for key, row in part["per_topic"].items():
+            print(f"{key:<24}{row['support']:>8}{str(row['precision']):>11}{str(row['recall']):>9}")
+    print(f"\nfull report: {report}")
     return 0
 
 
