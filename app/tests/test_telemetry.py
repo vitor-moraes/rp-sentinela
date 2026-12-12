@@ -380,7 +380,13 @@ def test_mcp_tool_call_is_a_root_span_with_args_results_and_errors():
                 Source(2, "edital", "EDITAL", None, day(2026, 11, 10), "12.518", 12, "t"),
             ]
 
-    gazette = Gazette(connect=lambda: None, retrieve_fn=fake_retrieve, embeddings=lambda: object())
+    class NoRowsConn:
+        closed = False
+
+        def execute(self, sql, params=None):
+            return type("Result", (), {"fetchall": lambda self: [], "fetchone": lambda self: None})()
+
+    gazette = Gazette(connect=NoRowsConn, retrieve_fn=fake_retrieve, embeddings=lambda: object())
     search = traced("search_acts")(gazette.search_acts)
     search("Quem venceu?", act_type="edital")
     spans = spans_by_name()

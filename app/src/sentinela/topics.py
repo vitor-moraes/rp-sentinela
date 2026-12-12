@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sentinela.errors import QueryError
+
 # Bump when the prompt or the topic descriptions change, so labels can be told apart.
 TOPICS_VERSION = "2"
 
@@ -55,3 +57,16 @@ def validate(keys: list[str]) -> list[str]:
     if unknown:
         raise ValueError(f"unknown topic(s): {', '.join(unknown)}")
     return list(dict.fromkeys(keys))
+
+
+KEYS: frozenset[str] = frozenset(t.key for t in TOPICS)
+
+
+def check_topic(value: str | None) -> str | None:
+    """A topic key, or None when no filter is asked; any other value is a QueryError."""
+    if value is None:
+        return None
+    key = value.strip().lower()
+    if key not in KEYS:
+        raise QueryError(f"unknown topic {value!r}; use one of: {', '.join(t.key for t in TOPICS)}")
+    return key

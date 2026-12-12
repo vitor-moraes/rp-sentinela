@@ -54,7 +54,7 @@ def chunk(article_id, body="trecho", published=None):
     from datetime import UTC, datetime
 
     return (article_id, f"Falta d'água {article_id}", f"https://www.acidadeon.com/ribeiraopreto/{article_id}/",
-            published or datetime(2026, 12, 10, 14, 0, tzinfo=UTC), ["Cotidiano"], body)
+            published or datetime(2026, 12, 10, 14, 0, tzinfo=UTC), ["Cotidiano"], ["water-sanitation"], body)
 
 
 def news(conn=None, embeddings=None):
@@ -77,6 +77,7 @@ def test_lists_the_three_tools_with_schemas():
 
     tools = {t.name: t for t in anyio.run(run)}
     assert set(tools) == {"search_news", "get_article", "list_news"}
+    assert "topic" in tools["list_news"].input_schema["properties"]
     for tool in tools.values():
         assert tool.description and tool.input_schema["properties"] and tool.output_schema
     assert tools["get_article"].input_schema["required"] == ["article_id"]

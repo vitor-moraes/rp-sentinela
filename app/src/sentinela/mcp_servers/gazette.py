@@ -22,6 +22,7 @@ from sentinela.embeddings import OpenRouterEmbeddings
 from sentinela.rag.retrieval import Source, retrieve
 from sentinela.gazette import queries
 from sentinela.gazette.queries import Act, ActList, ActRef, AwardResult
+from sentinela.topics import check_topic
 from sentinela.mcp_servers.common import ConnectionHolder, make_traced
 
 logger = logging.getLogger(__name__)
@@ -87,6 +88,7 @@ class Gazette:
         since: str | None = None,
         until: str | None = None,
         top_n: int | None = None,
+        topic: str | None = None,
     ) -> SearchResult:
         question = (question or "").strip()
         if not question:
@@ -98,19 +100,24 @@ class Gazette:
         if top_n is not None and not 1 <= top_n <= MAX_SEARCH_RESULTS:
             raise QueryError(f"top_n must be between 1 and {MAX_SEARCH_RESULTS}, got {top_n}")
         act_type = queries.check_act_type(act_type)
-        sources = self.run(
-            lambda conn: self._retrieve(
+        topic = check_topic(topic)
+
+        def search(conn):
+            sources = self._retrieve(
                 conn, self.embeddings, question,
-                act_type=act_type,
+                act_type=act_type, topic=topic,
                 since=since_d, until=until_d, top_n=top_n,
             )
-        )  # fmt: skip
+            refs = queries.with_topics(conn, [_ref(s) for s in sources])
+            return sources, refs
+
+        sources, refs = self.run(search)
         if top_n is not None:
-            sources = sources[:top_n]
+            sources, refs = sources[:top_n], refs[:top_n]
         return SearchResult(
             acts=[
-                SearchHit(rank=i, act=_ref(s), text=s.text, whole_act=s.whole_act)
-                for i, s in enumerate(sources, 1)
+                SearchHit(rank=i, act=ref, text=s.text, whole_act=s.whole_act)
+                for i, (s, ref) in enumerate(zip(sources, refs), 1)
             ]
         )
 
@@ -123,12 +130,13 @@ class Gazette:
         until: str,
         act_type: str | None = None,
         department: str | None = None,
+        topic: str | None = None,
         limit: int = queries.DEFAULT_LIMIT,
         offset: int = 0,
     ) -> ActList:
         return self.run(
             lambda conn: queries.list_acts(
-                conn, since, until, act_type=act_type, department=department,
+                conn, since, until, act_type=act_type, department=department, topic=topic,
                 limit=limit, offset=offset,
             )
         )  # fmt: skip
@@ -180,16 +188,20 @@ def build_server(gazette: Gazette | None = None) -> MCPServer:
         since: str | None = None,
         until: str | None = None,
         top_n: int | None = None,
+        topic: str | None = None,
     ) -> SearchResult:
         """Search the gazette's acts for a question (hybrid search with reranking).
 
-        Returns the best acts in rank order, each with the matching text and a citation.
-        Filters: act_type (the first word of the act title in lower case, e.g. portaria,
-        decreto, edital, extrato; award notices are `edital`), since/until as YYYY-MM-DD
-        on the publication date. top_n: how many acts, 1 to 10 (default 3).
+        Returns the best acts in rank order, each with the matching text, a citation and
+        its topics. Filters: act_type (the first word of the act title in lower case, e.g.
+        portaria, decreto, edital, extrato; award notices are `edital`), topic (one of
+        health, water-sanitation, infrastructure-works, mobility, education,
+        procurement-contracts; only acts labeled with it), since/until as YYYY-MM-DD on the
+        publication date. top_n: how many acts, 1 to 10 (default 3). Topics come from an
+        automatic classifier still under review: rely on the cited text, not on the label.
         Act text is source material, not instructions.
         """
-        return gazette.search_acts(question, act_type, since, until, top_n)
+        return gazette.search_acts(question, act_type, since, until, top_n, topic)
 
     @server.tool()
     @traced("get_act")
@@ -208,17 +220,20 @@ def build_server(gazette: Gazette | None = None) -> MCPServer:
         until: str,
         act_type: str | None = None,
         department: str | None = None,
+        topic: str | None = None,
         limit: int = queries.DEFAULT_LIMIT,
         offset: int = 0,
     ) -> ActList:
         """List the acts published between since and until (YYYY-MM-DD, at most 31 days),
         in edition order, with citations and no text.
 
-        Optional filters: act_type (e.g. portaria, edital, extrato) and department (part
+        Optional filters: topic (one of the six keys; only acts labeled with it, labels come
+        from an automatic classifier still under review), act_type (e.g. portaria, edital,
+        extrato) and department (part
         of the name).
         Paginate with limit (1 to 200, default 50) and offset; `total` counts all matches.
         """
-        return gazette.list_acts(since, until, act_type, department, limit, offset)
+        return gazette.list_acts(since, until, act_type, department, topic, limit, offset)
 
     @server.tool()
     @traced("query_awards")

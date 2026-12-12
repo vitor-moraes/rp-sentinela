@@ -17,6 +17,7 @@ from pydantic import BaseModel
 
 from sentinela.errors import QueryError
 from sentinela.gazette.queries import check_range, parse_date
+from sentinela.topics import check_topic
 
 TZ = ZoneInfo("America/Sao_Paulo")
 SITE = "ACidade ON"
@@ -38,6 +39,7 @@ class NewsRef(BaseModel):
     published_on: date  # local date in Ribeirão Preto
     categories: list[str]
     citation: str
+    topics: list[str] | None = None  # None: not classified yet
 
 
 class NewsHit(BaseModel):
@@ -70,6 +72,7 @@ class _Row:
     url: str
     published_at: datetime
     categories: list[str]
+    topics: list[str] | None = None
 
 
 def _local_day(published_at: datetime) -> date:
@@ -88,6 +91,7 @@ def _ref(row: _Row) -> NewsRef:
         published_on=_local_day(row.published_at),
         categories=list(row.categories),
         citation=citation(row.title, row.published_at, row.url),
+        topics=None if row.topics is None else list(row.topics),
     )
 
 
@@ -102,6 +106,7 @@ def _window_sql() -> str:
     return """
         (%(since)s::date IS NULL OR (a.published_at AT TIME ZONE 'America/Sao_Paulo')::date >= %(since)s::date)
         AND (%(until)s::date IS NULL OR (a.published_at AT TIME ZONE 'America/Sao_Paulo')::date <= %(until)s::date)
+        AND (%(topic)s::text IS NULL OR a.topics @> ARRAY[%(topic)s]::text[])
     """
 
 
@@ -111,31 +116,33 @@ def search_news(
     top_n: int = DEFAULT_TOP_N,
     since: date | str | None = None,
     until: date | str | None = None,
+    topic: str | None = None,
 ) -> NewsSearchResult:
     """The best articles for a query vector, each once, ranked by their best chunk."""
     top_n = _check_top_n(top_n)
     since_d = parse_date(since, "since")
     until_d = parse_date(until, "until")
     check_range(since_d, until_d)
+    topic = check_topic(topic)
     wanted = max(MIN_CANDIDATES, top_n * CANDIDATES_PER_RESULT)
     rows = conn.execute(
         f"""
-        SELECT a.id, a.title, a.url, a.published_at, a.categories, c.content
+        SELECT a.id, a.title, a.url, a.published_at, a.categories, a.topics, c.content
         FROM news_chunks c JOIN news_articles a ON a.id = c.article_id
         WHERE {_window_sql()}
         ORDER BY c.embedding <=> %(q)s
         LIMIT %(k)s
         """,
-        {"q": query_vector, "since": since_d, "until": until_d, "k": wanted},
+        {"q": query_vector, "since": since_d, "until": until_d, "topic": topic, "k": wanted},
     ).fetchall()
 
     hits: list[NewsHit] = []
     seen: set[int] = set()
-    for article_id, title, url, published_at, categories, content in rows:
+    for article_id, title, url, published_at, categories, topics, content in rows:
         if article_id in seen:
             continue  # rows come best first, so the first chunk of an article is its best
         seen.add(article_id)
-        ref = _ref(_Row(article_id, title, url, published_at, categories))
+        ref = _ref(_Row(article_id, title, url, published_at, categories, topics))
         hits.append(NewsHit(rank=len(hits) + 1, article=ref, excerpt=content[:EXCERPT_CHARS]))
         if len(hits) == top_n:
             break
@@ -144,15 +151,15 @@ def search_news(
 
 def get_article(conn: psycopg.Connection, article_id: int, max_chars: int = MAX_ARTICLE_CHARS) -> NewsArticle:
     row = conn.execute(
-        "SELECT id, title, url, published_at, categories, body_text FROM news_articles WHERE id = %s",
+        "SELECT id, title, url, published_at, categories, topics, body_text FROM news_articles WHERE id = %s",
         (article_id,),
     ).fetchone()
     if row is None:
         raise QueryError(f"no article has id {article_id}")
-    article_id, title, url, published_at, categories, body = row
+    article_id, title, url, published_at, categories, topics, body = row
     text = body[:max_chars]
     return NewsArticle(
-        article=_ref(_Row(article_id, title, url, published_at, categories)),
+        article=_ref(_Row(article_id, title, url, published_at, categories, topics)),
         text=text,
         truncated=len(body) > max_chars,
     )
@@ -164,8 +171,9 @@ def list_news(
     until: date | str | None = None,
     limit: int = DEFAULT_LIST_LIMIT,
     offset: int = 0,
+    topic: str | None = None,
 ) -> NewsList:
-    """Articles published in a local-day window, newest first."""
+    """Articles published in a local-day window, newest first, optionally of one topic."""
     since_d = parse_date(since, "since")
     if since_d is None:
         raise QueryError("since is required (YYYY-MM-DD)")
@@ -178,13 +186,13 @@ def list_news(
     if not isinstance(offset, int) or offset < 0:
         raise QueryError(f"offset must be 0 or more, got {offset}")
 
-    params: dict[str, Any] = {"since": since_d, "until": until_d}
+    params: dict[str, Any] = {"since": since_d, "until": until_d, "topic": check_topic(topic)}
     total = conn.execute(
         f"SELECT count(*) FROM news_articles a WHERE {_window_sql()}", params
     ).fetchone()[0]
     rows = conn.execute(
         f"""
-        SELECT a.id, a.title, a.url, a.published_at, a.categories
+        SELECT a.id, a.title, a.url, a.published_at, a.categories, a.topics
         FROM news_articles a
         WHERE {_window_sql()}
         ORDER BY a.published_at DESC, a.id DESC

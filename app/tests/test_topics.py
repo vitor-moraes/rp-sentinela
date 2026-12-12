@@ -35,3 +35,13 @@ def test_validate_keeps_order_and_drops_duplicates():
 def test_validate_rejects_anything_outside_the_list(bad):
     with pytest.raises(ValueError, match="unknown topic"):
         topics.validate(bad)
+
+
+def test_check_topic_accepts_keys_and_rejects_others():
+    from sentinela.errors import QueryError
+    from sentinela.topics import check_topic
+
+    assert check_topic(None) is None
+    assert check_topic(" Health ") == "health"
+    with pytest.raises(QueryError, match="unknown topic 'crime'.*water-sanitation"):
+        check_topic("crime")

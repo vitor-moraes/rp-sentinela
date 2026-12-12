@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from sentinela.errors import QueryError  # re-exported: callers import it from here too
 from sentinela.ingestion.acts import ACT_KEYWORDS
 from sentinela.ingestion.awards import normalize_cnpj
+from sentinela.topics import check_topic
 
 MAX_ACT_CHARS = 20_000
 MAX_LIST_DAYS = 31
@@ -48,6 +49,7 @@ class ActRef(BaseModel):
     published_on: date
     page: int
     citation: str
+    topics: list[str] | None = None  # None: not classified yet
 
 
 class Act(BaseModel):
@@ -121,6 +123,16 @@ def _ref(row) -> ActRef:
     )  # fmt: skip
 
 
+def with_topics(conn: psycopg.Connection, refs: list[ActRef]) -> list[ActRef]:
+    """The same references with their stored topics (one query for all of them)."""
+    if not refs:
+        return []
+    found = dict(conn.execute(
+        "SELECT id, topics FROM acts WHERE id = ANY(%s)", ([r.act_id for r in refs],)
+    ).fetchall())  # fmt: skip
+    return [r.model_copy(update={"topics": found.get(r.act_id)}) for r in refs]
+
+
 def _money(value: Decimal | None) -> str | None:
     return None if value is None else f"{value:.2f}"
 
@@ -182,7 +194,8 @@ def get_act(conn: psycopg.Connection, act_id: int, max_chars: int = MAX_ACT_CHAR
     if row is None:
         raise QueryError(f"act {act_id} not found")
     content = row[7]
-    return Act(act=_ref(row), content=content[:max_chars], truncated=len(content) > max_chars)
+    ref = with_topics(conn, [_ref(row)])[0]
+    return Act(act=ref, content=content[:max_chars], truncated=len(content) > max_chars)
 
 
 def list_acts(
@@ -192,6 +205,7 @@ def list_acts(
     *,
     act_type: str | None = None,
     department: str | None = None,
+    topic: str | None = None,
     limit: int = DEFAULT_LIMIT,
     offset: int = 0,
 ) -> ActList:
@@ -206,11 +220,13 @@ def list_acts(
         "since": since, "until": until, "limit": limit, "offset": offset,
         "act_type": check_act_type(act_type),
         "department": check_text(department, "department"),
+        "topic": check_topic(topic),
     }  # fmt: skip
     where = """
         e.published_on BETWEEN %(since)s AND %(until)s
         AND (%(act_type)s::text IS NULL OR a.act_type = %(act_type)s)
         AND (%(department)s::text IS NULL OR a.department ILIKE '%%' || %(department)s || '%%')
+        AND (%(topic)s::text IS NULL OR a.topics @> ARRAY[%(topic)s]::text[])
     """
     rows = conn.execute(
         f"SELECT {_REF_COLUMNS}, count(*) OVER () FROM acts a "
@@ -225,7 +241,7 @@ def list_acts(
             f"SELECT count(*) FROM acts a JOIN editions e ON e.cespro_id = a.edition_id WHERE {where}",
             params,
         ).fetchone()[0])  # fmt: skip
-    return ActList(acts=[_ref(r) for r in rows], total=total, limit=limit, offset=offset)
+    return ActList(acts=with_topics(conn, [_ref(r) for r in rows]), total=total, limit=limit, offset=offset)
 
 
 def award_filters(
@@ -336,4 +352,6 @@ def query_awards(
         )  # fmt: skip
         for r in rows
     ]
+    labeled = with_topics(conn, [r.act for r in records])
+    records = [r.model_copy(update={"act": a}) for r, a in zip(records, labeled)]
     return AwardResult(records=records, total=int(rows[0][19]) if rows else 0)

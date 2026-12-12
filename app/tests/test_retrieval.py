@@ -81,3 +81,35 @@ def test_group_by_act_keeps_best_hit_order_and_merges_chunks():
     assert [s.act_id for s in sources] == [9, 7]
     assert sources[0].chunk_seqs == [1, 3] and not sources[0].whole_act
     assert sources[1].text == "small act seven" and sources[1].whole_act
+
+
+def test_topic_filter_reaches_the_vector_query_and_the_keyword_index(monkeypatch):
+    from sentinela.rag import retrieval
+
+    seen = {}
+
+    class Conn:
+        def execute(self, sql, params=None):
+            seen.setdefault("vector", (sql, params))
+            return type("R", (), {"fetchall": lambda self: []})()
+
+    class Index:
+        docs = []
+        build_seconds = None
+
+        def search(self, question, k, **kwargs):
+            seen["keyword"] = kwargs
+            return []
+
+    class Embeddings:
+        model = "fake"
+
+        def embed_array(self, texts):
+            return [[0.0] * 3]
+
+    monkeypatch.setattr(retrieval, "get_index", lambda conn: Index())
+    retrieval.search(Conn(), Embeddings(), "água", 5, mode="hybrid", topic="water-sanitation")
+    sql, params = seen["vector"]
+    assert "a.topics @> ARRAY[%(topic)s]::text[]" in sql
+    assert params["topic"] == "water-sanitation"
+    assert seen["keyword"]["topic"] == "water-sanitation"

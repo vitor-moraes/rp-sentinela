@@ -91,6 +91,7 @@ FROM gazette_chunks c
 JOIN acts a ON a.id = c.act_id
 JOIN editions e ON e.cespro_id = c.edition_id
 WHERE (%(act_type)s::text IS NULL OR a.act_type = %(act_type)s)
+  AND (%(topic)s::text IS NULL OR a.topics @> ARRAY[%(topic)s]::text[])
   AND (%(since)s::date IS NULL OR e.published_on >= %(since)s)
   AND (%(until)s::date IS NULL OR e.published_on <= %(until)s)
 ORDER BY c.embedding <=> %(q)s
@@ -132,10 +133,11 @@ def search(
     *,
     mode: Mode | None = None,
     act_type: str | None = None,
+    topic: str | None = None,
     since: date | str | None = None,
     until: date | str | None = None,
 ) -> list[Hit]:
-    """The ``k`` best chunks for the question."""
+    """The ``k`` best chunks for the question, among acts with ``topic`` when given."""
     mode = mode or get_settings().retrieval_mode
     since, until = _as_date(since), _as_date(until)
     query = embeddings.embed_array([question])[0]
@@ -144,7 +146,7 @@ def search(
             _VECTOR_SQL,
             {
                 "q": query, "k": k if mode == "vector" else CANDIDATES,
-                "act_type": act_type, "since": since, "until": until,
+                "act_type": act_type, "topic": topic, "since": since, "until": until,
             },
         ).fetchall()  # fmt: skip
         telemetry.set_attributes(current, {
@@ -156,7 +158,7 @@ def search(
 
     with telemetry.span("sentinela.search.bm25") as current:
         index = get_index(conn)
-        keyword = index.search(question, CANDIDATES, act_type=act_type, since=since, until=until)
+        keyword = index.search(question, CANDIDATES, act_type=act_type, topic=topic, since=since, until=until)
         telemetry.set_attributes(current, {
             "sentinela.hits": len(keyword),
             "sentinela.bm25.index_chunks": len(index.docs),
@@ -297,6 +299,7 @@ def retrieve(
     *,
     mode: Mode | None = None,
     act_type: str | None = None,
+    topic: str | None = None,
     since: date | str | None = None,
     until: date | str | None = None,
     rerank: bool | None = None,
@@ -316,12 +319,14 @@ def retrieve(
     top_n = top_n or settings.rerank_top_n
     with telemetry.span(
         "sentinela.retrieve", **{"sentinela.mode": mode, "sentinela.k": k, "sentinela.filter.act_type": act_type,
+                           "sentinela.filter.topic": topic,
                            "sentinela.filter.since": since, "sentinela.filter.until": until,
                            "sentinela.rerank.enabled": rerank, "sentinela.rerank.top_n": top_n if rerank else None}
     ):  # fmt: skip
         n_hits = settings.rerank_candidates if rerank else k
         hits = search(
-            conn, embeddings, question, n_hits, mode=mode, act_type=act_type, since=since, until=until
+            conn, embeddings, question, n_hits, mode=mode, act_type=act_type, topic=topic,
+            since=since, until=until,
         )
         if rerank:
             model = settings.rerank_model

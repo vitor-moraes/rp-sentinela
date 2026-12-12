@@ -36,7 +36,7 @@ class FakeConn:
 
 
 def row(article_id, published_at=datetime(2026, 12, 10, 14, 0, tzinfo=UTC), body="Corpo"):
-    return (article_id, f"Título {article_id}", URL.format(article_id), published_at, ["Cotidiano"], body)
+    return (article_id, f"Título {article_id}", URL.format(article_id), published_at, ["Cotidiano"], None, body)
 
 
 def test_an_article_appears_once_even_when_several_chunks_match():
@@ -122,6 +122,27 @@ def test_list_returns_total_and_page_past_the_end_is_empty():
 
 
 def test_list_orders_newest_first_in_sql():
-    conn = FakeConn(FakeResult([(1,)]), FakeResult([row(1)[:5]]))
+    conn = FakeConn(FakeResult([(1,)]), FakeResult([row(1)[:5] + (None,)]))
     q.list_news(conn, "2026-12-10")
     assert "ORDER BY a.published_at DESC" in conn.sql[1][0]
+
+
+def test_topic_filter_and_topics_on_references():
+    labeled = row(1)[:5] + (["health"],) + ("texto",)
+    conn = FakeConn(FakeResult([labeled]))
+    result = q.search_news(conn, VEC, top_n=1, topic="health")
+    sql, params = conn.sql[-1]
+    assert params["topic"] == "health" and "a.topics @> ARRAY[%(topic)s]::text[]" in sql
+    assert result.articles[0].article.topics == ["health"]
+
+
+def test_unknown_news_topic_is_rejected_before_any_query():
+    conn = FakeConn(FakeResult([]))
+    with pytest.raises(QueryError, match="unknown topic"):
+        q.list_news(conn, "2026-12-10", topic="crime")
+    assert conn.sql == []
+
+
+def test_unclassified_article_has_null_topics():
+    ref = q.get_article(FakeConn(FakeResult([row(4)])), 4).article
+    assert ref.topics is None

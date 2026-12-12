@@ -24,12 +24,15 @@ class FakeConn:
         if self.fail_times:
             self.fail_times -= 1
             raise psycopg.OperationalError("server closed the connection")
+        self.sql, self.params = sql, params
         return self
 
     def fetchone(self):
         return self.row
 
     def fetchall(self):
+        if "SELECT id, topics" in self.sql:  # the topics lookup: every act is labeled "health"
+            return [(act_id, ["health"]) for act_id in self.params[0]]
         return [self.row] if self.row else []
 
 
@@ -147,3 +150,49 @@ def test_reconnects_once_when_the_connection_is_lost():
     g = Gazette(connect=lambda: (connects.append(1), next(conns))[1], embeddings=lambda: object())
     assert g.get_act(7).act.act_id == 7
     assert len(connects) == 2
+
+
+def test_search_passes_the_topic_filter_and_labels_each_act():
+    from sentinela.errors import QueryError
+
+    calls = []
+    g = gazette(calls=calls)
+    result = g.search_acts("água", topic="water-sanitation")
+    assert calls[0][1]["topic"] == "water-sanitation"
+    assert [hit.act.topics for hit in result.acts] == [["health"], ["health"]]
+    with pytest.raises(QueryError, match="unknown topic 'crime'"):
+        g.search_acts("água", topic="crime")
+
+
+def test_act_references_show_null_when_unclassified():
+    from sentinela.gazette import queries as q
+
+    class Unclassified(FakeConn):
+        def fetchall(self):
+            if "SELECT id, topics" in self.sql:
+                return [(act_id, None) for act_id in self.params[0]]
+            return [self.row]
+
+    act = q.get_act(Unclassified(), 7)
+    assert act.act.topics is None
+
+
+def test_list_acts_tool_passes_the_topic_to_the_query_by_name():
+    seen = {}
+
+    class Spy(Gazette):
+        def list_acts(self, since, until, act_type=None, department=None, topic=None, limit=50, offset=0):
+            seen.update(since=since, until=until, act_type=act_type, department=department,
+                        topic=topic, limit=limit, offset=offset)
+            from sentinela.gazette.queries import ActList
+            return ActList(acts=[], total=0, limit=limit, offset=offset)
+
+    async def run():
+        async with Client(build_server(Spy(connect=FakeConn, embeddings=lambda: object()))) as client:
+            return await client.call_tool("list_acts", {"since": "2026-11-09", "until": "2026-11-13",
+                                                        "topic": "health", "limit": 3})
+
+    result = anyio.run(run)
+    assert not result.is_error, result
+    assert seen["topic"] == "health" and seen["limit"] == 3 and seen["offset"] == 0
+    assert seen["department"] is None and seen["act_type"] is None

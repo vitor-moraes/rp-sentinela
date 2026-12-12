@@ -71,6 +71,7 @@ class _Doc:
     chunk_id: int
     act_type: str
     published_on: date
+    topics: frozenset[str] = frozenset()
 
 
 class KeywordIndex:
@@ -86,14 +87,14 @@ class KeywordIndex:
         started = time.monotonic()
         rows = conn.execute(
             """
-            SELECT c.id, c.content, a.act_type, e.published_on
+            SELECT c.id, c.content, a.act_type, e.published_on, a.topics
             FROM gazette_chunks c
             JOIN acts a ON a.id = c.act_id
             JOIN editions e ON e.cespro_id = c.edition_id
             ORDER BY c.id
             """
         ).fetchall()
-        docs = [_Doc(r[0], r[2], r[3]) for r in rows]
+        docs = [_Doc(r[0], r[2], r[3], frozenset(r[4] or ())) for r in rows]
         index = cls(docs, [tokenize(r[1]) for r in rows], _fingerprint(conn))
         index.build_seconds = round(time.monotonic() - started, 3)
         logger.info("BM25 index: %d chunks in %.2fs", len(docs), index.build_seconds)
@@ -105,6 +106,7 @@ class KeywordIndex:
         k: int = 30,
         *,
         act_type: str | None = None,
+        topic: str | None = None,
         since: date | None = None,
         until: date | None = None,
     ) -> list[tuple[int, float]]:
@@ -125,6 +127,8 @@ class KeywordIndex:
                 break
             doc = self.docs[i]
             if act_type and doc.act_type != act_type:
+                continue
+            if topic and topic not in doc.topics:
                 continue
             if (since and doc.published_on < since) or (until and doc.published_on > until):
                 continue

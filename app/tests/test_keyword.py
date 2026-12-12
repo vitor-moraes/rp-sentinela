@@ -20,10 +20,11 @@ def test_ids_are_kept_whole_and_as_digits():
     assert "41992588000194" in tokenize("cnpj 41992588000194")
 
 
-def make_index(texts, act_types=None, dates=None):
+def make_index(texts, act_types=None, dates=None, topics=None):
     n = len(texts)
     docs = [
-        _Doc(i + 1, (act_types or ["extrato"] * n)[i], (dates or [date(2026, 11, 10)] * n)[i])
+        _Doc(i + 1, (act_types or ["extrato"] * n)[i], (dates or [date(2026, 11, 10)] * n)[i],
+             frozenset((topics or [()] * n)[i]))
         for i in range(n)
     ]
     return KeywordIndex(docs, [tokenize(t) for t in texts], fingerprint=(n, n))
@@ -53,3 +54,14 @@ def test_filters_by_act_type_and_date():
     assert [c for c, _ in index.search("hortifruti", act_type="edital")] == [1, 3]
     assert [c for c, _ in index.search("hortifruti", since=date(2026, 11, 10))] == [2, 3]
     assert [c for c, _ in index.search("hortifruti", until=date(2026, 11, 9))] == [1]
+
+
+def test_filters_by_topic_and_skips_unclassified_chunks():
+    index = make_index(
+        ["pregão de hortifruti", "pregão de hortifruti", "pregão de hortifruti"],
+        topics=[("education", "procurement-contracts"), ("health",), ()],
+    )
+    assert [c for c, _ in index.search("hortifruti", topic="education")] == [1]
+    assert [c for c, _ in index.search("hortifruti", topic="health")] == [2]
+    assert [c for c, _ in index.search("hortifruti", topic="mobility")] == []
+    assert [c for c, _ in index.search("hortifruti")] == [1, 2, 3]

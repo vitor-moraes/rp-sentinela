@@ -18,9 +18,12 @@ class FakeConn:
 
     def execute(self, sql, params=None):
         self.calls.append((sql, params))
+        self.sql, self.params = sql, params
         return self
 
     def fetchall(self):
+        if "SELECT id, topics" in getattr(self, "sql", ""):  # the topics lookup: no topics
+            return [(act_id, None) for act_id in self.params[0]]
         return self.rows
 
     def fetchone(self):
@@ -130,3 +133,16 @@ def test_act_type_is_checked_and_lower_cased():
     assert q.check_act_type(" ") is None
     with pytest.raises(q.QueryError, match="unknown act_type 'memorando'; use one of: .*portaria"):
         q.check_act_type("memorando")
+
+
+def test_list_acts_filters_by_topic_in_the_query_and_the_count():
+    conn = FakeConn(rows=[], one=(0,))
+    q.list_acts(conn, date(2026, 11, 9), date(2026, 11, 13), topic="health")
+    sql, params = conn.calls[0]
+    assert "a.topics @> ARRAY[%(topic)s]::text[]" in sql
+    assert params["topic"] == "health"
+
+
+def test_list_acts_rejects_an_unknown_topic():
+    with pytest.raises(q.QueryError, match="unknown topic"):
+        q.list_acts(FakeConn(), date(2026, 11, 9), date(2026, 11, 13), topic="crime")
