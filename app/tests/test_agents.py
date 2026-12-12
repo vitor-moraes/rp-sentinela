@@ -126,6 +126,13 @@ def test_the_executor_is_offered_only_the_planned_tools():
     assert executor.offered == [["alpha__get"]]
 
 
+def test_a_tool_planned_in_two_steps_is_offered_once():
+    planner = FakePlanner(plan(("beta.search", {"query": "água"}), ("alpha.get", {}), ("beta.search", {"query": "falta"})))
+    executor = FakeExecutor(text("Nada encontrado."))
+    run("água", planner, executor)
+    assert executor.offered == [["beta__search", "alpha__get"]]
+
+
 def test_an_unplanned_call_is_refused_and_never_reaches_the_server():
     calls = []
     planner = FakePlanner(plan(("alpha.get", {"act_id": 812})))
@@ -327,3 +334,14 @@ def test_planner_is_offered_read_only_tools_only():
     offered = catalog.read_only()
     assert set(offered.tools) == {"alpha.get"}
     assert "unknown tool" in validate_plan(plan(("digests.publish", {})), offered, [])[0]
+
+
+def test_error_detail_shows_the_provider_message_hidden_by_openrouter():
+    from sentinela.llm import error_detail
+
+    class ProviderError(Exception):
+        body = {"message": "Provider returned error", "metadata": {"provider_name": "Anthropic", "raw": '{"message":"tools: Tool names must be unique."}'}}
+
+    detail = error_detail(ProviderError("Error code: 400 - Provider returned error"))
+    assert "Anthropic" in detail and "Tool names must be unique" in detail
+    assert error_detail(ValueError("plain")) == "ValueError: plain"

@@ -67,7 +67,18 @@ class TelemetryCallback(BaseCallbackHandler):
             return
         span, _ = opened
         telemetry.mark_error(span, error)
+        span.set_attribute("gen_ai.error.detail", error_detail(error))
         span.end()
+
+
+def error_detail(error: BaseException) -> str:
+    """The error, with the provider's own message when OpenRouter wraps it as "Provider returned error"."""
+    text = f"{type(error).__name__}: {error}"
+    body = getattr(error, "body", None)
+    metadata = body.get("metadata") if isinstance(body, dict) else None
+    if isinstance(metadata, dict) and metadata.get("raw"):
+        text += f" [{metadata.get('provider_name', 'provider')}: {str(metadata['raw'])[:300]}]"
+    return text
 
 
 def chat(model: str, temperature: float = 0.0) -> ChatOpenAI:

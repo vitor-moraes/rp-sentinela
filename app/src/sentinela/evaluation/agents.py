@@ -26,6 +26,7 @@ from sentinela.agents import graph as agent_graph
 from sentinela.agents.graph import Agent, Answer
 from sentinela.evaluation import agent_metrics as m
 from sentinela.gateway.gateway import Gateway
+from sentinela.llm import error_detail
 
 logger = logging.getLogger(__name__)
 EVALS_DIR = Path(__file__).resolve().parents[3] / "evals"
@@ -262,13 +263,13 @@ async def run_question(q: Question, required: dict[str, str], runs: int, make_ag
     for n in range(1, runs + 1):
         with telemetry.root_span("sentinela.eval.agent_run", **{"eval.run_id": run_id, "eval.question_id": q.id, "eval.run": n}) as root:
             answer = None
-            for attempt in range(1, ATTEMPTS + 1):  # the provider sometimes answers 400 for a valid request; retry once
+            for attempt in range(1, ATTEMPTS + 1):  # one retry, for a transient provider error
                 try:
                     answer = await make_agent().run(q.question)
                     break
                 except Exception as error:  # an agent crash is a failed run, and the evaluation goes on
-                    logger.warning("%s run %d attempt %d crashed: %s", q.id, n, attempt, error)
-                    crash = f"{type(error).__name__}: {error}"
+                    crash = error_detail(error)
+                    logger.warning("%s run %d attempt %d crashed: %s", q.id, n, attempt, crash)
             if answer is None:
                 out.append({"error": crash, "completed": False, "calls": 0, "efficiency": 0.0, "run": n, "question": q.id})
                 continue

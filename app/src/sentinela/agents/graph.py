@@ -173,9 +173,11 @@ class Agent:
     async def _execute(self, state: State) -> dict[str, Any]:
         catalog = self.gateway.catalog().read_only()
         down = state.get("down", [])
+        # A plan can use the same tool in several steps; each tool is offered once, because the
+        # providers refuse a request whose tool names repeat ("Tool names must be unique").
         specs = [
             catalog.tools[name]
-            for name in state.get("planned", [])
+            for name in dict.fromkeys(state.get("planned", []))
             if name in catalog.tools and catalog.tools[name].server not in down
         ]
         model = self.executor if state.get("calls", 0) >= MAX_CALLS else bind_planned(self.executor, specs)
