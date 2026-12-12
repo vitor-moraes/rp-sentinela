@@ -8,7 +8,7 @@ The `topics` MCP server SHALL expose, next to `list_topics` and `topic_items`, `
 - **THEN** the four digest tools carry the annotations above, and `list_topics` and `topic_items` are read-only
 
 ### Requirement: Publishing a digest
-`publish_digest` SHALL store a digest with its topic, window, text, cited article ids, readability score, failed criteria and the reviewer's decision, with status `published`, and SHALL return the new digest id. It SHALL refuse a text with no citations, a topic that is not a known key, or a window longer than 31 days.
+`publish_digest` SHALL store a digest with its topic, window, title, subtitle, text, cited article ids, readability score, failed criteria and the reviewer's decision, with status `published`, and SHALL return the new digest id. It SHALL refuse a text with no citations, a topic that is not a known key, or a window longer than 31 days.
 
 #### Scenario: A digest is published
 - **WHEN** `publish_digest` is called with a valid topic, window, text and citations

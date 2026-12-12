@@ -40,6 +40,13 @@
 - [x] 7.1 `app/quality_checks/digest_debug.ipynb`, in the style of `gateway_debug.ipynb`, each section runnable on its own against the real servers: (1) the catalog with each tool's annotations; (2) the gate: a write without approval, an approval for other arguments and a reused approval, all refused; (3) gathering a topic and window, with the articles and what was cut; (4) the writer's summary and the rewrite with a reason; (5) the readability score on any pasted text, with sentence and word counts, each criterion's reason and the judge's raw reply; (6) a full run paused at review, its saved state, and resuming it with approve, refuse then approve, or refuse twice; (7) the pending queue in `digest_runs`; (8) the run's traces from Tempo by `digest.run_id`. Publishing in the notebook is off by default (`PUBLISH = False`); when on, the digest is unpublished at the end of the section so the database is left as it was
 - [ ] 7.2 Run every cell end to end on the real data and fix what fails
 
+## 9. Title, subtitle and period
+
+- [x] 9.1 Migration `0008` adds `title` and `subtitle` to `digests`; the writer returns a title, a subtitle and a body; `publish_digest` requires both
+- [x] 9.2 The review shows the title, subtitle and period before the text
+- [x] 9.3 The digest guide, the commands and the MCP tool docs describe the header; the notebook gate call passes the new fields
+- [x] 9.4 The judge runs three times and takes the majority; acronyms are checked by code
+
 ## 8. Check on real data
 
 - [ ] 8.1 `make test` passes

@@ -71,3 +71,18 @@ Each start and each resume SHALL be one trace with `digest.run_id`, and the trac
 #### Scenario: Trace of a resume
 - **WHEN** a pending digest is approved
 - **THEN** a trace with the same `digest.run_id` shows the review decision and the publish call
+
+### Requirement: Digest header
+Every digest SHALL have a title of at most 12 words and a subtitle of at most 20 words naming the topic and the period it covers. The period covered (`since` to `until`) is the digest's date. The reviewer SHALL see the title, subtitle and period before the text, and `publish_digest` SHALL refuse a digest without a title or subtitle.
+
+#### Scenario: The writer returns a header
+- **WHEN** the writer answers with a `TITLE:` line, a `SUBTITLE:` line, a blank line and the body
+- **THEN** the title, the subtitle and the body are stored separately
+
+#### Scenario: A digest without a title is not published
+- **WHEN** `publish_digest` is called with an empty title
+- **THEN** the call fails and nothing is stored
+
+#### Scenario: The reviewer sees the header
+- **WHEN** a run pauses for review
+- **THEN** the review payload carries the title, the subtitle and the period
