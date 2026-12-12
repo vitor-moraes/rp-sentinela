@@ -22,7 +22,7 @@
 
 ## 5. Verify on real data
 
-- [ ] 5.1 `make test` passes
-- [ ] 5.2 `make agent` on three real questions that each need two or more servers: plans use the right servers, answers cite valid ids, cost per question recorded
-- [ ] 5.3 With the news server killed during a cross-server question: one replan, an answer from the other servers that names the missing source
-- [ ] 5.4 The trace in Tempo shows the plan, the executor turns and the gateway calls
+- [x] 5.1 `make test` passes
+- [x] 5.2 `make agent` on three real questions that each need two or more servers: plans use the right servers, answers cite valid ids, cost per question recorded
+- [x] 5.3 With the news server killed during a cross-server question: one replan, an answer from the other servers that names the missing source
+- [x] 5.4 The trace in Tempo shows the plan, the executor turns and the gateway calls

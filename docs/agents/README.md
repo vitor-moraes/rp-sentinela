@@ -28,7 +28,7 @@ START → plan → execute ⇄ tools → check → END
 
 | Node | What it does |
 |------|--------------|
-| `plan` | The planner gets the question, today's date and each available tool with its arguments. It returns 1 to 6 steps (`tool`, `purpose`, the `arguments` it already knows) and `notes` on what to combine. A plan that names an unknown tool, a server that is down or an argument the tool doesn't have is refused; the planner is asked once more with the reasons, and if it fails again the run ends with an error. |
+| `plan` | The planner gets the question, today's date and each available tool with its arguments. It returns 1 to 6 steps (`tool`, `purpose`, the `arguments` it already knows) and `notes` on what to combine. The planner is also given the topic keys. A plan that names an unknown tool, a server that is down, an argument the tool doesn't have or an unknown topic is refused; the planner is asked once more with the reasons, and if it fails again the run ends with an error. |
 | `execute` | The executor model is offered **only the planned tools**, with the same schemas the gateway checks against. It either calls tools or writes the answer. |
 | `tools` | Each call goes through `Gateway.call`. A call to a tool outside the plan is refused and never reaches a server. Every result goes back to the executor as an `<untrusted>` block. |
 | `replan` | On the first `unavailable` outcome, the planner writes a new plan without that server. The results so far stay. |
@@ -75,7 +75,7 @@ The gateway answers `unavailable` for a server that is down (see [gateway](../mc
 
 ## Citations
 
-The executor cites `[ato <id>]` for acts and `[notícia <id>]` for articles, using only ids from the results. After the answer, every citation is checked against the ids that appeared in `ok` results; the ones that did not are listed as invalid citations. The answer itself is not changed.
+The executor cites `[ato <id>]` for acts and `[notícia <id>]` for articles, one id per bracket, using only ids from the results. Grouped forms the model sometimes writes anyway, such as `[atos 1464, 1466 e 1467]`, are split and checked id by id. After the answer, every citation is checked against the ids that appeared in `ok` results; the ones that did not are listed as invalid citations. The answer itself is not changed.
 
 ## Trajectory
 
