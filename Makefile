@@ -7,7 +7,7 @@ APP := cd app &&
 UV  := $(APP) uv run
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs logs-otel grafana psql db-reset migrate migration rollback install test ingest ask eval ingest-news reclean-news label-news
+.PHONY: help up down logs logs-otel grafana psql db-reset migrate migration rollback install test ingest ask eval ingest-news reclean-news label-news mcp-gazette mcp-news mcp-topics
 
 help: ## List the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -77,6 +77,9 @@ mcp-gazette: ## Run the gazette MCP server over stdio (MCP clients start it from
 
 mcp-news: ## Run the news MCP server over stdio (MCP clients start it from .mcp.json)
 	@$(UV) --quiet python -m sentinela.mcp_servers.news
+
+mcp-topics: ## Run the topics MCP server over stdio (MCP clients start it from .mcp.json)
+	@$(UV) --quiet python -m sentinela.mcp_servers.topics
 
 eval-topics: ## Measure the topic classifier on the reference set (app/evals/topics.yaml)
 	$(UV) python -m sentinela.evaluation.topics

@@ -23,6 +23,18 @@
         "-m",
         "sentinela.mcp_servers.news"
       ]
+    },
+    "topics": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "app",
+        "run",
+        "--quiet",
+        "python",
+        "-m",
+        "sentinela.mcp_servers.topics"
+      ]
     }
   }
 }
