@@ -20,6 +20,7 @@ Every command runs from the repository root. `make` alone lists them.
 | `make ask q="..." [k=8] [mode=hybrid\|vector] [rerank=0\|1] [top=3]` | Ask one question and get an answer with sources. Reranking keeps the best `top` acts; `rerank=0` turns it off for this run |
 | `make mcp-gazette` | Run the gazette MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/gazette.md](mcp/gazette.md) |
 | `make mcp-news` | Run the news MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/news.md](mcp/news.md) |
+| `make agent q="..." [json=1]` | Answer one question with the planner and executor agents: prints the plan, each call, the answer and its citations; `json=1` prints the trajectory. See [agents/README.md](agents/README.md) |
 | `make gateway-check` | Start the three MCP servers through the gateway and print each one's status and tools; exits 1 if one is down. See [mcp/gateway.md](mcp/gateway.md) |
 | `make mcp-topics` | Run the topics MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/topics.md](mcp/topics.md) |
 | `make eval [k=8] [mode=hybrid\|vector] [rerank=0\|1] [top=3]` | Score the question set on the RAG triad and the ranking metrics. `rerank=0` gives the baseline without reranking |

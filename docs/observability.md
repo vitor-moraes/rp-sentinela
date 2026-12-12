@@ -37,6 +37,8 @@ The topic filter is recorded on the retrieval span as `sentinela.filter.topic`. 
 
 A call through the MCP gateway is a span `gateway.call` with the tool, the server, the outcome (`ok`, `error`, `invalid`, `unavailable`), whether it was retried and how many flags and redactions it had; starting a server is `gateway.start`. The counters `sentinela.gateway.calls` and `sentinela.gateway.flags` count them. See [mcp/gateway.md](mcp/gateway.md#tracing).
 
+A question to the agents (`make agent`) is one trace `sentinela.agent` with `agent.plan`, one `agent.execute` per executor turn, `agent.replan` when a server went down, `agent.check`, the `gateway.call` spans and the model calls. The root span carries the planned steps, tool calls, refused calls, replans, unavailable servers, invalid citations and the cost. See [agents/README.md](agents/README.md#tracing).
+
 An ingestion trace has the steps `download`, `parse`, `split_acts`, `prepare_acts` (supplier blocks, totals mismatches, CPFs masked) with the chunker's embedding calls, then `embed` (one `embeddings` span per batch) and `store`. An evaluation trace has the question's spans plus `sentinela.judge.context_relevance`, `sentinela.judge.groundedness` and `sentinela.judge.answer_relevance`, each with its score and the judge's `chat` span.
 
 **Cost** comes from OpenRouter's response (`usage.cost`, in USD) for every chat, embedding and rerank call. The root span adds them up in `sentinela.cost_usd.total`. `make ask` prints it, and the eval report has it per question and in total.
@@ -76,7 +78,8 @@ Until 2026-12-12 the prefix was `rag.` (and the dashboard metrics were `rag_*`).
   - `sentinela.*`: ours;
   - `eval.*`: evaluation;
   - `gazette.*`: the gazette's own IDs;
-  - `gateway.*`: the MCP gateway (tool, server, outcome).
+  - `gateway.*`: the MCP gateway (tool, server, outcome);
+  - `agent.*`: the planner and executor agents.
 - **A new source** (e.g. news): open `telemetry.root_span("ingest.document", **{"sentinela.source": "news", "news.guid": ...})`, give its own steps their own spans (`fetch_feed`, `clean_html`), and reuse `embed` and `store`. Its metrics get `sentinela.source="news"`, and the dashboard's `source` filter picks it up.
 - **Code:** everything goes through [app/src/sentinela/telemetry.py](../app/src/sentinela/telemetry.py):
   - `root_span` and `span` open spans;

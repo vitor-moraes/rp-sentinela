@@ -18,7 +18,7 @@
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/agents/README.md` (the two roles, the graph, limits, untrusted results, fallback, citations, trajectory, tracing, what it does not do); README (how it works, layout, docs table); `docs/commands.md`; `docs/observability.md`
+- [x] 4.1 `docs/agents/README.md` (the two roles, the graph, limits, untrusted results, fallback, citations, trajectory, tracing, what it does not do); README (how it works, layout, docs table); `docs/commands.md`; `docs/observability.md`
 
 ## 5. Verify on real data
 

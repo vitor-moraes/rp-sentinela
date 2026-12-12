@@ -21,7 +21,7 @@ For each topic you see the press view and the city-hall view side by side. When 
 
 1. **Ingestion**: download gazettes and news, then split each gazette into acts. Tender tables go to a database and text goes to search. Personal IDs (CPF) are masked; company IDs (CNPJ) are kept.
 2. **RAG**: hybrid search (pgvector semantic search + BM25 keyword search) over acts and articles, and SQL for numbers and totals.
-3. **Question answering**: the agent decides where to look, retrieves the evidence and answers in neutral language, citing its sources.
+3. **Question answering**: a planner agent decides which tools to call across the gazette, news and topics servers, and an executor agent calls them through the MCP gateway and answers in neutral language, citing its sources ([docs](docs/agents/README.md)).
 4. **Human in the loop**: every answer and summary gets a quality score. If the score is low, a person reviews it for clarity before it is shown or sent.
 
 ## MCP servers
@@ -103,7 +103,11 @@ Run `make` to see every target. The step-by-step guide is in [docs/setup.md](doc
 | [Topics server](docs/mcp/topics.md) | How to connect, the two topic tools, windows, the two separate lists, labels versus facts, tracing |
 | [Gateway](docs/mcp/gateway.md) | Routing, outcomes, argument checks, untrusted results and injection flags, secret redaction, fallback when a server is down, tracing |
 
-The agent will get its own folder (`docs/agents/`) when it is built.
+**Agents** ([docs/agents/](docs/agents/))
+
+| Doc | What it covers |
+|-----|----------------|
+| [Planner and executor](docs/agents/README.md) | How to run them, the graph, limits, untrusted results, secrets, what happens when a server is down, citations, the trajectory, tracing |
 
 ## Project layout
 
@@ -113,6 +117,7 @@ The agent will get its own folder (`docs/agents/`) when it is built.
 | [app/src/sentinela/config.py](app/src/sentinela/config.py), [db.py](app/src/sentinela/db.py), [llm.py](app/src/sentinela/llm.py), [embeddings.py](app/src/sentinela/embeddings.py) | Settings, database access, OpenRouter chat and embeddings |
 | [app/src/sentinela/rag/](app/src/sentinela/rag/) | Search (hybrid retrieval, keyword index, reranking) and answers with citations |
 | [app/src/sentinela/gazette/](app/src/sentinela/gazette/), [app/src/sentinela/mcp_servers/](app/src/sentinela/mcp_servers/), [.mcp.json](.mcp.json) | Read queries over acts and awards, the MCP server (`gazette`) and its registration for Claude Code |
+| [app/src/sentinela/agents/](app/src/sentinela/agents/) | The planner and executor agents (LangGraph) and `make agent` |
 | [app/src/sentinela/gateway/](app/src/sentinela/gateway/) | The MCP gateway: routing, boundary checks, redaction and fallback |
 | [app/src/sentinela/evaluation/](app/src/sentinela/evaluation/), [app/evals/](app/evals/) | RAG triad judge and the question set |
 | [app/migrations/](app/migrations/) | Alembic migrations (plain SQL) |
