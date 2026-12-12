@@ -22,6 +22,10 @@ F = TypeVar("F", bound=Callable[..., Any])
 
 # Every tool on the current servers only reads. Tools that change data declare destructive or non-read-only annotations.
 READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False)
+# Changes data; a person approves each call first (the gateway checks it).
+WRITE = ToolAnnotations(read_only_hint=False, destructive_hint=False)
+# Changes data in a way that removes it from readers' view; also approved per call.
+DESTRUCTIVE = ToolAnnotations(read_only_hint=False, destructive_hint=True)
 
 
 class ConnectionHolder:

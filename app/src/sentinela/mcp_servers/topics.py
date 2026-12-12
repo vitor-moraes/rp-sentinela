@@ -14,15 +14,18 @@ import psycopg
 from mcp.server.mcpserver import MCPServer
 
 from sentinela import db, telemetry, topics_queries
-from sentinela.mcp_servers.common import READ_ONLY, ConnectionHolder, make_traced
+from sentinela.digests import queries as digest_queries
+from sentinela.mcp_servers.common import DESTRUCTIVE, READ_ONLY, WRITE, ConnectionHolder, make_traced
 from sentinela.topics_queries import TopicItems, TopicList
 
 logger = logging.getLogger(__name__)
 
 INSTRUCTIONS = """\
-Read-only access to the topics of the Diário Oficial de Ribeirão Preto (acts) and of the
-ACidade ON news (articles). Acts are official publications; articles are press coverage.
-Keep them apart in an answer and say which is which.
+Access to the topics of the Diário Oficial de Ribeirão Preto (acts) and of the ACidade ON
+news (articles). Acts are official publications; articles are press coverage. Keep them apart
+in an answer and say which is which. The digest tools read digests; publish_digest and
+unpublish_digest change data and run only after a reviewer approves the call, so never
+assume a write happened unless its result says so.
 
 Topics come from an automatic classifier whose reference labels are still under review.
 A topic says what an item is about, not what the city did or said. Base every statement on
@@ -45,13 +48,26 @@ traced = make_traced("topics", _CONTENT_ARGS, _count)
 
 
 class Topics:
-    """The server's dependency, replaceable in tests."""
+    """The server's dependencies, replaceable in tests.
 
-    def __init__(self, connect: Callable[[], psycopg.Connection] = db.connect_read_only):
+    Reads share one read-only connection. Writes open a writable connection for one call and
+    close it: the connection exists only while a digest is being published or unpublished.
+    """
+
+    def __init__(
+        self,
+        connect: Callable[[], psycopg.Connection] = db.connect_read_only,
+        writable: Callable[[], psycopg.Connection] = db.connect,
+    ):
         self._holder = ConnectionHolder(connect)
+        self._writable = writable
 
     def run(self, fn: Callable[[psycopg.Connection], Any]) -> Any:
         return self._holder.run(fn)
+
+    def write(self, fn: Callable[[psycopg.Connection], Any]) -> Any:
+        with self._writable() as conn:  # commits on success, rolls back on error, then closes
+            return fn(conn)
 
 
 def build_server(service: Topics | None = None) -> MCPServer:
@@ -91,7 +107,75 @@ def build_server(service: Topics | None = None) -> MCPServer:
             lambda conn: topics_queries.topic_items(conn, topic, since, until, limit, offset)
         )
 
+    @server.tool(annotations=READ_ONLY)
+    @traced("list_digests")
+    def list_digests(
+        topic: str | None = None,
+        status: str = "published",
+        since: str | None = None,
+        until: str | None = None,
+        limit: int = 20,
+    ) -> dict[str, Any]:
+        """List topic digests, newest first. status: published (default) or unpublished.
+
+        topic: one of the six topic keys; since/until: YYYY-MM-DD, both together, at most 31
+        days; limit: 1 to 50. Each digest carries its text, its cited article ids and its
+        readability score.
+        """
+        found = service.run(
+            lambda conn: digest_queries.list_digests(
+                conn, topic=topic, status=status, since=since, until=until, limit=limit
+            )
+        )
+        return {"digests": [_digest(d) for d in found]}
+
+    @server.tool(annotations=READ_ONLY)
+    @traced("get_digest")
+    def get_digest(digest_id: int) -> dict[str, Any]:
+        """Read one digest by id, with its full text, citations, score and failed criteria."""
+        return _digest(service.run(lambda conn: digest_queries.get(conn, digest_id)))
+
+    @server.tool(annotations=WRITE)
+    @traced("publish_digest")
+    def publish_digest(
+        run_id: str,
+        topic: str,
+        since: str,
+        until: str,
+        text: str,
+        citations: list[str],
+        score: int,
+        failed: list[str],
+    ) -> dict[str, Any]:
+        """Publish a reviewed digest of one topic and window. Needs a reviewer's approval.
+
+        citations: the ids of the articles the text cites; the text must cite at least one.
+        score: the readability score from 0 to 5; failed: the criteria it did not meet.
+        """
+        digest_id = service.write(
+            lambda conn: digest_queries.publish(
+                conn, run_id=run_id, topic=topic, since=since, until=until, text=text,
+                citations=citations, score=score, failed=failed,
+            )
+        )
+        return {"id": digest_id, "status": "published"}
+
+    @server.tool(annotations=DESTRUCTIVE)
+    @traced("unpublish_digest")
+    def unpublish_digest(digest_id: int, reason: str) -> dict[str, Any]:
+        """Take a published digest out of circulation, keeping the row and the reason. Needs approval."""
+        service.write(lambda conn: digest_queries.unpublish(conn, digest_id, reason))
+        return {"id": digest_id, "status": "unpublished"}
+
     return server
+
+
+def _digest(d: digest_queries.Digest) -> dict[str, Any]:
+    return {
+        "id": d.id, "run_id": d.run_id, "topic": d.topic, "since": d.since.isoformat(),
+        "until": d.until.isoformat(), "text": d.text, "citations": d.citations, "score": d.score,
+        "failed": d.failed, "status": d.status, "published_at": d.published_at,
+    }
 
 
 def main() -> None:

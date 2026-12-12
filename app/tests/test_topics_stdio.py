@@ -39,4 +39,6 @@ def test_stdout_carries_only_protocol_messages():
 
     assert all(m.get("jsonrpc") == "2.0" for m in messages)
     tools = messages[1]["result"]["tools"]
-    assert {t["name"] for t in tools} == {"list_topics", "topic_items"}
+    assert {t["name"] for t in tools} == {
+        "list_topics", "topic_items", "list_digests", "get_digest", "publish_digest", "unpublish_digest",
+    }

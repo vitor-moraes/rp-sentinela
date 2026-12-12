@@ -219,7 +219,7 @@ def _real_schemas():
 
 def test_the_real_tool_schemas_are_all_supported():
     schemas = _real_schemas()
-    assert len(schemas) == 9
+    assert len(schemas) == 13  # gazette 4, news 3, topics 6
     valid = {
         "gazette.search_acts": {"question": "hortifruti", "topic": "education", "top_n": 3},
         "gazette.get_act": {"act_id": 827},
@@ -279,7 +279,7 @@ def writer(calls: list) -> MCPServer:
     return server
 
 
-def test_the_current_tools_are_all_declared_read_only():
+def test_the_current_tools_are_all_declared_read_only_except_the_digest_writes():
     from mcp import Client
 
     from sentinela.mcp_servers import gazette, news, topics
@@ -293,8 +293,10 @@ def test_the_current_tools_are_all_declared_read_only():
         return hints
 
     hints = anyio.run(main)
-    assert len(hints) == 9
-    assert all(read_only is True and destructive is False for read_only, destructive in hints.values())
+    assert len(hints) == 13
+    writes = {"topics.publish_digest": (False, False), "topics.unpublish_digest": (False, True)}
+    assert {k: v for k, v in hints.items() if k in writes} == writes
+    assert all(v == (True, False) for k, v in hints.items() if k not in writes)
 
 
 def test_a_tool_without_annotations_is_recorded_as_not_read_only():

@@ -104,14 +104,20 @@ def test_topic_items_rejects_a_missing_or_unknown_topic_and_bad_paging():
         tq.topic_items(NoDb(), "health", "2026-11-09", "2026-11-13", limit=51)
 
 
-def test_server_lists_two_read_only_tools_and_says_labels_are_automatic():
+def test_server_lists_its_tools_with_annotations_and_says_labels_are_automatic():
     async def run():
         async with Client(build_server(Topics(connect=Conn))) as client:
             return (await client.list_tools()).tools
 
     tools = {t.name: t for t in anyio.run(run)}
-    assert set(tools) == {"list_topics", "topic_items"}
+    assert set(tools) == {"list_topics", "topic_items", "list_digests", "get_digest", "publish_digest", "unpublish_digest"}
     assert tools["topic_items"].input_schema["required"] == ["topic", "since", "until"]
+    for name in ("list_topics", "topic_items", "list_digests", "get_digest"):
+        assert tools[name].annotations.read_only_hint is True, name
+    assert tools["publish_digest"].annotations.read_only_hint is False
+    assert tools["publish_digest"].annotations.destructive_hint is False
+    assert tools["unpublish_digest"].annotations.read_only_hint is False
+    assert tools["unpublish_digest"].annotations.destructive_hint is True
     assert "automatic classifier" in server_module.INSTRUCTIONS
     assert "not what the city did" in server_module.INSTRUCTIONS
 
