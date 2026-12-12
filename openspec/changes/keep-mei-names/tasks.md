@@ -9,7 +9,7 @@
 
 ## 2. Fix the stored data
 
-- [ ] 2.1 Re-ingest the two affected editions with `make ingest since=2026-11-10 until=2026-11-10 force=1` and `make ingest since=2026-11-12 until=2026-11-12 force=1`, letting each run finish; verify in `make psql` that `select count(*) from awards where supplier_name like '%[CPF]%'` is 0, that the 4 MEI names start with their CNPJ root, and that the totals are still 41 awards and 266 items
+- [x] 2.1 Re-ingest the two affected editions with `make ingest since=2026-11-10 until=2026-11-10 force=1` and `make ingest since=2026-11-12 until=2026-11-12 force=1`, letting each run finish; verify in `make psql` that `select count(*) from awards where supplier_name like '%[CPF]%'` is 0, that the 4 MEI names start with their CNPJ root, and that the totals are still 41 awards and 266 items
 
 ## Workflow follow-up
 
