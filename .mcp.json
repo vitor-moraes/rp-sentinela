@@ -2,7 +2,27 @@
   "mcpServers": {
     "gazette": {
       "command": "uv",
-      "args": ["--directory", "app", "run", "--quiet", "python", "-m", "sentinela.mcp_servers.gazette"]
+      "args": [
+        "--directory",
+        "app",
+        "run",
+        "--quiet",
+        "python",
+        "-m",
+        "sentinela.mcp_servers.gazette"
+      ]
+    },
+    "news": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "app",
+        "run",
+        "--quiet",
+        "python",
+        "-m",
+        "sentinela.mcp_servers.news"
+      ]
     }
   }
 }
