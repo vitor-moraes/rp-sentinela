@@ -7,22 +7,22 @@
 
 ## 2. Storage and the digest tools
 
-- [ ] 2.1 Add `langgraph-checkpoint-postgres`; migration `0007` with `digests` and `digest_runs`; up, down and up on the local database
-- [ ] 2.2 Digest queries (publish, unpublish, list, get) with topic, window and citation checks; tests against the database (skipped without one)
-- [ ] 2.3 The four digest tools on `sentinela.mcp_servers.topics` with their annotations, reads on the read-only connection and the two writes on a writable one; server and stdio tests
+- [x] 2.1 Add `langgraph-checkpoint-postgres`; migration `0007` with `digests` and `digest_runs`; up, down and up on the local database
+- [x] 2.2 Digest queries (publish, unpublish, list, get) with topic, window and citation checks; tests against the database (skipped without one)
+- [x] 2.3 The four digest tools on `sentinela.mcp_servers.topics` with their annotations, reads on the read-only connection and the two writes on a writable one; server and stdio tests
 
 ## 3. Readability score
 
-- [ ] 3.1 Sentence and word counting and the `short_sentences`, `length` and `citations` criteria; tests including `R$ 1.200,00`, `n°`, lists and an unknown citation
-- [ ] 3.2 The judge for `opening` and `plain_language` with `<material>` delimiters and function calling; an unreadable reply fails both with a reason; tests with a fake judge
-- [ ] 3.3 The score and failed criteria from the five results; tests
+- [x] 3.1 Sentence and word counting and the `short_sentences`, `length` and `citations` criteria; tests including `R$ 1.200,00`, `n°`, lists and an unknown citation
+- [x] 3.2 The judge for `opening` and `plain_language` with `<material>` delimiters and function calling; an unreadable reply fails both with a reason; tests with a fake judge
+- [x] 3.3 The score and failed criteria from the five results; tests
 
 ## 4. Workflow
 
-- [ ] 4.1 Gather through the gateway (`topics.topic_items`, then `news.get_article` for up to 15 articles cut to 2,000 characters); `empty` when there are none; tests with fake servers
-- [ ] 4.2 Writer and rewrite prompts (Portuguese, `[notícia N]` citations, untrusted blocks, the refusal reason in the rewrite); `DIGEST_MODEL` setting
-- [ ] 4.3 The graph with `interrupt` at review: approve publishes with an approval, first refusal rewrites, second refusal ends as `refused`; `digest_runs` kept up to date; tests with fake models and an in-memory checkpointer
-- [ ] 4.4 The Postgres checkpointer, and a test that pauses in one graph instance and resumes in another (skipped without a database)
+- [x] 4.1 Gather through the gateway (`topics.topic_items`, then `news.get_article` for up to 15 articles cut to 2,000 characters); `empty` when there are none; tests with fake servers
+- [x] 4.2 Writer and rewrite prompts (Portuguese, `[notícia N]` citations, untrusted blocks, the refusal reason in the rewrite); `DIGEST_MODEL` setting
+- [x] 4.3 The graph with `interrupt` at review: approve publishes with an approval, first refusal rewrites, second refusal ends as `refused`; `digest_runs` kept up to date; tests with fake models and an in-memory checkpointer
+- [x] 4.4 The Postgres checkpointer, and a test that pauses in one graph instance and resumes in another (skipped without a database)
 
 ## 5. Commands and tracing
 
