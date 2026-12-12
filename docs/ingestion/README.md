@@ -15,7 +15,10 @@ For each edition, the pipeline:
 2. Reads the PDF and splits it into acts, using the headings' font and position.
 3. Masks CPF numbers, both full and partially hidden ones, as `[CPF]`. CNPJs are kept.
 4. Splits each act into chunks. Short acts stay whole, long acts are split where the topic changes, and tender tables are split by rows.
-5. Creates the embeddings through OpenRouter and stores the edition, its acts and its chunks in one transaction.
+5. Labels each act with zero to six topics from a fixed list, through the model in `TOPIC_MODEL`. The topics are listed in [topics.py](../../app/src/sentinela/topics.py). An act that cannot be labeled after one retry is stored with no topics, and the log says why.
+6. Creates the embeddings through OpenRouter and stores the edition, its acts and its chunks in one transaction.
+
+Topic labels are set at ingestion only. Each act records the model and the topic list version it was labeled with (`acts.topics_model`, `acts.topics_version`), so a later change to the list can find the acts it affects.
 
 You will see one line per edition:
 

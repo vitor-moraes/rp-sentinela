@@ -20,3 +20,4 @@ Every command runs from the repository root. `make` alone lists them.
 | `make mcp-gazette` | Run the gazette MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/gazette.md](mcp/gazette.md) |
 | `make mcp-news` | Run the news MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/news.md](mcp/news.md) |
 | `make eval [k=8] [mode=hybrid\|vector] [rerank=0\|1] [top=3]` | Score the question set on the RAG triad and the ranking metrics. `rerank=0` gives the baseline without reranking |
+| `make eval-topics` | Label the 40 reference acts in `app/evals/topics.yaml` with the topic classifier and report exact match, precision and recall per topic |

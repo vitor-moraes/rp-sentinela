@@ -40,3 +40,15 @@ Run on 2026-12-12 over the 14 questions (12 answerable), hybrid search, reranker
 - Cost goes down with reranking even after paying for the rerank calls, because the answer model reads fewer acts.
 
 With 14 questions, a difference of one question is noise: read these as a direction, not as exact gains. Rerun the comparison when the question set grows.
+
+## Topic classification
+
+`make eval-topics` labels the 40 acts in [app/evals/topics.yaml](../../app/evals/topics.yaml) with the topic classifier and compares the result with the reference labels. Each entry finds one act by edition and a text match, so the set survives re-ingestion.
+
+The report gives:
+
+- **Exact match:** the share of acts whose predicted topics equal the reference set.
+- **Precision and recall per topic**, and how many reference acts carry each topic.
+- **Unclassified:** acts the classifier could not label.
+
+Status: the reference labels are a draft, written from the act text. Eight are marked `review: true`. They should be checked before the score is trusted, and the score is not a benchmark until they are.
