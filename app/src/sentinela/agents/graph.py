@@ -38,6 +38,7 @@ class State(TypedDict, total=False):
     invalid: list[str]
     status: str
     problems: list[str]
+    memory: str
 
 
 @dataclass
@@ -54,6 +55,9 @@ class Answer:
     problems: list[str] = field(default_factory=list)
     trace_id: str | None = None
     cost_usd: float = 0.0
+    session_id: str | None = None
+    memory_turns: int = 0
+    memory_episodes: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -91,10 +95,11 @@ class Agent:
         graph.add_edge("check", END)
         return graph.compile()
 
-    async def run(self, question: str, *, today: str | None = None) -> Answer:
+    async def run(self, question: str, *, today: str | None = None, memory: str = "") -> Answer:
         state = await self.graph.ainvoke(
             {
                 "question": question,
+                "memory": memory,
                 "today": today or self.today or date.today().isoformat(),
                 "messages": [],
                 "trajectory": [],
@@ -131,7 +136,7 @@ class Agent:
         catalog = self.gateway.catalog().read_only()
         down = state.get("down", [])
         try:
-            plan = await plan_question(self.planner, state["question"], catalog, down, state["today"])
+            plan = await plan_question(self.planner, state["question"], catalog, down, state["today"], memory=state.get("memory", ""))
         except PlanError as error:
             return {
                 "status": "error",
@@ -156,7 +161,7 @@ class Agent:
                 )
             ]
         else:
-            update["messages"] = executor_messages(state["question"], steps, plan.notes)
+            update["messages"] = executor_messages(state["question"], steps, plan.notes, state.get("memory", ""))
         return update
 
     async def _replan(self, state: State) -> dict[str, Any]:

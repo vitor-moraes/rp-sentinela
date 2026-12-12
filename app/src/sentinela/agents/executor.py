@@ -22,11 +22,12 @@ Rules:
 """
 
 
-def executor_messages(question: str, steps: list[dict[str, Any]], notes: str) -> list[BaseMessage]:
+def executor_messages(question: str, steps: list[dict[str, Any]], notes: str, memory: str = "") -> list[BaseMessage]:
     plan = json.dumps(steps, ensure_ascii=False, indent=1)
+    prefix = f"{memory}\n\n" if memory else ""
     return [
         SystemMessage(EXECUTOR_SYSTEM),
-        HumanMessage(f"Question: {question}\n\nPlan:\n{plan}\n\nWhat to combine in the answer: {notes or '(nothing given)'}"),
+        HumanMessage(f"{prefix}Question: {question}\n\nPlan:\n{plan}\n\nWhat to combine in the answer: {notes or '(nothing given)'}"),
     ]
 
 

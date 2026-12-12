@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     judge_model: str = "anthropic/claude-haiku-5.5"  # scores them in evaluations
     planner_model: str = "anthropic/claude-haiku-5.5"  # plans which tools a question needs
     executor_model: str = "anthropic/claude-haiku-5.5"  # calls the planned tools and writes the answer
+    memory_episodes: int = 3  # episodes of other sessions recalled per question
+    memory_min_similarity: float = 0.5  # cosine similarity an episode needs to be recalled
     digest_model: str = "anthropic/claude-haiku-5.5"  # writes the topic digests; the same model judges their readability
     retrieval_k: int = 8  # chunks retrieved per question, then grouped into acts
     retrieval_mode: Literal["vector", "hybrid"] = "hybrid"

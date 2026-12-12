@@ -88,8 +88,11 @@ def tool_lines(catalog: Catalog, down: list[str]) -> list[str]:
     return lines
 
 
-def planner_messages(question: str, catalog: Catalog, down: list[str], today: str) -> list[BaseMessage]:
-    content = f"Today: {today}\nQuestion: {question}\n\nAvailable tools:\n" + "\n".join(tool_lines(catalog, down))
+def planner_messages(question: str, catalog: Catalog, down: list[str], today: str, memory: str = "") -> list[BaseMessage]:
+    content = f"Today: {today}\n"
+    if memory:
+        content += f"{memory}\n\n"
+    content += f"Question: {question}\n\nAvailable tools:\n" + "\n".join(tool_lines(catalog, down))
     if down:
         content += f"\n\nServers unavailable right now (do not use): {', '.join(down)}"
     return [SystemMessage(PLANNER_SYSTEM), HumanMessage(content)]
@@ -127,9 +130,10 @@ async def plan_question(
     down: list[str],
     today: str,
     attempts: int = ATTEMPTS,
+    memory: str = "",
 ) -> Plan:
     """Ask for a plan; if it is refused, ask again once with the reasons. Raises ``PlanError`` if it still fails."""
-    messages = planner_messages(question, catalog, down, today)
+    messages = planner_messages(question, catalog, down, today, memory)
     problems: list[str] = []
     for _ in range(attempts):
         plan = await invoke(messages)

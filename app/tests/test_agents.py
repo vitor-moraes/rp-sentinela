@@ -87,13 +87,13 @@ def servers(calls: list):
     return {"alpha": alpha, "beta": beta}
 
 
-def run(question: str, planner: FakePlanner, executor: FakeExecutor, *, wrap=None, calls=None):
+def run(question: str, planner: FakePlanner, executor: FakeExecutor, *, wrap=None, calls=None, memory: str = ""):
     calls = [] if calls is None else calls
 
     async def main():
         async with Gateway(servers(calls), redactor=REDACTOR, cooldown=60) as gw:
             target = wrap(gw) if wrap else gw
-            return await Agent(target, planner, executor, today="2026-12-12").run(question)
+            return await Agent(target, planner, executor, today="2026-12-12").run(question, memory=memory)
 
     return anyio.run(main)
 

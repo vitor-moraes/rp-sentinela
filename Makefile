@@ -84,9 +84,16 @@ mcp-topics: ## Run the topics MCP server over stdio (MCP clients start it from .
 gateway-check: ## Start the MCP gateway, print each server's status and tools (non-zero exit if one is down)
 	$(UV) python -m sentinela.gateway --check
 
-agent: ## Answer one question with the planner and executor agents: make agent q="..." [json=1]
-	@test -n "$(q)" || (echo 'usage: make agent q="your question" [json=1]' && exit 1)
-	$(UV) python -m sentinela.agents "$(q)" $(if $(json),--json)
+agent: ## Answer one question with the agents: make agent q="..." [session=<id>] [memory=off] [json=1]
+	@test -n "$(q)" || (echo 'usage: make agent q="your question" [session=<id>] [memory=off] [json=1]' && exit 1)
+	$(UV) python -m sentinela.agents "$(q)" $(if $(session),--session $(session)) $(if $(filter off,$(memory)),--no-memory) $(if $(json),--json)
+
+chat: ## Chat with the agents in one session: make chat [session=<id>] [memory=off]
+	$(UV) python -m sentinela.agents --chat $(if $(session),--session $(session)) $(if $(filter off,$(memory)),--no-memory)
+
+memory-forget: ## Delete a session's episodes and history: make memory-forget session=<id>
+	@test -n "$(session)" || (echo 'usage: make memory-forget session=<id>' && exit 1)
+	$(UV) python -m sentinela.agents --forget $(session)
 
 eval-agents: ## Evaluate the agents on the cross-server question set: make eval-agents [runs=3] [only=<question-id>]
 	$(UV) python -m sentinela.evaluation.agents $(if $(runs),--runs $(runs)) $(if $(only),--only $(only))
