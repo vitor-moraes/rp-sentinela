@@ -13,8 +13,8 @@
 
 ## 3. Command and tracing
 
-- [ ] 3.1 `python -m sentinela.agents "question" [--json]` and `make agent q="..." [json=1]`: prints the plan, the calls with status, the answer and the citations
-- [ ] 3.2 Spans `sentinela.agent`, `agent.plan`, `agent.execute`, `agent.replan`, `agent.answer`, `agent.check` with the attributes in the design; a telemetry test
+- [x] 3.1 `python -m sentinela.agents "question" [--json]` and `make agent q="..." [json=1]`: prints the plan, the calls with status, the answer and the citations
+- [x] 3.2 Spans `sentinela.agent`, `agent.plan`, `agent.execute`, `agent.replan`, `agent.check` with the attributes in the design; a telemetry test
 
 ## 4. Docs
 

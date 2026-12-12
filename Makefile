@@ -7,7 +7,7 @@ APP := cd app &&
 UV  := $(APP) uv run
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs logs-otel grafana psql db-reset migrate migration rollback install test ingest ask eval ingest-news reclean-news label-news mcp-gazette mcp-news mcp-topics gateway-check
+.PHONY: help up down logs logs-otel grafana psql db-reset migrate migration rollback install test ingest ask eval ingest-news reclean-news label-news mcp-gazette mcp-news mcp-topics gateway-check agent
 
 help: ## List the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -83,6 +83,10 @@ mcp-topics: ## Run the topics MCP server over stdio (MCP clients start it from .
 
 gateway-check: ## Start the MCP gateway, print each server's status and tools (non-zero exit if one is down)
 	$(UV) python -m sentinela.gateway --check
+
+agent: ## Answer one question with the planner and executor agents: make agent q="..." [json=1]
+	@test -n "$(q)" || (echo 'usage: make agent q="your question" [json=1]' && exit 1)
+	$(UV) python -m sentinela.agents "$(q)" $(if $(json),--json)
 
 eval-topics: ## Measure the topic classifier on the reference set (app/evals/topics.yaml)
 	$(UV) python -m sentinela.evaluation.topics

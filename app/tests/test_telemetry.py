@@ -485,3 +485,53 @@ def test_gateway_call_is_traced_and_counted(monkeypatch):
     }
     assert counted[("alpha", "ok")] >= 1 and counted[("alpha", "invalid")] >= 1
     assert sum(p.value for p in metric_points("sentinela.gateway.flags")) >= 1
+
+
+def test_an_agent_run_is_one_trace_with_its_steps_and_summary():
+    import anyio
+    from langchain_core.messages import AIMessage
+    from mcp.server.mcpserver import MCPServer
+
+    from sentinela.agents.graph import Agent
+    from sentinela.agents.planner import Plan, Step
+    from sentinela.agents.runner import traced_run
+    from sentinela.gateway import Gateway
+    from sentinela.gateway.guard import Redactor
+
+    server = MCPServer("alpha")
+
+    @server.tool()
+    def get(act_id: int) -> dict:
+        """Read an act."""
+        return {"act_id": act_id}
+
+    async def planner(messages):
+        return Plan(steps=[Step(tool="alpha.get", purpose="read it", arguments={"act_id": 812})])
+
+    class Executor:
+        def __init__(self):
+            self.turn = 0
+
+        def bind_tools(self, tools):
+            return self
+
+        async def ainvoke(self, messages):
+            self.turn += 1
+            if self.turn == 1:
+                return AIMessage(content="", tool_calls=[{"name": "alpha__get", "args": {"act_id": 812}, "id": "c1"}])
+            return AIMessage(content="A portaria é [ato 812].")
+
+    async def main():
+        async with Gateway({"alpha": server}, redactor=Redactor([])) as gw:
+            return await traced_run(Agent(gw, planner, Executor(), today="2026-12-12"), "pergunta")
+
+    result = anyio.run(main)
+    spans = spans_by_name()
+    for name in ("sentinela.agent", "agent.plan", "agent.execute", "agent.check", "gateway.call"):
+        assert name in spans, name
+    root = spans["sentinela.agent"]
+    assert root.attributes["agent.steps_planned"] == 1 and root.attributes["agent.tool_calls"] == 1
+    assert root.attributes["agent.invalid_citations"] == 0 and root.attributes["agent.status"] == "answered"
+    assert result.trace_id is not None and result.trace_id == format(root.context.trace_id, "032x")
+    # the steps belong to the root trace
+    assert spans["agent.plan"].context.trace_id == root.context.trace_id

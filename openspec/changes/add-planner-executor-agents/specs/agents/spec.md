@@ -80,7 +80,7 @@ Every run SHALL return a trajectory with the question, the plan (and the replan,
 
 ### Requirement: Each question is one trace
 
-Each run SHALL be one trace `sentinela.agent` containing the `agent.plan`, `agent.execute` and `agent.answer` spans, the model calls and the `gateway.call` spans, with the number of planned steps, tool calls, refused calls, replans and invalid citations, and the total cost.
+Each run SHALL be one trace `sentinela.agent` containing the `agent.plan`, `agent.execute` and `agent.check` spans, the model calls and the `gateway.call` spans, with the number of planned steps, tool calls, refused calls, replans and invalid citations, and the total cost.
 
 #### Scenario: The trace shows the steps
 

@@ -79,7 +79,7 @@ Fake chat models that return prepared `AIMessage`s (with `tool_calls` for the ex
 
 ### Tracing
 
-Root span `sentinela.agent` with `agent.plan`, `agent.execute` (one per executor turn), `agent.replan`, `agent.answer` and `agent.check`; the gateway adds `gateway.call` spans and `TelemetryCallback` the model calls. Attributes: `agent.steps_planned`, `agent.tool_calls`, `agent.refused_calls`, `agent.replans`, `agent.unavailable_servers`, `agent.invalid_citations`; the question and the answer only with content capture.
+Root span `sentinela.agent` with `agent.plan`, `agent.execute` (one per executor turn), `agent.replan`, `agent.check`; the gateway adds `gateway.call` spans and `TelemetryCallback` the model calls. Attributes: `agent.steps_planned`, `agent.tool_calls`, `agent.refused_calls`, `agent.replans`, `agent.unavailable_servers`, `agent.invalid_citations`; the question and the answer only with content capture.
 
 ## Risks / Trade-offs
 

@@ -10,6 +10,7 @@ from typing import Annotated, Any, TypedDict
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
 
+from sentinela import telemetry
 from sentinela.agents.executor import bind_planned, executor_messages
 from sentinela.agents.planner import PlanError, PlanFn, plan_question
 from sentinela.agents.tools import citations, collect_ids, result_block, tool_name
@@ -51,6 +52,8 @@ class Answer:
     replans: int
     calls: int
     problems: list[str] = field(default_factory=list)
+    trace_id: str | None = None
+    cost_usd: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -118,6 +121,13 @@ class Agent:
         )
 
     async def _plan(self, state: State) -> dict[str, Any]:
+        with telemetry.span("agent.plan", **{"agent.replan": False}) as span:
+            update = await self._plan_step(state)
+            span.set_attribute("agent.steps_planned", len(update.get("steps", [])))
+            span.set_attribute("agent.status", update.get("status", "planned"))
+            return update
+
+    async def _plan_step(self, state: State) -> dict[str, Any]:
         catalog = self.gateway.catalog()
         down = state.get("down", [])
         try:
@@ -150,10 +160,12 @@ class Agent:
         return update
 
     async def _replan(self, state: State) -> dict[str, Any]:
-        update = await self._plan(state)
-        update["replans"] = state.get("replans", 0) + 1
-        update["replan_needed"] = False
-        return update
+        with telemetry.span("agent.replan", **{"agent.unavailable_servers": ",".join(state.get("down", []))}) as span:
+            update = await self._plan_step(state)
+            span.set_attribute("agent.steps_planned", len(update.get("steps", [])))
+            update["replans"] = state.get("replans", 0) + 1
+            update["replan_needed"] = False
+            return update
 
     def _after_plan(self, state: State) -> str:
         return "end" if state.get("status") == "error" else "execute"
@@ -167,7 +179,9 @@ class Agent:
             if name in catalog.tools and catalog.tools[name].server not in down
         ]
         model = self.executor if state.get("calls", 0) >= MAX_CALLS else bind_planned(self.executor, specs)
-        reply = await model.ainvoke(state["messages"])
+        with telemetry.span("agent.execute", **{"agent.calls_so_far": state.get("calls", 0)}) as span:
+            reply = await model.ainvoke(state["messages"])
+            span.set_attribute("agent.tool_calls_requested", len(getattr(reply, "tool_calls", None) or []))
         return {"messages": [reply]}
 
     def _after_execute(self, state: State) -> str:
@@ -230,12 +244,28 @@ class Agent:
         return "execute"
 
     async def _check(self, state: State) -> dict[str, Any]:
-        last = state["messages"][-1]
-        text = _text(last) if isinstance(last, AIMessage) else ""
-        found = set(state.get("seen", []))
-        invalid = [c for c in citations(text) if c not in found]
-        return {
-            "answer": text,
-            "invalid": sorted(set(invalid)),
-            "status": "answered" if text.strip() else "no_answer",
-        }
+        with telemetry.span("agent.check") as span:
+            last = state["messages"][-1]
+            text = _text(last) if isinstance(last, AIMessage) else ""
+            found = set(state.get("seen", []))
+            invalid = sorted({c for c in citations(text) if c not in found})
+            span.set_attribute("agent.invalid_citations", len(invalid))
+            return {
+                "answer": text,
+                "invalid": invalid,
+                "status": "answered" if text.strip() else "no_answer",
+            }
+
+
+def summary(result: Answer) -> dict[str, Any]:
+    """The trace attributes that describe a run: what it planned, called, refused and lost."""
+    calls = [t for t in result.trajectory if t.get("event") == "call"]
+    return {
+        "agent.status": result.status,
+        "agent.steps_planned": len(result.plan),
+        "agent.tool_calls": result.calls,
+        "agent.refused_calls": sum(1 for t in calls if t.get("status") == "refused"),
+        "agent.replans": result.replans,
+        "agent.unavailable_servers": ",".join(result.down_servers),
+        "agent.invalid_citations": len(result.invalid_citations),
+    }

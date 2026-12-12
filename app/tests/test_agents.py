@@ -270,3 +270,33 @@ def test_plan_validation_rules():
     assert "no steps" in validate_plan(Plan(steps=[]), catalog, [])[0]
     too_many = plan(*[("alpha.get", {})] * (MAX_STEPS + 1))
     assert "limit is" in validate_plan(too_many, catalog, [])[0]
+
+
+def test_a_run_opens_one_root_span_with_the_planner_model_and_the_result_summary(monkeypatch):
+    from contextlib import contextmanager
+
+    import sentinela.agents.runner as runner
+    from sentinela.agents.runner import traced_run
+
+    planner = FakePlanner(plan(("alpha.get", {"act_id": 812})))
+    executor = FakeExecutor(call("alpha.get", {"act_id": 812}, "c1"), text("[ato 812] é a portaria."))
+    captured = {}
+    real_root = runner.telemetry.root_span
+
+    @contextmanager
+    def spy_root(name, **attributes):
+        captured["name"], captured["attributes"] = name, attributes
+        with real_root(name, **attributes) as root:
+            yield root
+
+    async def main():
+        async with Gateway(servers([]), redactor=REDACTOR, cooldown=60) as gw:
+            return await traced_run(
+                Agent(gw, planner, executor, today="2026-12-12"), "pergunta", attributes={"agent.planner_model": "m"}
+            )
+
+    monkeypatch.setattr(runner.telemetry, "root_span", spy_root)
+    result = anyio.run(main)
+    assert captured["name"] == "sentinela.agent" and captured["attributes"]["agent.planner_model"] == "m"
+    assert result.status == "answered" and result.calls == 1
+    assert result.trace_id is None  # no exporter configured in tests
