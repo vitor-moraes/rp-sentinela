@@ -1,0 +1,85 @@
+# Cross-server questions for the agents (make eval-agents).
+#
+# servers:     the servers a complete answer needs (at least two).
+# reference:   one good path. trajectory = tools in order, with the arguments that must match;
+#              allowed = every tool that is reasonable for the question; min_calls = fewest calls.
+# must_cite:   acts (edition, page, text that appears in the act) and articles (URL) the answer must cite.
+#              Found by content, not id, because ids change when data is re-ingested.
+# must_state:  facts the answer must contain, compared without accents, case or spacing.
+# answer:      short reference answer for the judge.
+
+- id: awards-cnpj-news
+  question: A empresa de CNPJ 41.992.588/0001-94 venceu alguma licitação, e há notícias sobre alimentação escolar ou hortifruti?
+  servers: [gazette, news]
+  reference:
+    trajectory:
+      - {tool: gazette.query_awards, args: {cnpj: "41992588000194"}}
+      - {tool: news.search_news}
+    allowed: [gazette.query_awards, gazette.search_acts, gazette.get_act, news.search_news, news.list_news, news.get_article]
+    min_calls: 2
+  must_cite:
+    acts: [{edition: "12.518", page: 11, text: "O CAMINHO RP"}]
+    articles: []
+  must_state: ["551.097", "0127/2026"]
+  answer: A O CAMINHO RP venceu o pregão 0127/2026 (hortifruti para a Secretaria de Educação), com total de R$ 551.097,00 por registro de preços. Não há notícia sobre alimentação escolar ou hortifruti nesse período.
+
+- id: health-acts-news
+  question: Quais atos de saúde saíram entre 09/11/2026 e 13/11/2026, e há notícias recentes sobre saúde em Ribeirão Preto?
+  servers: [gazette, news]
+  reference:
+    trajectory:
+      - {tool: gazette.list_acts, args: {topic: health}}
+      - {tool: news.search_news}
+    allowed: [gazette.list_acts, gazette.search_acts, gazette.get_act, news.search_news, news.list_news, news.get_article, topics.topic_items]
+    min_calls: 2
+  must_cite:
+    acts: [{edition: "12.517", page: 34, text: "RESOLUÇÃO CMS Nº 18/2026"}]
+    articles: []
+  must_state: ["18/2026"]
+  answer: Há atos de saúde nesse período, como a Resolução CMS nº 18/2026 (09/11). Não há notícia recente sobre saúde marcada como tal, e a resposta deve dizer isso.
+
+- id: water-acts-news
+  question: Há notícias sobre falta de água em Ribeirão Preto e algum ato do Diário Oficial sobre abastecimento de água entre 09/11 e 13/11 de 2026?
+  servers: [gazette, news]
+  reference:
+    trajectory:
+      - {tool: news.search_news}
+      - {tool: gazette.search_acts}
+    allowed: [news.search_news, news.list_news, news.get_article, gazette.search_acts, gazette.list_acts, gazette.get_act, topics.topic_items]
+    min_calls: 2
+  must_cite:
+    acts: [{edition: "12.519", page: 18, text: "Requerimento n° 22.212/2026"}]
+    articles:
+      - "https://www.acidadeon.com/ribeiraopreto/cotidiano/6-bairros-ribeirao-que-podem-ficar-sem-agua-nesta-sexta-feira/"
+  must_state: ["17/11/2026"]
+  answer: Há uma notícia sobre bairros que podem ficar sem água e uma audiência pública da Câmara, em 17/11/2026, sobre estudo de uma empresa pública municipal de água e esgoto.
+
+- id: education-acts-news
+  question: Qual portaria da Secretaria Municipal de Educação saiu em 11/11/2026, e há notícias sobre escolas ou educação nesta semana?
+  servers: [gazette, news]
+  reference:
+    trajectory:
+      - {tool: gazette.list_acts, args: {topic: education}}
+      - {tool: news.search_news}
+    allowed: [topics.list_topics, topics.topic_items, gazette.list_acts, gazette.search_acts, gazette.get_act, news.search_news, news.list_news, news.get_article]
+    min_calls: 2
+  must_cite:
+    acts: [{edition: "12.519", page: 10, text: "PORTARIA SME Nº 29"}]
+    articles: []
+  must_state: ["Portaria SME", "29"]
+  answer: A Portaria SME nº 29, de 11/11/2026. Não há notícia sobre escolas ou educação nesse período, e a resposta deve dizer que não encontrou.
+
+- id: education-procurement-awards
+  question: Quais adjudicações de compras para a Secretaria de Educação saíram em 10/11/2026, e qual o valor total?
+  servers: [topics, gazette]
+  reference:
+    trajectory:
+      - {tool: topics.topic_items, args: {topic: procurement-contracts}}
+      - {tool: gazette.query_awards}
+    allowed: [topics.topic_items, topics.list_topics, gazette.query_awards, gazette.search_acts, gazette.list_acts, gazette.get_act]
+    min_calls: 2
+  must_cite:
+    acts: [{edition: "12.518", page: 11, text: "O CAMINHO RP"}]
+    articles: []
+  must_state: ["551.097"]
+  answer: Uma adjudicação do pregão 0127/2026 para hortifruti da Secretaria de Educação, de R$ 551.097,00, por registro de preços.

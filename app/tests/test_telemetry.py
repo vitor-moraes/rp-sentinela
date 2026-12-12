@@ -535,3 +535,42 @@ def test_an_agent_run_is_one_trace_with_its_steps_and_summary():
     assert result.trace_id is not None and result.trace_id == format(root.context.trace_id, "032x")
     # the steps belong to the root trace
     assert spans["agent.plan"].context.trace_id == root.context.trace_id
+
+
+def test_an_agent_evaluation_run_is_one_trace_with_its_scores():
+    import anyio
+    from langchain_core.messages import AIMessage  # noqa: F401
+
+    from sentinela.agents.graph import Answer
+    from sentinela.evaluation import agents as ev
+
+    class Judge:
+        def with_structured_output(self, schema, method=None):
+            class Chain:
+                async def ainvoke(self, messages):
+                    if schema is ev.CompletionVerdict:
+                        return ev.CompletionVerdict(label="complete", explanation="ok")
+                    if schema is ev.TrajectoryVerdict:
+                        return ev.TrajectoryVerdict(score=0.5, explanation="ok")
+                    return ev.CallVerdict(label="correct", explanation="ok")
+
+            return Chain()
+
+    question = ev.Question.model_validate({
+        "id": "q", "question": "pergunta", "servers": ["gazette", "news"], "answer": "x", "must_state": [],
+        "reference": {"trajectory": [{"tool": "gazette.get_act", "args": {}}], "allowed": ["gazette.get_act"], "min_calls": 1},
+    })
+
+    class FakeAgent:
+        async def run(self, text):
+            return Answer(text="x", status="answered", plan=[], trajectory=[
+                {"event": "call", "tool": "gazette.get_act", "arguments": {}, "planned": True, "status": "ok"}],
+                citations=[], invalid_citations=[], down_servers=[], replans=0, calls=1)
+
+    runs = anyio.run(ev.run_question, question, {}, 1, FakeAgent, Judge(), "run-1")
+    spans = spans_by_name()
+    assert "sentinela.eval.agent_run" in spans
+    root = spans["sentinela.eval.agent_run"]
+    assert root.attributes["eval.question_id"] == "q" and root.attributes["eval.run"] == 1
+    assert root.attributes["eval.trajectory_score"] == 0.5 and root.attributes["eval.completed"] is True
+    assert runs[0]["trace_id"] == format(root.context.trace_id, "032x")
