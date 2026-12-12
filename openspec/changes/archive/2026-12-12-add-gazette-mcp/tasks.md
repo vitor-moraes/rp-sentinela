@@ -24,5 +24,5 @@
 - [x] 4.1 Against the local database: `list_acts` for 2026-11-10 returns 45 acts in edition order; `get_act` on one of them returns its full text; an unknown id is a tool error
 - [x] 4.2 `query_awards` matches the award golden set: every golden record is found by its CNPJ with the same total, and `group_by=supplier` over 2026-11-09 to 2026-11-13 sums to the same totals as a direct SQL query
 - [x] 4.3 `search_acts` with `Qual empresa tem o CNPJ 41.992.588/0001-94?` returns the 2026-11-10 award act first; the trace shows `mcp.tool search_acts` with the retrieval and rerank spans under it
-- [ ] 4.4 Connect from Claude Code through `.mcp.json` and call each tool once
+- [x] 4.4 Connect from Claude Code through `.mcp.json` and call each tool once
 - [x] 4.5 `make test` passes
