@@ -68,11 +68,11 @@ When a tool call returns `unavailable`, the run SHALL go back to the planner onc
 
 ### Requirement: The answer cites acts and articles by id
 
-The executor SHALL answer in Portuguese, in neutral language, and cite every claim as `[ato <id>]` or `[notícia <id>]`. After the answer, every cited id SHALL be checked against the ids that appeared in tool results; ids that did not appear SHALL be listed as invalid citations in the result and the trace. When the tools return nothing relevant, the executor SHALL say it did not find the answer.
+The executor SHALL answer in English, in neutral language, and cite every claim as `[act <id>]` or `[news <id>]`. After the answer, every cited id SHALL be checked against the ids that appeared in tool results; ids that did not appear SHALL be listed as invalid citations in the result and the trace. When the tools return nothing relevant, the executor SHALL say it did not find the answer.
 
 #### Scenario: A citation not returned by any tool is flagged
 
-- **WHEN** the answer cites `[ato 999]` and no tool result contained act 999
+- **WHEN** the answer cites `[act 999]` and no tool result contained act 999
 - **THEN** the result lists `ato 999` as an invalid citation
 
 ### Requirement: Every run records its trajectory

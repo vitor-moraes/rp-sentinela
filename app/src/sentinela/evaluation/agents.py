@@ -118,12 +118,12 @@ def resolve(conn, questions: list[Question]) -> dict[str, dict[str, str]]:
             ).fetchall()
             if len(rows) != 1:
                 raise ValueError(f"{q.id}: act {act.text!r} on {act.edition} p.{act.page} matches {len(rows)} rows")
-            required[f"ato {rows[0][0]}"] = f"ato {rows[0][0]} ({act.edition} p.{act.page})"
+            required[f"act {rows[0][0]}"] = f"act {rows[0][0]} ({act.edition} p.{act.page})"
         for url in q.must_cite.articles:
             rows = conn.execute("SELECT id FROM news_articles WHERE url = %s", (url,)).fetchall()
             if len(rows) != 1:
                 raise ValueError(f"{q.id}: article {url} matches {len(rows)} rows")
-            required[f"notícia {rows[0][0]}"] = f"notícia {rows[0][0]}"
+            required[f"news {rows[0][0]}"] = f"news {rows[0][0]}"
         out[q.id] = required
     return out
 
@@ -178,14 +178,14 @@ async def _judge(judge: BaseChatModel, schema: type[BaseModel], system: str, bod
 
 
 async def judge_completion(judge: BaseChatModel, q: Question, answer: Answer) -> CompletionVerdict:
-    body = f"Pergunta: {q.question}\n\nReferência: {q.answer}\n\nResposta do agente:\n{_material(answer.text)}"
+    body = f"Question: {q.question}\n\nReference: {q.answer}\n\nAgent answer:\n{_material(answer.text)}"
     return await _judge(judge, CompletionVerdict, COMPLETION_SYSTEM, body)  # type: ignore[return-value]
 
 
 async def judge_call(judge: BaseChatModel, q: Question, call: dict[str, Any], plan: list[dict[str, Any]]) -> CallVerdict:
     body = (
-        f"Pergunta: {q.question}\n\nPlano:\n{json.dumps(plan, ensure_ascii=False)}\n\n"
-        f"Chamada:\n{_material(json.dumps({k: call.get(k) for k in ('tool', 'arguments', 'status', 'message')}, ensure_ascii=False, default=str))}"
+        f"Question: {q.question}\n\nPlan:\n{json.dumps(plan, ensure_ascii=False)}\n\n"
+        f"Call:\n{_material(json.dumps({k: call.get(k) for k in ('tool', 'arguments', 'status', 'message')}, ensure_ascii=False, default=str))}"
     )
     return await _judge(judge, CallVerdict, CALL_SYSTEM, body)  # type: ignore[return-value]
 
@@ -193,8 +193,8 @@ async def judge_call(judge: BaseChatModel, q: Question, call: dict[str, Any], pl
 async def judge_trajectory(judge: BaseChatModel, q: Question, answer: Answer) -> TrajectoryVerdict:
     path = json.dumps(answer.trajectory, ensure_ascii=False, default=str)
     body = (
-        f"Pergunta: {q.question}\n\nPlano: {json.dumps(answer.plan, ensure_ascii=False)}\n\n"
-        f"Caminho:\n{_material(path)}\n\nResposta:\n{_material(answer.text)}"
+        f"Question: {q.question}\n\nPlan: {json.dumps(answer.plan, ensure_ascii=False)}\n\n"
+        f"Path:\n{_material(path)}\n\nAnswer:\n{_material(answer.text)}"
     )
     return await _judge(judge, TrajectoryVerdict, TRAJECTORY_SYSTEM, body)  # type: ignore[return-value]
 

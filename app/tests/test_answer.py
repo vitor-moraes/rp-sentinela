@@ -17,8 +17,8 @@ def hit(n: int, content: str = "texto") -> Source:
 
 def test_sources_are_numbered_from_one_with_their_reference():
     text = format_sources([hit(7, "primeiro"), hit(8, "segundo")])
-    assert '<fonte id="1" ref="PORTARIA Nº 7 — DO 12.518 de 2026-11-10, p. 2">' in text
-    assert '<fonte id="2"' in text
+    assert '<source id="1" ref="PORTARIA Nº 7 — DO 12.518 de 2026-11-10, p. 2">' in text
+    assert '<source id="2"' in text
     assert text.index("primeiro") < text.index("segundo")
 
 

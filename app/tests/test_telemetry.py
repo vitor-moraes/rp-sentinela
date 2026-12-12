@@ -520,7 +520,7 @@ def test_an_agent_run_is_one_trace_with_its_steps_and_summary():
             self.turn += 1
             if self.turn == 1:
                 return AIMessage(content="", tool_calls=[{"name": "alpha__get", "args": {"act_id": 812}, "id": "c1"}])
-            return AIMessage(content="A portaria é [ato 812].")
+            return AIMessage(content="A portaria é [act 812].")
 
     async def main():
         async with Gateway({"alpha": server}, redactor=Redactor([])) as gw:

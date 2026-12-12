@@ -3,7 +3,7 @@
 Two agents answer a citizen's question from the gazette, the news and the topics, through the [MCP gateway](../mcp/gateway.md):
 
 - the **planner** reads the question and the list of tools, and writes a plan: which tools to call, in what order and why. It never calls a tool;
-- the **executor** carries out the plan with tool calls, then writes the answer in Portuguese, citing every claim.
+- the **executor** carries out the plan with tool calls, then writes the answer in English, citing every claim.
 
 Code: [app/src/sentinela/agents/](../../app/src/sentinela/agents/). Both are built with LangGraph.
 
@@ -75,7 +75,7 @@ The gateway answers `unavailable` for a server that is down (see [gateway](../mc
 
 ## Citations
 
-The executor cites `[ato <id>]` for acts and `[notícia <id>]` for articles (Portuguese for act and news), one id per bracket, using only ids from the results. Grouped forms the model sometimes writes anyway, such as `[atos 1464, 1466 e 1467]`, are split and checked id by id. After the answer, every citation is checked against the ids that appeared in `ok` results; the ones that did not are listed as invalid citations. The answer itself is not changed.
+The executor cites `[act <id>]` for acts and `[news <id>]` for articles, one id per bracket, using only ids from the results. Grouped forms the model sometimes writes anyway, such as `[acts 1464, 1466 and 1467]`, are split and checked id by id. After the answer, every citation is checked against the ids that appeared in `ok` results; the ones that did not are listed as invalid citations. The answer itself is not changed.
 
 ## Trajectory
 

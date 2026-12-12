@@ -193,7 +193,7 @@ def supplier_summary(act_content: str) -> str | None:
     lines = [line for line in act_content.splitlines() if line.startswith(SUPPLIER_PREFIX)]
     if not lines:
         return None
-    return "\n".join(["Fornecedores adjudicados neste ato (lista completa):", *lines])
+    return "\n".join(["Suppliers awarded in this act (full list):", *lines])
 
 
 def build_source_text(

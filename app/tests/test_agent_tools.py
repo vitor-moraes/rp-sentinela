@@ -39,19 +39,19 @@ def test_long_results_are_cut():
 
 def test_ids_are_collected_from_nested_results():
     result = {"acts": [{"act_id": 812, "x": {"act_id": 3}}], "articles": [{"article_id": 7}], "total": 9}
-    assert collect_ids(result) == {"ato 812", "ato 3", "notícia 7"}
+    assert collect_ids(result) == {"act 812", "act 3", "news 7"}
 
 
 def test_citations_are_parsed_in_order():
-    assert citations("Ver [ato 812] e [notícia 7][ato 3].") == ["ato 812", "notícia 7", "ato 3"]
+    assert citations("Ver [act 812] e [news 7][act 3].") == ["act 812", "news 7", "act 3"]
 
 
 def test_ids_are_found_in_json_text_results():
-    assert collect_ids('{"act_id": 812, "articles": [{"article_id": 7}]}') == {"ato 812", "notícia 7"}
+    assert collect_ids('{"act_id": 812, "articles": [{"article_id": 7}]}') == {"act 812", "news 7"}
     assert collect_ids("texto solto com 812") == set()
 
 
 def test_grouped_citations_are_split_into_one_per_id():
-    assert citations("Atos [atos 1464, 1466 e 1467] e [notícias 3, 4].") == [
-        "ato 1464", "ato 1466", "ato 1467", "notícia 3", "notícia 4",
+    assert citations("Atos [acts 1464, 1466 and 1467] e [news 3, 4].") == [
+        "act 1464", "act 1466", "act 1467", "news 3", "news 4",
     ]

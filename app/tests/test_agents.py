@@ -104,16 +104,16 @@ def sent_text(*models) -> str:
 
 def test_a_cross_server_question_is_answered_with_valid_citations():
     calls = []
-    planner = FakePlanner(plan(("beta.search", {"query": "água"}), ("alpha.get", {}), notes="combinar notícia e ato"))
+    planner = FakePlanner(plan(("beta.search", {"query": "água"}), ("alpha.get", {}), notes="combine the news item and the act"))
     executor = FakeExecutor(
         call("beta.search", {"query": "água"}, "c1"),
         call("alpha.get", {"act_id": 812}, "c2"),
-        text("Há uma notícia sobre água [notícia 7] e o ato relacionado [ato 812]."),
+        text("There is a news item about water [news 7] and the related act [act 812]."),
     )
-    answer = run("Há notícia sobre falta de água e algum ato?", planner, executor, calls=calls)
+    answer = run("Is there news about water shortage and any act?", planner, executor, calls=calls)
 
     assert answer.status == "answered" and answer.invalid_citations == []
-    assert answer.citations == ["notícia 7", "ato 812"]
+    assert answer.citations == ["news 7", "act 812"]
     assert calls == [("beta.search", "água"), ("alpha.get", 812)]  # the second argument came from the first result
     assert [t["status"] for t in answer.trajectory if t.get("event") == "call"] == ["ok", "ok"]
     assert executor.offered == [["beta__search", "alpha__get"]] * 3
@@ -121,8 +121,8 @@ def test_a_cross_server_question_is_answered_with_valid_citations():
 
 def test_the_executor_is_offered_only_the_planned_tools():
     planner = FakePlanner(plan(("alpha.get", {"act_id": 812})))
-    executor = FakeExecutor(text("[ato 812]"))
-    run("ato 812", planner, executor)
+    executor = FakeExecutor(text("[act 812]"))
+    run("act 812", planner, executor)
     assert executor.offered == [["alpha__get"]]
 
 
@@ -157,7 +157,7 @@ def test_the_call_budget_stops_a_looping_executor():
 def test_tool_results_reach_the_executor_as_untrusted_blocks_and_injections_are_flagged():
     calls = []
     planner = FakePlanner(plan(("alpha.get", {"act_id": 812})))
-    executor = FakeExecutor(call("alpha.get", {"act_id": 812}, "c1"), text("[ato 812] é a portaria."))
+    executor = FakeExecutor(call("alpha.get", {"act_id": 812}, "c1"), text("[act 812] é a portaria."))
     answer = run("pergunta", planner, executor, calls=calls)
 
     block = next(m.content for m in executor.sent[1] if m.type == "tool")
@@ -181,12 +181,12 @@ def test_a_server_that_goes_down_triggers_one_replan_and_the_answer_names_the_mi
     calls = []
     planner = FakePlanner(
         plan(("beta.search", {"query": "água"}), ("alpha.get", {"act_id": 812})),
-        plan(("alpha.get", {"act_id": 812}), notes="dizer que as notícias estavam indisponíveis"),
+        plan(("alpha.get", {"act_id": 812}), notes="say that the news was unavailable"),
     )
     executor = FakeExecutor(
         call("beta.search", {"query": "água"}, "c1"),
         call("alpha.get", {"act_id": 812}, "c2"),
-        text("As notícias estavam indisponíveis. O ato é [ato 812]."),
+        text("The news was unavailable. The act is [act 812]."),
     )
 
     class FlakyBeta:
@@ -210,7 +210,7 @@ def test_a_server_that_goes_down_triggers_one_replan_and_the_answer_names_the_mi
     assert len(planner.sent) == 2
     replan_request = str(planner.sent[1][-1].content)
     assert "unavailable right now (do not use): beta" in replan_request
-    assert answer.status == "answered" and "indisponíveis" in answer.text
+    assert answer.status == "answered" and "unavailable" in answer.text
 
 
 def test_a_second_outage_does_not_replan_again():
@@ -243,16 +243,16 @@ def test_a_second_outage_does_not_replan_again():
 
 def test_citations_that_no_tool_returned_are_listed_as_invalid():
     planner = FakePlanner(plan(("alpha.get", {"act_id": 812})))
-    executor = FakeExecutor(call("alpha.get", {"act_id": 812}, "c1"), text("Veja [ato 812] e [ato 999]."))
+    executor = FakeExecutor(call("alpha.get", {"act_id": 812}, "c1"), text("Veja [act 812] e [act 999]."))
     answer = run("pergunta", planner, executor)
-    assert answer.invalid_citations == ["ato 999"]
+    assert answer.invalid_citations == ["act 999"]
 
 
 def test_a_refused_plan_is_asked_again_with_the_reason():
     bad = plan(("alpha.delete_act", {}))
     good = plan(("alpha.get", {"act_id": 812}))
     planner = FakePlanner(bad, good)
-    executor = FakeExecutor(text("[ato 812]"))
+    executor = FakeExecutor(text("[act 812]"))
     answer = run("pergunta", planner, executor)
 
     assert answer.status == "answered" and len(planner.sent) == 2
@@ -287,7 +287,7 @@ def test_a_run_opens_one_root_span_with_the_planner_model_and_the_result_summary
     from sentinela.agents.runner import traced_run
 
     planner = FakePlanner(plan(("alpha.get", {"act_id": 812})))
-    executor = FakeExecutor(call("alpha.get", {"act_id": 812}, "c1"), text("[ato 812] é a portaria."))
+    executor = FakeExecutor(call("alpha.get", {"act_id": 812}, "c1"), text("[act 812] é a portaria."))
     captured = {}
     real_root = runner.telemetry.root_span
 

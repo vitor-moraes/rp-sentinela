@@ -48,7 +48,7 @@ def item(**overrides):
     return base
 
 
-def answer(text="O total foi R$ 551.097,00 [ato 1482].", calls=(), citations=("ato 1482",)):
+def answer(text="O total foi R$ 551.097,00 [act 1482].", calls=(), citations=("act 1482",)):
     trajectory = [{"event": "call", "tool": t, "arguments": a, "planned": True, "status": s} for t, a, s in calls]
     return Answer(text=text, status="answered", plan=[{"tool": t, "purpose": "p"} for t, _, _ in calls], trajectory=trajectory,
                   citations=list(citations), invalid_citations=[], down_servers=[], replans=0, calls=len(trajectory))
@@ -91,7 +91,7 @@ def test_a_complete_run_passes_every_check_and_scores_its_calls():
         TrajectoryVerdict=ev.TrajectoryVerdict(score=0.9, explanation="bom caminho"),
     )
     q = ev.Question.model_validate(item())
-    run = anyio.run(ev.score_run, q, {"ato 1482": "ato 1482"}, answer(calls=[
+    run = anyio.run(ev.score_run, q, {"act 1482": "act 1482"}, answer(calls=[
         ("gazette.query_awards", {"cnpj": "41.992.588/0001-94"}, "ok"),
         ("news.search_news", {"query": "x"}, "ok"),
     ]), judge)

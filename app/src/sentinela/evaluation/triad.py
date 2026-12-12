@@ -40,7 +40,7 @@ def _decode_items(items: Any) -> Any:
 
 class SourceVerdict(BaseModel):
     source: int = Field(description="source number")
-    relevant: bool = Field(description="a fonte ajuda a responder a pergunta?")
+    relevant: bool = Field(description="does the source help answer the question?")
     reason: str = Field(description="justificativa curta")
 
 
@@ -118,7 +118,7 @@ def context_relevance(judge: BaseChatModel, answer: Answer) -> Score:
         return Score(0.0, "no source retrieved")
     verdict = _ask(
         judge, ContextVerdict, CONTEXT_PROMPT,
-        f"Pergunta: {answer.question}\n\nFontes:\n\n{format_sources(answer.sources)}",
+        f"Question: {answer.question}\n\nSources:\n\n{format_sources(answer.sources)}",
     )  # fmt: skip
     assert isinstance(verdict, ContextVerdict)
     return score_context(verdict, len(answer.sources))
@@ -135,7 +135,7 @@ def groundedness(judge: BaseChatModel, answer: Answer) -> Score:
     sources = format_sources(answer.sources) if answer.sources else "(no source)"
     verdict = _ask(
         judge, GroundednessVerdict, GROUNDEDNESS_PROMPT,
-        f"Fontes:\n\n{sources}\n\nResposta:\n{answer.text}",
+        f"Sources:\n\n{sources}\n\nAnswer:\n{answer.text}",
     )  # fmt: skip
     assert isinstance(verdict, GroundednessVerdict)
     return score_groundedness(verdict)
@@ -153,7 +153,7 @@ def score_groundedness(verdict: GroundednessVerdict) -> Score:
 def answer_relevance(judge: BaseChatModel, answer: Answer) -> Score:
     verdict = _ask(
         judge, RelevanceVerdict, RELEVANCE_PROMPT,
-        f"Pergunta: {answer.question}\n\nResposta:\n{answer.text}",
+        f"Question: {answer.question}\n\nAnswer:\n{answer.text}",
     )  # fmt: skip
     assert isinstance(verdict, RelevanceVerdict)
     return score_relevance(verdict)

@@ -50,11 +50,11 @@ def result_block(outcome: Outcome) -> str:
     )
 
 
-_ID_KEYS = {"act_id": "ato", "article_id": "notícia"}
+_ID_KEYS = {"act_id": "act", "article_id": "news"}
 
 
 def collect_ids(value: Any, found: set[str] | None = None) -> set[str]:
-    """Every act and article id that appears anywhere in a result, as ``ato 812`` or ``notícia 7``."""
+    """Every act and article id that appears anywhere in a result, as ``act 812`` or ``news 7``."""
     found = set() if found is None else found
     if isinstance(value, str) and value.lstrip()[:1] in "{[":
         # Tools whose output has no declared schema return their JSON as text.
@@ -73,16 +73,16 @@ def collect_ids(value: Any, found: set[str] | None = None) -> set[str]:
     return found
 
 
-CITATION = re.compile(r"\[(atos?|notícias?) (\d+(?:\s*(?:,|e)\s*\d+)*)\]")
+CITATION = re.compile(r"\[(acts?|news) (\d+(?:\s*(?:,|and)\s*\d+)*)\]")
 
 
 def citations(text: str) -> list[str]:
-    """The citations in an answer, in order: ``ato 812``, ``notícia 7``.
+    """The citations in an answer, in order: ``act 812``, ``news 7``.
 
-    Grouped forms such as ``[atos 1464, 1466 e 1467]`` count as one citation per id, so they are checked too.
+    Grouped forms such as ``[acts 1464, 1466 and 1467]`` count as one citation per id, so they are checked too.
     """
     found = []
     for kind, numbers in CITATION.findall(text):
-        singular = "ato" if kind.startswith("ato") else "notícia"
+        singular = "act" if kind.startswith("act") else "news"
         found.extend(f"{singular} {n}" for n in re.findall(r"\d+", numbers))
     return found

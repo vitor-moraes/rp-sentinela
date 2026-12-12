@@ -135,7 +135,7 @@ class Agent:
         except PlanError as error:
             return {
                 "status": "error",
-                "answer": "Não consegui montar um plano para esta pergunta.",
+                "answer": "I could not make a plan for this question.",
                 "problems": error.problems,
                 "trajectory": [{"event": "plan_failed", "problems": error.problems}],
             }
@@ -152,7 +152,7 @@ class Agent:
                     f"A server became unavailable: {', '.join(down)}. New plan, without that server, for what is still missing. "
                     "The earlier results are still valid.\n\nPlan:\n"
                     + "\n".join(f"- {s['tool']}: {s['purpose']}" for s in steps)
-                    + f"\nO que combinar na resposta: {plan.notes or '(nada indicado)'}"
+                    + f"\nWhat to combine in the answer: {plan.notes or '(nothing given)'}"
                 )
             ]
         else:

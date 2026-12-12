@@ -15,9 +15,9 @@ MAX_STEPS = 6
 ATTEMPTS = 2  # the first plan, plus one retry with the reason it was refused
 
 SERVER_PURPOSES = {
-    "gazette": "atos do Diário Oficial de Ribeirão Preto: busca, leitura de um ato, listagem por período e adjudicações (fornecedores, CNPJ, valores)",
-    "news": "notícias do ACidade ON: busca por tema, leitura de um artigo e listagem por período",
-    "topics": "tópicos (saúde, água e saneamento, obras, mobilidade, educação, compras e contratos) com contagens e itens por tópico",
+    "gazette": "acts of the Ribeirão Preto Official Gazette: search, reading one act, listing by period, and tender awards (suppliers, CNPJ, amounts)",
+    "news": "ACidade ON news: search by subject, reading one article, and listing by period",
+    "topics": "topics (health, water and sanitation, public works, mobility, education, procurement and contracts) with counts and items per topic",
 }
 
 PLANNER_SYSTEM = f"""You plan how to answer a question about the Ribeirão Preto Official Gazette (acts) and the ACidade ON news.

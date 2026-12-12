@@ -6,7 +6,7 @@
 make ask q="Quem foi nomeado Gerente de Gestão Democrática da Secretaria de Educação?"
 ```
 
-`CHAT_MODEL` answers using only what retrieval finds, citing it as `[1]`, `[2]`… The sources are listed below the answer, with `*` on the ones it cited. If they don't hold the answer, it replies *"Não encontrei essa informação nas fontes disponíveis."* The last lines show the tokens, the cost in USD and the trace id ([observability](../observability.md)).
+`CHAT_MODEL` answers using only what retrieval finds, citing it as `[1]`, `[2]`… The sources are listed below the answer, with `*` on the ones it cited. If they don't hold the answer, it replies *"I could not find this information in the available sources."* Answers are written in English. The last lines show the tokens, the cost in USD and the trace id ([observability](../observability.md)).
 
 ## How retrieval works
 
