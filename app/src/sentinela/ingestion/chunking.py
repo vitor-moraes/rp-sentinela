@@ -18,8 +18,8 @@ from dataclasses import dataclass
 import numpy as np
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-from rag.embeddings import OpenRouterEmbeddings
-from rag.ingestion.tables import SUPPLIER_PREFIX, is_table_header
+from sentinela.embeddings import OpenRouterEmbeddings
+from sentinela.ingestion.tables import SUPPLIER_PREFIX, is_table_header
 
 
 @dataclass(frozen=True, slots=True)

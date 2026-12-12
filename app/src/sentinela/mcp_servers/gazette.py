@@ -19,12 +19,12 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel
 
-from rag import db, telemetry
-from rag.config import get_settings
-from rag.embeddings import OpenRouterEmbeddings
-from rag.retrieval import Source, retrieve
-from rag.servers import queries
-from rag.servers.queries import Act, ActList, ActRef, AwardResult, QueryError
+from sentinela import db, telemetry
+from sentinela.config import get_settings
+from sentinela.embeddings import OpenRouterEmbeddings
+from sentinela.rag.retrieval import Source, retrieve
+from sentinela.gazette import queries
+from sentinela.gazette.queries import Act, ActList, ActRef, AwardResult, QueryError
 
 logger = logging.getLogger(__name__)
 

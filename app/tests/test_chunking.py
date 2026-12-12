@@ -1,9 +1,9 @@
 import numpy as np
 from langchain_core.embeddings import Embeddings
 
-from rag.config import Settings
-from rag.embeddings import OpenRouterEmbeddings
-from rag.ingestion.chunking import ChunkingConfig, breakpoints, chunk_act, split_sentences
+from sentinela.config import Settings
+from sentinela.embeddings import OpenRouterEmbeddings
+from sentinela.ingestion.chunking import ChunkingConfig, breakpoints, chunk_act, split_sentences
 
 
 class TopicEmbeddings(Embeddings):

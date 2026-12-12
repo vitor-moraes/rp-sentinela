@@ -15,8 +15,8 @@ import numpy as np
 import openai
 from langchain_core.embeddings import Embeddings
 
-from rag import telemetry
-from rag.config import Settings, get_settings
+from sentinela import telemetry
+from sentinela.config import Settings, get_settings
 
 
 def truncate_normalize(vectors: Sequence[Sequence[float]], dim: int) -> np.ndarray:

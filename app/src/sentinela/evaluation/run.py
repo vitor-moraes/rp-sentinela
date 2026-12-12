@@ -1,6 +1,6 @@
 """Run the question set end to end and score it on the RAG triad.
 
-    python -m rag.evaluation.run [--questions evals/questions.yaml] [-k 5]
+    python -m sentinela.evaluation.run [--questions evals/questions.yaml] [-k 5]
 
 Prints a table and writes the full run (chunks, answers, scores and the
 judge's reasons) to ``evals/reports/<timestamp>.json`` for review.
@@ -20,13 +20,13 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel
 
-from rag import db, telemetry
-from rag.answer import Answer, answer
-from rag.config import REPO_ROOT, get_settings
-from rag.embeddings import OpenRouterEmbeddings
-from rag.evaluation.triad import abstained, answer_relevance, context_relevance, groundedness
-from rag.llm import chat
-from rag.retrieval import Mode, retrieve
+from sentinela import db, telemetry
+from sentinela.rag.answer import Answer, answer
+from sentinela.config import REPO_ROOT, get_settings
+from sentinela.embeddings import OpenRouterEmbeddings
+from sentinela.evaluation.triad import abstained, answer_relevance, context_relevance, groundedness
+from sentinela.llm import chat
+from sentinela.rag.retrieval import Mode, retrieve
 
 EVALS_DIR = REPO_ROOT / "app" / "evals"
 logger = logging.getLogger(__name__)

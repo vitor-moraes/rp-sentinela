@@ -1,11 +1,11 @@
 ## 1. Package move
 
-- [ ] 1.1 `git mv` the modules into the target layout under `app/src/sentinela/` (core at the root; `rag/`, `gazette/`, `mcp_servers/` with `__init__.py`; `ingestion/` and `evaluation/` unchanged inside)
-- [ ] 1.2 Update `app/pyproject.toml` (project name `sentinela`, package path), run `uv sync`, and update `app/alembic.ini` and `app/migrations/env.py`
-- [ ] 1.3 Rewrite imports and string module targets in `app/src`, `app/tests` and the notebook with a mapping script; grep confirms no `rag.` module paths or `src/rag` remain outside telemetry names and archived changes
-- [ ] 1.4 Update the `Makefile` module paths and `.mcp.json`; the stdio test starts `sentinela.mcp_servers.gazette`
-- [ ] 1.5 Change the `PROJECT_NAME` default from `rag-app` to `rp-sentinela` in `.env.example`, `compose.yaml` (both places) and `config.py`; `docker compose config` with the local `.env` still names the project `rp-sentinela` and the same volumes
-- [ ] 1.6 `make test` passes
+- [x] 1.1 `git mv` the modules into the target layout under `app/src/sentinela/` (core at the root; `rag/`, `gazette/`, `mcp_servers/` with `__init__.py`; `ingestion/` and `evaluation/` unchanged inside)
+- [x] 1.2 Update `app/pyproject.toml` (project name `sentinela`, package path), run `uv sync`, and update `app/alembic.ini` and `app/migrations/env.py`
+- [x] 1.3 Rewrite imports and string module targets in `app/src`, `app/tests` and the notebook with a mapping script; grep confirms no `rag.` module paths or `src/rag` remain outside telemetry names and archived changes
+- [x] 1.4 Update the `Makefile` module paths and `.mcp.json`; the stdio test starts `sentinela.mcp_servers.gazette`
+- [x] 1.5 Change the `PROJECT_NAME` default from `rag-app` to `rp-sentinela` in `.env.example`, `compose.yaml` (both places) and `config.py`; `docker compose config` with the local `.env` still names the project `rp-sentinela` and the same volumes
+- [x] 1.6 `make test` passes
 
 ## 2. Telemetry names
 

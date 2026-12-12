@@ -2,10 +2,10 @@ from decimal import Decimal
 
 from langchain_core.embeddings import Embeddings
 
-from rag.config import Settings
-from rag.embeddings import OpenRouterEmbeddings
-from rag.ingestion.chunking import ChunkingConfig, chunk_act
-from rag.ingestion.tables import format_money, parse_award_tables, parse_money, restructure_awards
+from sentinela.config import Settings
+from sentinela.embeddings import OpenRouterEmbeddings
+from sentinela.ingestion.chunking import ChunkingConfig, chunk_act
+from sentinela.ingestion.tables import format_money, parse_award_tables, parse_money, restructure_awards
 
 HEADER = "LOTE | ITEM | QTDE | MARCA | VALOR UNITÁRIO | TOTAL DO LOTE"
 BEFORE = [

@@ -16,8 +16,8 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field, field_validator
 
-from rag import telemetry
-from rag.answer import Answer, format_sources
+from sentinela import telemetry
+from sentinela.rag.answer import Answer, format_sources
 
 
 @dataclass(frozen=True, slots=True)

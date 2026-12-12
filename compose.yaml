@@ -1,4 +1,4 @@
-name: ${PROJECT_NAME:-rag-app}
+name: ${PROJECT_NAME:-rp-sentinela}
 
 services:
   db:
@@ -28,7 +28,7 @@ services:
       - ./infra/grafana/provisioning/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/project.yaml:ro
       - ./infra/grafana/dashboards:/otel-lgtm/dashboards/project:ro
     environment:
-      PROJECT_NAME: ${PROJECT_NAME:-rag-app}  # Grafana folder for the dashboards
+      PROJECT_NAME: ${PROJECT_NAME:-rp-sentinela}  # Grafana folder for the dashboards
     healthcheck:
       test: ["CMD-SHELL", "curl -sf http://localhost:3000/api/health && curl -s -o /dev/null http://localhost:4318/v1/traces"]
       interval: 5s

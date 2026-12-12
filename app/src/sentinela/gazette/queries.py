@@ -13,8 +13,8 @@ from typing import Literal
 import psycopg
 from pydantic import BaseModel
 
-from rag.ingestion.acts import ACT_KEYWORDS
-from rag.ingestion.awards import normalize_cnpj
+from sentinela.ingestion.acts import ACT_KEYWORDS
+from sentinela.ingestion.awards import normalize_cnpj
 
 MAX_ACT_CHARS = 20_000
 MAX_LIST_DAYS = 31

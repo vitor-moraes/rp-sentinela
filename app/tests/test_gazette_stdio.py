@@ -21,7 +21,7 @@ def test_stdout_carries_only_protocol_messages():
     stdin = "".join(json.dumps(r) + "\n" for r in requests)
     env = {**os.environ, "TELEMETRY_ENABLED": "false"}
     proc = subprocess.run(
-        [sys.executable, "-m", "rag.servers.gazette"],
+        [sys.executable, "-m", "sentinela.mcp_servers.gazette"],
         input=stdin, capture_output=True, text=True, cwd=APP, env=env, timeout=60,
     )  # fmt: skip
     lines = [line for line in proc.stdout.splitlines() if line.strip()]

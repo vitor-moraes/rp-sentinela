@@ -7,8 +7,8 @@ import psycopg
 import pytest
 from mcp import Client
 
-from rag.retrieval import Source
-from rag.servers.gazette import Gazette, build_server
+from sentinela.rag.retrieval import Source
+from sentinela.mcp_servers.gazette import Gazette, build_server
 
 ACT_ROW = (7, "PORTARIA Nº 1763", "portaria", "Gabinete", "12.518", date(2026, 11, 10), 2, "texto")
 

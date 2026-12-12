@@ -26,7 +26,7 @@ from urllib.parse import urlparse
 from opentelemetry import metrics, trace
 from opentelemetry.trace import Span, Status, StatusCode
 
-from rag.config import get_settings
+from sentinela.config import get_settings
 
 logger = logging.getLogger(__name__)
 

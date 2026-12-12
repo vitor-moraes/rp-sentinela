@@ -1,6 +1,6 @@
 import pytest
 
-from rag.evaluation.triad import (
+from sentinela.evaluation.triad import (
     ClaimVerdict,
     ContextVerdict,
     GroundednessVerdict,

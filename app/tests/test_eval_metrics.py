@@ -1,4 +1,4 @@
-from rag.evaluation.run import ranking_metrics, retrieval_config
+from sentinela.evaluation.run import ranking_metrics, retrieval_config
 
 
 def row(rank, answerable=True, n=5):

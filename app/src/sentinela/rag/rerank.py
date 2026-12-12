@@ -17,8 +17,8 @@ from typing import Any, Protocol
 
 import requests
 
-from rag import telemetry
-from rag.config import get_settings
+from sentinela import telemetry
+from sentinela.config import get_settings
 
 logger = logging.getLogger(__name__)
 

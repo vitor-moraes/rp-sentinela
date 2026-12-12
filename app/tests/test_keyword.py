@@ -1,6 +1,6 @@
 from datetime import date
 
-from rag.keyword import KeywordIndex, _Doc, tokenize
+from sentinela.rag.keyword import KeywordIndex, _Doc, tokenize
 
 
 def test_accents_and_inflections_match():

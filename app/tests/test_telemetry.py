@@ -11,14 +11,14 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import StatusCode
 
-import rag.answer as answer_module
-from rag import telemetry
-from rag.config import get_settings
-from rag.embeddings import OpenRouterEmbeddings
-from rag.ingestion import pipeline
-from rag.ingestion.parse import Line
-from rag.llm import TelemetryCallback, usage_cost
-from rag.retrieval import Source
+import sentinela.rag.answer as answer_module
+from sentinela import telemetry
+from sentinela.config import get_settings
+from sentinela.embeddings import OpenRouterEmbeddings
+from sentinela.ingestion import pipeline
+from sentinela.ingestion.parse import Line
+from sentinela.llm import TelemetryCallback, usage_cost
+from sentinela.rag.retrieval import Source
 
 SPANS = InMemorySpanExporter()
 METRICS = InMemoryMetricReader()
@@ -313,8 +313,8 @@ def test_an_act_without_award_header_is_not_counted_as_award_act(monkeypatch):
 def test_rerank_span_records_candidates_acts_and_model(monkeypatch):
     from datetime import date
 
-    from rag import retrieval
-    from rag.retrieval import Hit
+    from sentinela.rag import retrieval
+    from sentinela.rag.retrieval import Hit
 
     hits = [
         Hit(i, 0.1, act, 0, "edital", f"ATO {act}", None, date(2026, 11, 10), "12.518", 1, f"ATO {act} text")
@@ -349,8 +349,8 @@ def test_rerank_span_records_candidates_acts_and_model(monkeypatch):
 def test_mcp_tool_call_is_a_root_span_with_args_results_and_errors():
     from datetime import date as day
 
-    from rag.retrieval import Source
-    from rag.servers.gazette import Gazette, traced
+    from sentinela.rag.retrieval import Source
+    from sentinela.mcp_servers.gazette import Gazette, traced
 
     def fake_retrieve(conn, embeddings, question, **kwargs):
         with telemetry.span("rag.retrieve"):

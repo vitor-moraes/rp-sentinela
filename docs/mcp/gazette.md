@@ -8,7 +8,7 @@ A read-only [MCP](https://modelcontextprotocol.io) server over the Diário Ofici
 - **Other clients** (Claude Desktop, an agent): start this command from the repo root:
 
   ```bash
-  uv --directory app run --quiet python -m rag.servers.gazette
+  uv --directory app run --quiet python -m sentinela.mcp_servers.gazette
   ```
 
 - **By hand**: `make mcp-gazette` runs the same command. It waits for MCP messages on stdin, so it is only useful with a client.

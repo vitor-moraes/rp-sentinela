@@ -4,7 +4,7 @@ For each edition in the date window: download the PDF, split it into acts,
 mask CPFs, chunk, embed and store, all in one transaction. Editions already
 in the database are skipped unless ``--force`` is given.
 
-    python -m rag.ingestion.pipeline --since 2026-11-10 [--until 2026-11-13] [--force]
+    python -m sentinela.ingestion.pipeline --since 2026-11-10 [--until 2026-11-13] [--force]
 """
 
 from __future__ import annotations
@@ -19,16 +19,16 @@ from pathlib import Path
 import numpy as np
 import psycopg
 
-from rag import db, telemetry
-from rag.config import get_settings
-from rag.embeddings import OpenRouterEmbeddings
-from rag.ingestion.acts import Act, split_acts
-from rag.ingestion.awards import AwardRecord, extract_awards
-from rag.ingestion.chunking import chunk_act
-from rag.ingestion.download import Edition, GazetteClient, GazetteStore
-from rag.ingestion.parse import parse_pdf
-from rag.ingestion.pii import CPF_MASK, mask_cpf
-from rag.ingestion.tables import is_table_header, restructure_awards
+from sentinela import db, telemetry
+from sentinela.config import get_settings
+from sentinela.embeddings import OpenRouterEmbeddings
+from sentinela.ingestion.acts import Act, split_acts
+from sentinela.ingestion.awards import AwardRecord, extract_awards
+from sentinela.ingestion.chunking import chunk_act
+from sentinela.ingestion.download import Edition, GazetteClient, GazetteStore
+from sentinela.ingestion.parse import parse_pdf
+from sentinela.ingestion.pii import CPF_MASK, mask_cpf
+from sentinela.ingestion.tables import is_table_header, restructure_awards
 
 logger = logging.getLogger(__name__)
 

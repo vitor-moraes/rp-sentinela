@@ -1,6 +1,6 @@
 from datetime import date
 
-from rag.retrieval import GAP, Hit, act_header, build_source_text, group_by_act, rrf
+from sentinela.rag.retrieval import GAP, Hit, act_header, build_source_text, group_by_act, rrf
 
 
 def test_rrf_rewards_items_found_by_both_rankings():

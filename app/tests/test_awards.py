@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from rag.ingestion.awards import (
+from sentinela.ingestion.awards import (
     closing_date,
     extract_awards,
     normalize_cnpj,
@@ -20,7 +20,7 @@ from rag.ingestion.awards import (
     tender_details,
     _supplier_name,
 )
-from rag.ingestion.tables import restructure_awards
+from sentinela.ingestion.tables import restructure_awards
 
 FIXTURES = Path(__file__).parent / "fixtures" / "awards"
 GOLDEN = yaml.safe_load((FIXTURES / "golden.yaml").read_text(encoding="utf-8"))
@@ -234,7 +234,7 @@ class FakeConn:
 
 
 def test_insert_awards_sends_each_award_and_its_items():
-    from rag import db
+    from sentinela import db
 
     lines = (FIXTURES / "76903-22-pregao-0112-remanescente.txt").read_text(encoding="utf-8").splitlines()
     _, tables = restructure_awards(lines)
@@ -256,7 +256,7 @@ def test_insert_awards_sends_each_award_and_its_items():
 
 
 def test_insert_awards_with_no_records_sends_nothing():
-    from rag import db
+    from sentinela import db
 
     conn = FakeConn()
     db.insert_awards(conn, "76903", 5, [])

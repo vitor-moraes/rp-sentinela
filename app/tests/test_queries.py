@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 
-from rag.servers import queries as q
+from sentinela.gazette import queries as q
 
 
 class FakeConn:
@@ -103,7 +103,7 @@ def test_get_act_truncates_long_text():
 
 
 def _db():
-    from rag.db import connect_read_only
+    from sentinela.db import connect_read_only
 
     try:
         return connect_read_only()

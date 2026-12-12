@@ -11,8 +11,8 @@ This module is split in three parts:
 
 Run from ``app/src``::
 
-    python -m rag.ingestion.download --since 2026-11-10 --dry-run
-    python -m rag.ingestion.download --since 2026-11-09 --until 2026-11-20 --dest data/raw
+    python -m sentinela.ingestion.download --since 2026-11-10 --dry-run
+    python -m sentinela.ingestion.download --since 2026-11-09 --until 2026-11-20 --dest data/raw
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from rag.config import get_settings
+from sentinela.config import get_settings
 
 logger = logging.getLogger(__name__)
 

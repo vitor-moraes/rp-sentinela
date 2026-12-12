@@ -9,9 +9,9 @@ import numpy as np
 import psycopg
 from pgvector.psycopg import register_vector
 
-from rag.config import get_settings
-from rag.ingestion.awards import AwardRecord
-from rag.ingestion.download import Edition
+from sentinela.config import get_settings
+from sentinela.ingestion.awards import AwardRecord
+from sentinela.ingestion.download import Edition
 
 
 def connect(url: str | None = None) -> psycopg.Connection:

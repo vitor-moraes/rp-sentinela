@@ -56,15 +56,15 @@ test: ## Run the unit tests
 ## --- Ingestion ---
 ingest: ## Ingest editions: make ingest since=YYYY-MM-DD [until=YYYY-MM-DD] [force=1]
 	@test -n "$(since)" || (echo 'usage: make ingest since=YYYY-MM-DD [until=YYYY-MM-DD] [force=1]' && exit 1)
-	$(UV) python -m rag.ingestion.pipeline --since $(since) $(if $(until),--until $(until)) $(if $(force),--force)
+	$(UV) python -m sentinela.ingestion.pipeline --since $(since) $(if $(until),--until $(until)) $(if $(force),--force)
 
 ## --- Questions and evaluation ---
 ask: ## Ask one question: make ask q="Quem foi nomeado ...?" [k=8] [mode=hybrid|vector] [rerank=0|1] [top=3]
 	@test -n "$(q)" || (echo 'usage: make ask q="your question" [k=8] [mode=hybrid|vector] [rerank=0|1] [top=3]' && exit 1)
-	$(UV) python -m rag.answer "$(q)" $(if $(k),-k $(k)) $(if $(mode),--mode $(mode)) $(if $(rerank),$(if $(filter 0,$(rerank)),--no-rerank,--rerank)) $(if $(top),--top $(top))
+	$(UV) python -m sentinela.rag.answer "$(q)" $(if $(k),-k $(k)) $(if $(mode),--mode $(mode)) $(if $(rerank),$(if $(filter 0,$(rerank)),--no-rerank,--rerank)) $(if $(top),--top $(top))
 
 mcp-gazette: ## Run the gazette MCP server over stdio (MCP clients start it from .mcp.json)
-	@$(UV) --quiet python -m rag.servers.gazette
+	@$(UV) --quiet python -m sentinela.mcp_servers.gazette
 
 eval: ## Score the question set on the RAG triad [k=8] [mode=hybrid|vector] [rerank=0|1] [top=3]
-	$(UV) python -m rag.evaluation.run $(if $(k),-k $(k)) $(if $(mode),--mode $(mode)) $(if $(rerank),$(if $(filter 0,$(rerank)),--no-rerank,--rerank)) $(if $(top),--top $(top))
+	$(UV) python -m sentinela.evaluation.run $(if $(k),-k $(k)) $(if $(mode),--mode $(mode)) $(if $(rerank),$(if $(filter 0,$(rerank)),--no-rerank,--rerank)) $(if $(top),--top $(top))

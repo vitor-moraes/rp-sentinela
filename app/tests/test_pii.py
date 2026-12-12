@@ -1,6 +1,6 @@
 import pytest
 
-from rag.ingestion.pii import CPF_MASK, is_valid_cpf, mask_cpf
+from sentinela.ingestion.pii import CPF_MASK, is_valid_cpf, mask_cpf
 
 VALID_CPF = "529.982.247-25"
 

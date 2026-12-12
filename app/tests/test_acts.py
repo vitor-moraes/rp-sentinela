@@ -1,5 +1,5 @@
-from rag.ingestion.acts import act_title_type, split_acts
-from rag.ingestion.parse import Line
+from sentinela.ingestion.acts import act_title_type, split_acts
+from sentinela.ingestion.parse import Line
 
 
 def body(text, page=1, bold=False):

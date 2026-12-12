@@ -17,8 +17,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 
-from rag.ingestion.pii import mask_cpf
-from rag.ingestion.tables import AwardTables, parse_money
+from sentinela.ingestion.pii import mask_cpf
+from sentinela.ingestion.tables import AwardTables, parse_money
 
 _TENDER = re.compile(
     r"(Pregão (?:Eletrônico|Presencial)|Concorrência|Tomada de Preços"

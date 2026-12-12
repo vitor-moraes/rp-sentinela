@@ -13,7 +13,7 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from rag.ingestion.parse import Line
+from sentinela.ingestion.parse import Line
 
 SECTION_MIN_SIZE = 8.8  # e.g. "PODER EXECUTIVO" (9.0 pt)
 DEPARTMENT_MIN_SIZE = 7.8  # e.g. "Gabinete do Prefeito" (8.4 pt); body text is 6.8 pt

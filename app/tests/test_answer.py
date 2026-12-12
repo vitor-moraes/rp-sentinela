@@ -2,9 +2,9 @@ from datetime import date
 
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 
-from rag.answer import NOT_FOUND, Answer, answer, build_messages, format_sources
-from rag.evaluation.triad import abstained
-from rag.retrieval import Source
+from sentinela.rag.answer import NOT_FOUND, Answer, answer, build_messages, format_sources
+from sentinela.evaluation.triad import abstained
+from sentinela.rag.retrieval import Source
 
 
 def hit(n: int, content: str = "texto") -> Source:

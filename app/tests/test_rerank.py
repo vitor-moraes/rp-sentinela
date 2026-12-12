@@ -5,8 +5,8 @@ from datetime import date
 
 import pytest
 
-from rag import rerank, retrieval
-from rag.retrieval import Hit, rerank_hits, retrieve
+from sentinela.rag import rerank, retrieval
+from sentinela.rag.retrieval import Hit, rerank_hits, retrieve
 
 
 def hit(chunk_id, act_id, seq=0, content=None):
@@ -185,7 +185,7 @@ def test_openrouter_is_not_called_without_texts():
 
 
 def test_no_api_key_means_no_reranker(monkeypatch):
-    from rag.config import get_settings
+    from sentinela.config import get_settings
 
     settings = get_settings().model_copy(update={"openrouter_api_key": None})
     monkeypatch.setattr(rerank, "get_settings", lambda: settings)

@@ -1,6 +1,6 @@
 """Answer a question using only the retrieved acts (sources), citing them as [1], [2], ...
 
-    python -m rag.answer "Quem foi nomeado Gerente de Gestão Democrática?"
+    python -m sentinela.rag.answer "Quem foi nomeado Gerente de Gestão Democrática?"
 """
 
 from __future__ import annotations
@@ -13,11 +13,11 @@ from dataclasses import dataclass, field
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 
-from rag import db, telemetry
-from rag.config import get_settings
-from rag.embeddings import OpenRouterEmbeddings
-from rag.llm import chat, usage_cost
-from rag.retrieval import Mode, Source, retrieve
+from sentinela import db, telemetry
+from sentinela.config import get_settings
+from sentinela.embeddings import OpenRouterEmbeddings
+from sentinela.llm import chat, usage_cost
+from sentinela.rag.retrieval import Mode, Source, retrieve
 
 NOT_FOUND = "Não encontrei essa informação nas fontes disponíveis."
 

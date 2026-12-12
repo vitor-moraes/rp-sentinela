@@ -20,12 +20,12 @@ from typing import Literal
 
 import psycopg
 
-from rag import telemetry
-from rag.config import get_settings
-from rag.embeddings import OpenRouterEmbeddings
-from rag.ingestion.tables import SUPPLIER_PREFIX
-from rag.keyword import get_index
-from rag.rerank import Reranker, get_reranker
+from sentinela import telemetry
+from sentinela.config import get_settings
+from sentinela.embeddings import OpenRouterEmbeddings
+from sentinela.ingestion.tables import SUPPLIER_PREFIX
+from sentinela.rag.keyword import get_index
+from sentinela.rag.rerank import Reranker, get_reranker
 
 logger = logging.getLogger(__name__)
 

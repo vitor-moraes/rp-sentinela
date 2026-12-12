@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 from langchain_core.embeddings import Embeddings
 
-from rag.config import Settings
-from rag.embeddings import OpenRouterEmbeddings, truncate_normalize
+from sentinela.config import Settings
+from sentinela.embeddings import OpenRouterEmbeddings, truncate_normalize
 
 
 class Constant(Embeddings):

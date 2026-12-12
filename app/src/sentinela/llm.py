@@ -12,8 +12,8 @@ from langchain_openai import ChatOpenAI
 from opentelemetry import trace
 from opentelemetry.trace import Span
 
-from rag import telemetry
-from rag.config import get_settings
+from sentinela import telemetry
+from sentinela.config import get_settings
 
 
 def usage_cost(llm_output: dict[str, Any] | None) -> float | None:
