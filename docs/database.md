@@ -13,8 +13,9 @@ Postgres 17 with pgvector, started by `make up` (see [setup](setup.md)). The sch
 | `award_items` | one row of an award table (lot, item, quantity, unit price, total) | `award_id`, `lot`, `item`, `quantity`, `unit_price`, `total` |
 | `digests` | a published topic summary | `topic`, `since_date`, `until_date`, `text`, `citations`, `score`, `failed`, `status` (`published` or `unpublished`), `unpublished_reason` |
 | `digest_runs` | a digest run's state while it waits for review | `run_id`, `topic`, `status`, `score`, `failed`, `rewrites`, `articles` |
+| `agent_episodes` | an answered agent turn, recalled by similarity in other sessions | `session_id`, `question`, `excerpt` (800 characters, CPF masked), `citations`, `embedding vector(1024)` with an HNSW cosine index |
 
-The LangGraph checkpointer keeps each paused run's state in tables it creates itself (`checkpoints` and related). They are not in Alembic: the library owns their schema.
+The LangGraph checkpointer keeps each paused digest run's state, and each agent session's history (thread `agent:<id>`), in tables it creates itself (`checkpoints` and related). They are not in Alembic: the library owns their schema.
 
 `awards.total` is the supplier's declared total (VALOR EMPRESA). Money columns are `numeric`, so sums match the gazette to the cent. Example queries are in [ingestion](ingestion/README.md#award-queries).
 

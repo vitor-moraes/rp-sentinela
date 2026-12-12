@@ -109,6 +109,7 @@ Run `make` to see every target. The step-by-step guide is in [docs/setup.md](doc
 |-----|----------------|
 | [Agent evaluation](docs/agents/evaluation.md) | The method (from the Evaluating AI Agents course), the five cross-server questions, completion, convergence, tool call accuracy, trajectory evaluations and the latest results |
 | [Topic digests](docs/agents/digests.md) | Daily summaries of a topic: written by a model, scored for readability (0 to 5), and published only after a person approves them. Refusals are rewritten once |
+| [Agent memory](docs/agents/memory.md) | Session history, episodic recall across sessions, how memory reaches the models, privacy and commands |
 | [Planner and executor](docs/agents/README.md) | How to run them, the graph, limits, untrusted results, secrets, what happens when a server is down, citations, the trajectory, tracing |
 
 ## Project layout

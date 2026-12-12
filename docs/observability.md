@@ -79,7 +79,7 @@ Until 2026-12-12 the prefix was `rag.` (and the dashboard metrics were `rag_*`).
   - `eval.*`: evaluation;
   - `gazette.*`: the gazette's own IDs;
   - `gateway.*`: the MCP gateway (tool, server, outcome);
-  - `agent.*`: the planner and executor agents.
+  - `agent.*`: the planner and executor agents, and their memory spans `agent.memory.recall` and `agent.memory.store`.
 - **A new source** (e.g. news): open `telemetry.root_span("ingest.document", **{"sentinela.source": "news", "news.guid": ...})`, give its own steps their own spans (`fetch_feed`, `clean_html`), and reuse `embed` and `store`. Its metrics get `sentinela.source="news"`, and the dashboard's `source` filter picks it up.
 - **Code:** everything goes through [app/src/sentinela/telemetry.py](../app/src/sentinela/telemetry.py):
   - `root_span` and `span` open spans;
