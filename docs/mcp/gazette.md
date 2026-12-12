@@ -26,9 +26,9 @@ Every act in every result carries `act_id`, `title`, `act_type`, `department`, `
 | `list_acts` | `since`, `until` (at most 31 days); optional `act_type`, `department` (part of the name), `topic`, `limit` (1–200, default 50), `offset` | The period's acts in edition order, without text, each with its `topics` (`null` when not classified yet), and `total` (of the topic, when one is given) |
 | `query_awards` | Optional `cnpj` (any punctuation), `supplier` and `buyer` (part of the name), `tender_number` (e.g. `0127/2026`), `since`, `until`, `group_by`, `limit`, `offset` | Without `group_by`: award records with their items and act. With `group_by` = `supplier`, `buyer` or `tender`: one row per group with the summed declared totals, the number of awards, how many are price registrations, and the `act_ids` behind the sum |
 
-`act_type` is the first word of the act title in lower case: `portaria`, `decreto`, `edital`, `extrato`, `lei`, `resolução`… (award notices are `edital`). An unknown value returns the list of valid ones.
+`act_type` is the first word of the act title in lower case: `portaria` (administrative order), `decreto` (decree), `edital` (notice), `extrato` (summary), `lei` (law), `resolução` (resolution)… Award notices are `edital`. An unknown value returns the list of valid ones.
 
-Amounts are decimal strings in reais (`"551097.00"`), so no rounding happens on the way. **Registro de preços** totals are maximums the city may buy up to, not payments: each award has `price_registration`, each group counts them, and every award result carries that note.
+Amounts are decimal strings in reais (`"551097.00"`), so no rounding happens on the way. **Registro de preços** (price registration) totals are maximums the city may buy up to, not payments: each award has `price_registration`, each group counts them, and every award result carries that note.
 
 ## Errors
 

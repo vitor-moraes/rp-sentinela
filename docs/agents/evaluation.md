@@ -91,7 +91,7 @@ The plan was `query_awards`, `get_act`, `search_news`, `get_article`. The path i
 | 3 | `gazette.get_act` `{act_id: 1459}` | ok | incorrect |
 
 The plan also had `news.get_article`, which was never called, because the search returned nothing. Two things went wrong here:
-- **The news window was too narrow.** The planner passed the acts' window (09/11 to 13/11) to the news search. The article the reference expects, "6 bairros de Ribeirão podem ficar sem água", is dated 11/12, so it was out of range. The judge marked `get_act` as `incorrect` for the act it chose; the wider problem is that the window was copied from the other question.
+- **The news window was too narrow.** The planner passed the acts' window (09/11 to 13/11) to the news search. The article the reference expects, "6 bairros de Ribeirão podem ficar sem água" (six neighbourhoods of Ribeirão may go without water), is dated 11/12, so it was out of range. The judge marked `get_act` as `incorrect` for the act it chose; the wider problem is that the window was copied from the other question.
 - **The answer did not follow the results.** It said no news about water was found, which the wider search would have contradicted, and it cited the hearing act (1459) without mentioning it as the most relevant one.
 
 This run is the clearest evidence for the planner's prompt: a question with no explicit date should not take the window of another part of the same question. The fix belongs to a later change, compared through this report.

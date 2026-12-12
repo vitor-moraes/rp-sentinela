@@ -58,7 +58,7 @@ gather → write → score → review ─┬─ approve → publish → END
 |---|---|---|
 | `short_sentences` | code | average ≤ 25 words per sentence and no sentence > 40 |
 | `length` | code | 80 to 300 words |
-| `citations` | code | every paragraph or item has a `[notícia N]` and every N is in the material |
+| `citations` | code | every paragraph or item has a `[article N]` and every N is in the material |
 | `opening` | judge | the first sentence states the main point of the period |
 | `plain_language` | judge | acronyms explained on first use, no unexplained jargon, no opinion or editorial adjectives |
 

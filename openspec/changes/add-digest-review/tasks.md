@@ -20,7 +20,7 @@
 ## 4. Workflow
 
 - [x] 4.1 Gather through the gateway (`topics.topic_items`, then `news.get_article` for up to 15 articles cut to 2,000 characters); `empty` when there are none; tests with fake servers
-- [x] 4.2 Writer and rewrite prompts (Portuguese, `[notícia N]` citations, untrusted blocks, the refusal reason in the rewrite); `DIGEST_MODEL` setting
+- [x] 4.2 Writer and rewrite prompts (English, `[article N]` citations, untrusted blocks, the refusal reason in the rewrite); `DIGEST_MODEL` setting
 - [x] 4.3 The graph with `interrupt` at review: approve publishes with an approval, first refusal rewrites, second refusal ends as `refused`; `digest_runs` kept up to date; tests with fake models and an in-memory checkpointer
 - [x] 4.4 The Postgres checkpointer, and a test that pauses in one graph instance and resumes in another (skipped without a database)
 
@@ -45,7 +45,7 @@
 - [x] 9.1 Migration `0008` adds `title` and `subtitle` to `digests`; the writer returns a title, a subtitle and a body; `publish_digest` requires both
 - [x] 9.2 The review shows the title, subtitle and period before the text
 - [x] 9.3 The digest guide, the commands and the MCP tool docs describe the header; the notebook gate call passes the new fields
-- [x] 9.4 The judge runs three times and takes the majority; acronyms are checked by code
+- [x] 9.4 The judge is called once per digest; an unreadable reply fails both judge criteria with the reason
 
 ## 8. Check on real data
 

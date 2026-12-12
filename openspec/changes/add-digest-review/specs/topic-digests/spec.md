@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Digest workflow
-A digest run SHALL gather the news articles labeled with one topic in a window of at most 31 days, write a summary in Portuguese that cites articles as `[notícia N]`, score it, and pause for review before anything is published. A run with no articles SHALL end without writing or reviewing anything.
+A digest run SHALL gather the news articles labeled with one topic in a window of at most 31 days, write a summary in English that cites articles as `[article N]`, score it, and pause for review before anything is published. A run with no articles SHALL end without writing or reviewing anything.
 
 #### Scenario: A run pauses for review
 - **WHEN** a digest is started for `health` over a window with articles
@@ -22,7 +22,7 @@ The summary SHALL be scored from 0 to 5 as the number of five readability criter
 Three criteria SHALL be measured by code: `short_sentences` (an average of at most 25 words per sentence and no sentence over 40 words), `length` (between 80 and 300 words) and `citations` (every paragraph or list item cites at least one article, and every citation names an article in the material).
 
 #### Scenario: Invalid citation
-- **WHEN** a summary cites `[notícia 999]`, which is not in the material
+- **WHEN** a summary cites `[article 999]`, which is not in the material
 - **THEN** the `citations` criterion fails and its reason names the id
 
 #### Scenario: Long sentence

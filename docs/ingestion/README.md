@@ -102,7 +102,7 @@ The feed at `NEWS_FEED_URL` lists the latest stories, about 50 at a time. For ea
 3. Splits the text into chunks and creates the embeddings through OpenRouter.
 4. Stores the article and its chunks in one transaction. A failed article is reported with its `guid` and the reason, and the run continues.
 
-Site furniture lines are dropped before the text is stored: "Leia mais" and "Veja também" blocks, photo credits (`Foto:`), the tip-line sentence and the WordPress footer (`O post … apareceu primeiro em…`). The rest of the story is kept as it is.
+Site furniture lines are dropped before the text is stored: the "Leia mais" (read more) and "Veja também" (see also) blocks, photo credits (`Foto:`, photo), the tip-line sentence and the WordPress footer (`O post … apareceu primeiro em…`, the post first appeared on…). The rest of the story is kept as it is.
 
 News articles are labeled with the same six topics as acts, with a press prompt, before each article is stored. Articles stored before that, or labeled with an older classifier version, are labeled in place by `make label-news`. If a site change adds a new footer pattern, add it to `drop_footer` and run `make reclean-news`, which updates only the articles that change.
 
@@ -120,8 +120,8 @@ Tender award acts (EDITAL DE ADJUDICAÇÃO) also become rows in `awards` (one pe
 For each award, the pipeline stores:
 
 - the tender details printed above the tables: modality, tender number (e.g. `0127/2026`), process number, object and buyer;
-- the signing date, read from the closing line (`Ribeirão Preto, 09 de Novembro de 2026.`), which can be a few days before the edition;
-- `price_registration`: true when the object starts with *Registro de preços*. Such totals are **maximums**, not payments: the city hall may buy less or nothing;
+- the signing date, read from the closing line (`Ribeirão Preto, 09 de Novembro de 2026.`, the date format used in the gazette), which can be a few days before the edition;
+- `price_registration`: true when the object starts with *Registro de preços* (price registration). Such totals are **maximums**, not payments: the city hall may buy less or nothing;
 - the supplier's name, with any real CPF masked as `[CPF]`. A microempreendedor individual (MEI) keeps the number before its name, which is the root of its CNPJ, as printed. Its CNPJ is stored as 14 digits, along with its declared total (VALOR EMPRESA);
 - `totals_match`: false when the item totals do not add up to that total. The award is still stored.
 

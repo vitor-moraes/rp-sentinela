@@ -1,10 +1,10 @@
 # Glossary
 
-Terms from the Ribeirão Preto Official Gazette (Diário Oficial) and Brazilian public procurement that appear in the sources. Many have no exact equivalent in the United States, so the "closest US idea" column is a rough orientation only, not a translation.
+Terms from the Ribeirão Preto Official Gazette (Diário Oficial) and Brazilian public procurement that appear in the sources. The terms stay in Portuguese because that is how they are written in the gazette. Many have no exact equivalent in the United States, so the "closest US idea" column is a rough orientation only, not a translation.
 
 Legal reference used in the text:
 
-- **Lei 14.133/2021**: the general public procurement law (licitações e contratos administrativos). It covers all tenders, including pregão.
+- **Lei 14.133/2021**: the general public procurement law (licitações e contratos administrativos, the Brazilian law on public tenders and contracts). It covers all tenders, including pregão.
 
 ---
 
@@ -14,7 +14,7 @@ Legal reference used in the text:
 |------|---------|-------------------------|
 | **Licitação** | The formal process a government body must follow to choose a supplier, so that purchases are public and competitive. | Public procurement / sealed bidding |
 | **Edital** | The official notice that opens a tender. It states the object, the rules, the deadlines and the requirements. Awards and approvals are also published as editais (EDITAL DE ADJUDICAÇÃO, EDITAL DE HOMOLOGAÇÃO). | Solicitation / invitation for bids (IFB) |
-| **Objeto** | What is being bought or hired, as described in the edital, e.g. "aquisição de hortifruti". | Scope of work / subject of the solicitation |
+| **Objeto** | What is being bought or hired, as described in the edital, e.g. "aquisição de hortifruti" (purchase of fruit and vegetables). | Scope of work / subject of the solicitation |
 | **Pregão** | A tender type for common goods and services, decided by price. The bidders compete and the lowest valid price wins. The electronic form (pregão eletrônico) runs on an online platform. | Reverse auction |
 | **Pregoeiro** | The public officer who runs a pregão: receives the bids, checks the best offer and decides the bidding phase. | Contracting officer running the auction |
 | **Lote** | A group of items bought together under one line in the tender. A pregão can have several lots, and each lot can have a different winner. | Line item / contract line |
@@ -33,7 +33,7 @@ Legal reference used in the text:
 Both come after the bids, and both are published in the gazette. They answer different questions:
 
 - **Adjudicação (award):** "Who won?" The authority names the winning company for the object or each lot, based on the bids. In the gazette this is the **EDITAL DE ADJUDICAÇÃO**, which lists the lots, items, quantities, unit prices, totals and the CNPJ of each winner.
-- **Homologação (approval):** "Is the process valid and approved?" A higher authority confirms that the tender was conducted correctly and approves the result, including the adjudication. In the gazette this is the **EDITAL DE HOMOLOGAÇÃO**. It refers back to the adjudication ("conforme especificado no Edital de Adjudicação").
+- **Homologação (approval):** "Is the process valid and approved?" A higher authority confirms that the tender was conducted correctly and approves the result, including the adjudication. In the gazette this is the **EDITAL DE HOMOLOGAÇÃO**. It refers back to the adjudication ("conforme especificado no Edital de Adjudicação", as specified in the Adjudication Notice).
 
 In short: adjudication picks the winner, and homologation approves the process. A contract is normally signed only after homologation.
 
@@ -85,7 +85,7 @@ For example, a pregão for school food could have an EDITAL DE ADJUDICAÇÃO lis
 | **Poder Legislativo** | The city council (Câmara Municipal). | City council |
 | **Administração direta** | Secretariats and departments that belong directly to the municipality. | City departments |
 | **Administração indireta** | Bodies with their own legal identity, such as foundations and companies owned by the city. | Authorities / public corporations |
-| **Secretaria Municipal** | A municipal department, e.g. Secretaria Municipal de Educação. | City department |
+| **Secretaria Municipal** | A municipal department, e.g. Secretaria Municipal de Educação (Education). | City department |
 | **Fundação** | A foundation owned by the city, e.g. Fundação Hospital Santa Lydia. | Public foundation |
 | **Autarquia** | A public body with its own administration and budget. | Public authority / agency |
 | **Companhia / sociedade de economia mista** | A company where the city is a major shareholder, e.g. CODERP. | Government-owned corporation |
@@ -119,7 +119,7 @@ For example, a pregão for school food could have an EDITAL DE ADJUDICAÇÃO lis
 | **Inscrição estadual** | A company's state tax registration number. | Not personal data. |
 | **Processo** / **Processo administrativo** | The internal file number that tracks a procedure (e.g. Processo nº 123456/2026). Different from the pregão number. | Public reference. |
 | **Processo administrativo disciplinar (PAD)** | A disciplinary investigation against a public servant. | Personnel act. |
-| **Matrícula / cargo / nomeação / exoneração** | Appointment, dismissal and job-related terms for public servants. | Personnel acts. |
+| **Matrícula / cargo / nomeação / exoneração** | Appointment, dismissal and job-related terms for public servants (registration number, post, appointment, dismissal). | Personnel acts. |
 
 ---
 

@@ -75,7 +75,7 @@ The gateway answers `unavailable` for a server that is down (see [gateway](../mc
 
 ## Citations
 
-The executor cites `[ato <id>]` for acts and `[notícia <id>]` for articles, one id per bracket, using only ids from the results. Grouped forms the model sometimes writes anyway, such as `[atos 1464, 1466 e 1467]`, are split and checked id by id. After the answer, every citation is checked against the ids that appeared in `ok` results; the ones that did not are listed as invalid citations. The answer itself is not changed.
+The executor cites `[ato <id>]` for acts and `[notícia <id>]` for articles (Portuguese for act and news), one id per bracket, using only ids from the results. Grouped forms the model sometimes writes anyway, such as `[atos 1464, 1466 e 1467]`, are split and checked id by id. After the answer, every citation is checked against the ids that appeared in `ok` results; the ones that did not are listed as invalid citations. The answer itself is not changed.
 
 ## Trajectory
 
