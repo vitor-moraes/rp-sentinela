@@ -85,14 +85,14 @@ def answer(question: str, sources: list[Source], model: BaseChatModel | None = N
 def describe(result: Answer) -> dict[str, object]:
     """Span attributes for an answered question; text only when content capture is on."""
     attributes: dict[str, object] = {
-        "rag.sources": len(result.sources),
-        "rag.cited": result.cited,
-        "rag.abstained": result.abstained,
+        "sentinela.sources": len(result.sources),
+        "sentinela.cited": result.cited,
+        "sentinela.abstained": result.abstained,
         "gen_ai.usage.input_tokens": result.usage.get("input_tokens"),
         "gen_ai.usage.output_tokens": result.usage.get("output_tokens"),
     }
     if telemetry.capture_content():
-        attributes["rag.answer"] = result.text
+        attributes["sentinela.answer"] = result.text
     return attributes
 
 
@@ -100,17 +100,17 @@ def ask(
     question: str, k: int | None = None, mode: Mode | None = None,
     rerank: bool | None = None, top_n: int | None = None,
 ) -> Answer:
-    """Retrieve and answer in one call: one ``rag.ask`` trace."""
+    """Retrieve and answer in one call: one ``sentinela.ask`` trace."""
     settings = get_settings()
     mode = mode or settings.retrieval_mode
     rerank = settings.rerank_enabled if rerank is None else rerank
     attributes = {
-        "rag.source": "gazette", "rag.mode": mode, "rag.k": k or settings.retrieval_k,
-        "rag.rerank.enabled": rerank,
+        "sentinela.source": "gazette", "sentinela.mode": mode, "sentinela.k": k or settings.retrieval_k,
+        "sentinela.rerank.enabled": rerank,
     }  # fmt: skip
     if telemetry.capture_content():
-        attributes["rag.question"] = question
-    with telemetry.root_span("rag.ask", **attributes) as root:
+        attributes["sentinela.question"] = question
+    with telemetry.root_span("sentinela.ask", **attributes) as root:
         with db.connect() as conn:
             sources = retrieve(
                 conn, OpenRouterEmbeddings(settings), question, k, mode=mode,
@@ -118,7 +118,7 @@ def ask(
             )  # fmt: skip
         result = answer(question, sources)
         telemetry.set_attributes(root.span, describe(result))
-    labels = {"rag.mode": mode, "rag.source": "gazette"}
+    labels = {"sentinela.mode": mode, "sentinela.source": "gazette"}
     telemetry.question_duration.record(root.duration_s, labels)
     telemetry.question_cost.record(root.cost_usd, labels)
     result.trace_id = root.trace_id

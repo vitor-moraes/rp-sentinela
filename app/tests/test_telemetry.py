@@ -68,7 +68,7 @@ def llm_result(cost=0.001):
 
 
 def test_root_span_sums_the_cost_of_calls_inside_it():
-    with telemetry.root_span("rag.ask", **{"rag.mode": "hybrid", "rag.unset": None}) as root:
+    with telemetry.root_span("sentinela.ask", **{"sentinela.mode": "hybrid", "sentinela.unset": None}) as root:
         with telemetry.span("step") as step:
             telemetry.record_model_call(step, operation="chat", model="m", duration_s=0.1, cost_usd=0.002)
         with telemetry.span("other") as other:
@@ -77,11 +77,11 @@ def test_root_span_sums_the_cost_of_calls_inside_it():
     assert root.cost_usd == pytest.approx(0.0025)
     assert root.trace_id and len(root.trace_id) == 32
     spans = spans_by_name()
-    attrs = spans["rag.ask"].attributes
-    assert attrs["rag.cost_usd.total"] == pytest.approx(0.0025)
-    assert attrs["rag.mode"] == "hybrid" and "rag.unset" not in attrs
-    assert "rag.duration_s" in attrs
-    assert spans["step"].parent.span_id == spans["rag.ask"].context.span_id
+    attrs = spans["sentinela.ask"].attributes
+    assert attrs["sentinela.cost_usd.total"] == pytest.approx(0.0025)
+    assert attrs["sentinela.mode"] == "hybrid" and "sentinela.unset" not in attrs
+    assert "sentinela.duration_s" in attrs
+    assert spans["step"].parent.span_id == spans["sentinela.ask"].context.span_id
 
 
 def test_root_span_starts_a_new_trace_even_inside_another_span():
@@ -95,9 +95,9 @@ def test_root_span_starts_a_new_trace_even_inside_another_span():
 
 def test_an_exception_sets_the_error_status_and_is_reraised():
     with pytest.raises(ValueError):
-        with telemetry.span("rag.search.vector"):
+        with telemetry.span("sentinela.search.vector"):
             raise ValueError("boom")
-    span = spans_by_name()["rag.search.vector"]
+    span = spans_by_name()["sentinela.search.vector"]
     assert span.status.status_code is StatusCode.ERROR
     assert span.events[0].name == "exception"
 
@@ -122,7 +122,7 @@ def test_setup_is_off_without_a_collector(monkeypatch):
 
 def test_callback_records_genai_attributes_tokens_and_cost():
     handler = TelemetryCallback("vendor/model-1")
-    with telemetry.root_span("rag.ask") as root:
+    with telemetry.root_span("sentinela.ask") as root:
         handler.on_chat_model_start({}, [], run_id="run-1")
         handler.on_llm_end(llm_result(), run_id="run-1")
 
@@ -130,7 +130,7 @@ def test_callback_records_genai_attributes_tokens_and_cost():
     assert attrs["gen_ai.operation.name"] == "chat"
     assert attrs["gen_ai.request.model"] == "vendor/model-1"
     assert attrs["gen_ai.usage.input_tokens"] == 10 and attrs["gen_ai.usage.output_tokens"] == 5
-    assert attrs["rag.cost_usd"] == 0.001
+    assert attrs["sentinela.cost_usd"] == 0.001
     assert list(attrs["gen_ai.response.finish_reasons"]) == ["stop"]
     assert root.cost_usd == pytest.approx(0.001)
     tokens = {p.attributes["gen_ai.token.type"] for p in metric_points("gen_ai.client.token.usage")}
@@ -141,7 +141,7 @@ def test_callback_without_cost_still_records_the_call():
     handler = TelemetryCallback("m")
     handler.on_chat_model_start({}, [], run_id="run-2")
     handler.on_llm_end(llm_result(cost=None), run_id="run-2")
-    assert "rag.cost_usd" not in spans_by_name()["chat m"].attributes
+    assert "sentinela.cost_usd" not in spans_by_name()["chat m"].attributes
     assert usage_cost({"token_usage": {}}) is None
 
 
@@ -155,10 +155,10 @@ def test_callback_error_ends_the_span_with_error_status():
 def test_callbacks_on_the_model_reach_composed_runnables():
     # with_structured_output (the judge) is the model composed with a parser, like this.
     model = GenericFakeChatModel(messages=iter([AIMessage("oi")]), callbacks=[TelemetryCallback("fake")])
-    with telemetry.span("rag.judge.groundedness"):
+    with telemetry.span("sentinela.judge.groundedness"):
         assert (model | StrOutputParser()).invoke("pergunta") == "oi"
     spans = spans_by_name()
-    assert spans["chat fake"].parent.span_id == spans["rag.judge.groundedness"].context.span_id
+    assert spans["chat fake"].parent.span_id == spans["sentinela.judge.groundedness"].context.span_id
 
 
 # --- embeddings -------------------------------------------------------------------
@@ -187,7 +187,7 @@ def test_embeddings_make_one_span_per_batch_with_cost():
     assert vectors.shape == (3, 4)
     assert [len(c) for c in api.calls] == [2, 1]
     batches = [s for s in SPANS.get_finished_spans() if s.name.startswith("embeddings")]
-    assert [s.attributes["rag.inputs"] for s in batches] == [2, 1]
+    assert [s.attributes["sentinela.inputs"] for s in batches] == [2, 1]
     assert batches[0].attributes["gen_ai.usage.input_tokens"] == 6
     assert root.cost_usd == pytest.approx(0.0003)
 
@@ -214,7 +214,7 @@ def test_ask_makes_one_trace_with_retrieval_and_the_answer_call(monkeypatch, cap
         yield None
 
     def fake_retrieve(conn, embeddings, question, k, mode, rerank=None, top_n=None):
-        with telemetry.span("rag.retrieve"):
+        with telemetry.span("sentinela.retrieve"):
             return [fake_source()]
 
     model = GenericFakeChatModel(messages=iter([AIMessage("Maria [1].")]), callbacks=[TelemetryCallback("fake")])
@@ -226,14 +226,14 @@ def test_ask_makes_one_trace_with_retrieval_and_the_answer_call(monkeypatch, cap
     result = answer_module.ask("Quem foi nomeada?")
 
     spans = spans_by_name()
-    root = spans["rag.ask"]
+    root = spans["sentinela.ask"]
     assert root.parent is None
-    assert {spans["rag.retrieve"].parent.span_id, spans["chat fake"].parent.span_id} == {root.context.span_id}
-    assert root.attributes["rag.source"] == "gazette"
-    assert root.attributes["rag.sources"] == 1 and list(root.attributes["rag.cited"]) == [1]
-    assert root.attributes["rag.abstained"] is False
-    assert ("rag.question" in root.attributes) is capture
-    assert ("rag.answer" in root.attributes) is capture
+    assert {spans["sentinela.retrieve"].parent.span_id, spans["chat fake"].parent.span_id} == {root.context.span_id}
+    assert root.attributes["sentinela.source"] == "gazette"
+    assert root.attributes["sentinela.sources"] == 1 and list(root.attributes["sentinela.cited"]) == [1]
+    assert root.attributes["sentinela.abstained"] is False
+    assert ("sentinela.question" in root.attributes) is capture
+    assert ("sentinela.answer" in root.attributes) is capture
     assert result.trace_id == format(root.context.trace_id, "032x")
 
 
@@ -261,12 +261,12 @@ def test_prepare_acts_records_the_gazette_steps_and_counts(monkeypatch):
     prepared = pipeline.prepare_acts("edition.pdf", ZeroEmbeddings())
 
     spans = spans_by_name()
-    assert spans["parse"].attributes["rag.pages"] == 2
-    assert spans["split_acts"].attributes["rag.acts"] == 2
-    assert spans["prepare_acts"].attributes["rag.cpfs_masked"] == 1
-    assert spans["prepare_acts"].attributes["rag.chunks"] == sum(len(p.chunks) for p in prepared)
-    assert spans["prepare_acts"].attributes["rag.awards"] == 0
-    assert spans["prepare_acts"].attributes["rag.award_acts_failed"] == 0
+    assert spans["parse"].attributes["sentinela.pages"] == 2
+    assert spans["split_acts"].attributes["sentinela.acts"] == 2
+    assert spans["prepare_acts"].attributes["sentinela.cpfs_masked"] == 1
+    assert spans["prepare_acts"].attributes["sentinela.chunks"] == sum(len(p.chunks) for p in prepared)
+    assert spans["prepare_acts"].attributes["sentinela.awards"] == 0
+    assert spans["prepare_acts"].attributes["sentinela.award_acts_failed"] == 0
 
 
 def _counter_points(name: str) -> dict[tuple, int]:
@@ -287,10 +287,10 @@ def test_award_metrics_count_parsed_failed_and_stored_awards():
         {"award_acts_parsed": 7, "award_acts_failed": 1, "awards": 41}, "gazette"
     )  # fmt: skip
 
-    outcomes = _counter_points("rag.ingest.award_acts")
-    assert outcomes[(("rag.outcome", "parsed"), ("rag.source", "gazette"))] >= 7
-    assert outcomes[(("rag.outcome", "failed"), ("rag.source", "gazette"))] >= 1
-    assert _counter_points("rag.ingest.awards")[(("rag.source", "gazette"),)] >= 41
+    outcomes = _counter_points("sentinela.ingest.award_acts")
+    assert outcomes[(("sentinela.outcome", "parsed"), ("sentinela.source", "gazette"))] >= 7
+    assert outcomes[(("sentinela.outcome", "failed"), ("sentinela.source", "gazette"))] >= 1
+    assert _counter_points("sentinela.ingest.awards")[(("sentinela.source", "gazette"),)] >= 41
 
 
 def test_an_act_without_award_header_is_not_counted_as_award_act(monkeypatch):
@@ -299,12 +299,12 @@ def test_an_act_without_award_header_is_not_counted_as_award_act(monkeypatch):
         Line(page=1, text="Nomeia FULANO para o cargo.", size=6.8, bold=False, centered=False),
     ]
     monkeypatch.setattr(pipeline, "parse_pdf", lambda pdf: lines)
-    before = dict(_counter_points("rag.ingest.award_acts"))
+    before = dict(_counter_points("sentinela.ingest.award_acts"))
 
     prepared = pipeline.prepare_acts("edition.pdf", ZeroEmbeddings())
 
     assert not any(p.award_table for p in prepared)
-    assert _counter_points("rag.ingest.award_acts") == before
+    assert _counter_points("sentinela.ingest.award_acts") == before
 
 
 # --- reranking -------------------------------------------------------------------
@@ -336,14 +336,14 @@ def test_rerank_span_records_candidates_acts_and_model(monkeypatch):
     retrieval.retrieve(Conn(), None, "q", rerank=True, top_n=2, reranker=Scorer())
 
     spans = spans_by_name()
-    rerank = spans["rag.rerank"].attributes
-    assert rerank["rag.rerank.candidates"] == 4
-    assert rerank["rag.rerank.acts_before"] == 4
-    assert rerank["rag.rerank.acts_kept"] == 2
-    assert rerank["rag.rerank.model"]
-    assert spans["rag.rerank"].parent.span_id == spans["rag.retrieve"].context.span_id
-    assert spans["rag.retrieve"].attributes["rag.rerank.enabled"] is True
-    assert spans["rag.retrieve"].attributes["rag.rerank.top_n"] == 2
+    rerank = spans["sentinela.rerank"].attributes
+    assert rerank["sentinela.rerank.candidates"] == 4
+    assert rerank["sentinela.rerank.acts_before"] == 4
+    assert rerank["sentinela.rerank.acts_kept"] == 2
+    assert rerank["sentinela.rerank.model"]
+    assert spans["sentinela.rerank"].parent.span_id == spans["sentinela.retrieve"].context.span_id
+    assert spans["sentinela.retrieve"].attributes["sentinela.rerank.enabled"] is True
+    assert spans["sentinela.retrieve"].attributes["sentinela.rerank.top_n"] == 2
 
 
 def test_mcp_tool_call_is_a_root_span_with_args_results_and_errors():
@@ -353,7 +353,7 @@ def test_mcp_tool_call_is_a_root_span_with_args_results_and_errors():
     from sentinela.mcp_servers.gazette import Gazette, traced
 
     def fake_retrieve(conn, embeddings, question, **kwargs):
-        with telemetry.span("rag.retrieve"):
+        with telemetry.span("sentinela.retrieve"):
             return [
                 Source(1, "edital", "EDITAL", None, day(2026, 11, 10), "12.518", 11, "t"),
                 Source(2, "edital", "EDITAL", None, day(2026, 11, 10), "12.518", 12, "t"),
@@ -363,7 +363,7 @@ def test_mcp_tool_call_is_a_root_span_with_args_results_and_errors():
     search = traced("search_acts")(gazette.search_acts)
     search("Quem venceu?", act_type="edital")
     spans = spans_by_name()
-    root, child = spans["mcp.tool search_acts"], spans["rag.retrieve"]
+    root, child = spans["mcp.tool search_acts"], spans["sentinela.retrieve"]
     assert root.attributes["mcp.tool.name"] == "search_acts"
     assert root.attributes["mcp.arg.act_type"] == "edital"
     assert root.attributes["mcp.results"] == 2

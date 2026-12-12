@@ -7,26 +7,37 @@ import sys
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
+INITIALIZE = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+    "protocolVersion": "2025-06-18", "capabilities": {},
+    "clientInfo": {"name": "test", "version": "0"},
+}}  # fmt: skip
+TOOLS_LIST = {"jsonrpc": "2.0", "id": 2, "method": "tools/list"}
 
 
 def test_stdout_carries_only_protocol_messages():
-    requests = [
-        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
-            "protocolVersion": "2025-06-18", "capabilities": {},
-            "clientInfo": {"name": "test", "version": "0"},
-        }},  # fmt: skip
-        {"jsonrpc": "2.0", "method": "notifications/initialized"},
-        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
-    ]
-    stdin = "".join(json.dumps(r) + "\n" for r in requests)
     env = {**os.environ, "TELEMETRY_ENABLED": "false"}
-    proc = subprocess.run(
+    proc = subprocess.Popen(
         [sys.executable, "-m", "sentinela.mcp_servers.gazette"],
-        input=stdin, capture_output=True, text=True, cwd=APP, env=env, timeout=60,
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=True, cwd=APP, env=env,
     )  # fmt: skip
-    lines = [line for line in proc.stdout.splitlines() if line.strip()]
-    assert lines, proc.stderr
-    messages = [json.loads(line) for line in lines]  # every line must be JSON
+    messages = []
+    try:
+        # One request at a time, and stdin stays open until the tool list has arrived:
+        # closing it earlier lets the server exit before it answers.
+        for request in (INITIALIZE, TOOLS_LIST):
+            proc.stdin.write(json.dumps(request) + "\n")
+            proc.stdin.flush()
+            line = proc.stdout.readline()
+            assert line, proc.stderr.read()
+            messages.append(json.loads(line))  # every stdout line must be JSON
+        proc.stdin.close()
+        rest = proc.stdout.read()
+        assert all(line.strip() == "" or json.loads(line) for line in rest.splitlines())
+    finally:
+        proc.stdin.close()
+        proc.wait(timeout=30)
+
     assert all(m.get("jsonrpc") == "2.0" for m in messages)
-    tools = next(m for m in messages if m.get("id") == 2)["result"]["tools"]
+    tools = messages[1]["result"]["tools"]
     assert {t["name"] for t in tools} == {"search_acts", "get_act", "list_acts", "query_awards"}

@@ -110,10 +110,10 @@ def run(questions_path: Path, k: int, mode: Mode, rerank: bool = False, top_n: i
         for q in load_questions(questions_path):
             started = time.monotonic()
             with telemetry.root_span(
-                "rag.eval.question",
+                "sentinela.eval.question",
                 **{"eval.run_id": run_id, "eval.question_id": q.id, "eval.answerable": q.answerable,
-                   "rag.source": "gazette", "rag.mode": mode, "rag.k": k,
-                   "rag.rerank.enabled": rerank, "rag.rerank.top_n": top_n if rerank else None},
+                   "sentinela.source": "gazette", "sentinela.mode": mode, "sentinela.k": k,
+                   "sentinela.rerank.enabled": rerank, "sentinela.rerank.top_n": top_n if rerank else None},
             ) as root:  # fmt: skip
                 sources = retrieve(
                     conn, embeddings, q.question, k, mode=mode, rerank=rerank, top_n=top_n
@@ -132,7 +132,7 @@ def run(questions_path: Path, k: int, mode: Mode, rerank: bool = False, top_n: i
                 telemetry.set_attributes(root.span, {
                     "eval.context_relevance": ctx.value, "eval.groundedness": grd.value,
                     "eval.answer_relevance": rel.value, "eval.expected_act_rank": rank,
-                    "rag.sources": len(sources), "rag.abstained": result.abstained,
+                    "sentinela.sources": len(sources), "sentinela.abstained": result.abstained,
                 })  # fmt: skip
             results.append(
                 {

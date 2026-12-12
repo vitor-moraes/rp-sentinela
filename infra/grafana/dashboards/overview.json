@@ -22,10 +22,10 @@
           "uid": "prometheus"
         },
         "query": {
-          "query": "label_values(rag_source)",
+          "query": "label_values(sentinela_source)",
           "refId": "src"
         },
-        "definition": "label_values(rag_source)",
+        "definition": "label_values(sentinela_source)",
         "includeAll": true,
         "multi": true,
         "current": {
@@ -72,7 +72,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum (max_over_time(rag_question_duration_seconds_count{rag_source=~\"$source\"}[$__range]))",
+          "expr": "sum (max_over_time(sentinela_question_duration_seconds_count{sentinela_source=~\"$source\"}[$__range]))",
           "instant": true
         }
       ],
@@ -119,7 +119,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.5, sum by (le) (max_over_time(rag_question_duration_seconds_bucket{rag_source=~\"$source\"}[$__range])))",
+          "expr": "histogram_quantile(0.5, sum by (le) (max_over_time(sentinela_question_duration_seconds_bucket{sentinela_source=~\"$source\"}[$__range])))",
           "instant": true
         }
       ],
@@ -167,7 +167,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (max_over_time(rag_question_duration_seconds_bucket{rag_source=~\"$source\"}[$__range])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (max_over_time(sentinela_question_duration_seconds_bucket{sentinela_source=~\"$source\"}[$__range])))",
           "instant": true
         }
       ],
@@ -215,7 +215,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum (max_over_time(rag_question_cost_USD_sum{rag_source=~\"$source\"}[$__range])) / sum (max_over_time(rag_question_cost_USD_count{rag_source=~\"$source\"}[$__range]))",
+          "expr": "sum (max_over_time(sentinela_question_cost_USD_sum{sentinela_source=~\"$source\"}[$__range])) / sum (max_over_time(sentinela_question_cost_USD_count{sentinela_source=~\"$source\"}[$__range]))",
           "instant": true
         }
       ],
@@ -275,7 +275,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (gen_ai_request_model, gen_ai_operation_name) (max_over_time(rag_llm_cost_USD_total[$__range]))",
+          "expr": "sum by (gen_ai_request_model, gen_ai_operation_name) (max_over_time(sentinela_llm_cost_USD_total[$__range]))",
           "instant": true,
           "legendFormat": "{{gen_ai_request_model}} ({{gen_ai_operation_name}})"
         }
@@ -430,7 +430,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (eval_metric) (max_over_time(rag_eval_score_sum[$__range])) / sum by (eval_metric) (max_over_time(rag_eval_score_count[$__range]))",
+          "expr": "sum by (eval_metric) (max_over_time(sentinela_eval_score_sum[$__range])) / sum by (eval_metric) (max_over_time(sentinela_eval_score_count[$__range]))",
           "instant": true,
           "legendFormat": "{{eval_metric}}"
         }
@@ -480,7 +480,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum (max_over_time(rag_eval_score_count[$__range]))",
+          "expr": "sum (max_over_time(sentinela_eval_score_count[$__range]))",
           "instant": true
         }
       ],
@@ -527,7 +527,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum (max_over_time(rag_llm_cost_USD_total{rag_entrypoint=\"eval\"}[$__range]))",
+          "expr": "sum (max_over_time(sentinela_llm_cost_USD_total{sentinela_entrypoint=\"eval\"}[$__range]))",
           "instant": true
         }
       ],
@@ -587,9 +587,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (rag_source, rag_status) (max_over_time(rag_ingest_documents_total{rag_source=~\"$source\"}[$__range]))",
+          "expr": "sum by (sentinela_source, sentinela_status) (max_over_time(sentinela_ingest_documents_total{sentinela_source=~\"$source\"}[$__range]))",
           "instant": true,
-          "legendFormat": "{{rag_source}} {{rag_status}}"
+          "legendFormat": "{{sentinela_source}} {{sentinela_status}}"
         }
       ],
       "fieldConfig": {
@@ -634,7 +634,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum (max_over_time(rag_ingest_chunks_total{rag_source=~\"$source\"}[$__range]))",
+          "expr": "sum (max_over_time(sentinela_ingest_chunks_total{sentinela_source=~\"$source\"}[$__range]))",
           "instant": true
         }
       ],
@@ -681,7 +681,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "histogram_quantile(0.95, sum by (le) (max_over_time(rag_ingest_duration_seconds_bucket{rag_source=~\"$source\"}[$__range])))",
+          "expr": "histogram_quantile(0.95, sum by (le) (max_over_time(sentinela_ingest_duration_seconds_bucket{sentinela_source=~\"$source\"}[$__range])))",
           "instant": true
         }
       ],
@@ -729,9 +729,9 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (rag_outcome) (max_over_time(rag_ingest_award_acts_total{rag_source=~\"$source\"}[$__range]))",
+          "expr": "sum by (sentinela_outcome) (max_over_time(sentinela_ingest_award_acts_total{sentinela_source=~\"$source\"}[$__range]))",
           "instant": true,
-          "legendFormat": "{{rag_outcome}}"
+          "legendFormat": "{{sentinela_outcome}}"
         }
       ],
       "fieldConfig": {
@@ -806,7 +806,7 @@
           },
           "queryType": "traceql",
           "limit": 50,
-          "query": "{name=\"rag.ask\" || name=\"rag.eval.question\" || name=\"ingest.document\"}"
+          "query": "{name=\"sentinela.ask\" || name=\"sentinela.eval.question\" || name=\"ingest.document\"}"
         }
       ]
     }

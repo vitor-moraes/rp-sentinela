@@ -30,8 +30,8 @@ from sentinela.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-tracer = trace.get_tracer("rag")
-meter = metrics.get_meter("rag")
+tracer = trace.get_tracer("sentinela")
+meter = metrics.get_meter("sentinela")
 
 # Bucket boundaries sized for this project (the defaults suit milliseconds, not USD or seconds).
 SECONDS = [0.05, 0.1, 0.25, 0.5, 1, 2, 3, 5, 8, 13, 20, 30, 60, 120, 300, 600, 1200]
@@ -48,29 +48,29 @@ _token_usage = meter.create_histogram(
     "gen_ai.client.token.usage", unit="{token}", description="Tokens per model call",
     explicit_bucket_boundaries_advisory=TOKENS,
 )
-_llm_cost = meter.create_counter("rag.llm.cost", unit="USD", description="Cost of model calls")
+_llm_cost = meter.create_counter("sentinela.llm.cost", unit="USD", description="Cost of model calls")
 question_duration = meter.create_histogram(
-    "rag.question.duration", unit="s", description="Time to answer one question",
+    "sentinela.question.duration", unit="s", description="Time to answer one question",
     explicit_bucket_boundaries_advisory=SECONDS,
 )
 question_cost = meter.create_histogram(
-    "rag.question.cost", unit="USD", description="Model cost of one question",
+    "sentinela.question.cost", unit="USD", description="Model cost of one question",
     explicit_bucket_boundaries_advisory=USD,
 )
 eval_score = meter.create_histogram(
-    "rag.eval.score", description="RAG triad scores", explicit_bucket_boundaries_advisory=SCORES
+    "sentinela.eval.score", description="RAG triad scores", explicit_bucket_boundaries_advisory=SCORES
 )
 ingest_documents = meter.create_counter(
-    "rag.ingest.documents", unit="{document}", description="Documents by ingestion status"
+    "sentinela.ingest.documents", unit="{document}", description="Documents by ingestion status"
 )
-ingest_chunks = meter.create_counter("rag.ingest.chunks", unit="{chunk}", description="Chunks stored")
+ingest_chunks = meter.create_counter("sentinela.ingest.chunks", unit="{chunk}", description="Chunks stored")
 ingest_award_acts = meter.create_counter(
-    "rag.ingest.award_acts", unit="{act}",
+    "sentinela.ingest.award_acts", unit="{act}",
     description="Acts with an award table header, by outcome (parsed or failed)",
 )
-ingest_awards = meter.create_counter("rag.ingest.awards", unit="{award}", description="Awards stored")
+ingest_awards = meter.create_counter("sentinela.ingest.awards", unit="{award}", description="Awards stored")
 ingest_duration = meter.create_histogram(
-    "rag.ingest.duration", unit="s", description="Time to ingest one document",
+    "sentinela.ingest.duration", unit="s", description="Time to ingest one document",
     explicit_bucket_boundaries_advisory=SECONDS,
 )
 
@@ -132,7 +132,7 @@ def _resource(entrypoint: str):  # noqa: ANN202 - SDK type imported lazily
 
     settings = get_settings()
     return Resource.create(
-        {"service.name": settings.otel_service_name or settings.project_name, "rag.entrypoint": entrypoint}
+        {"service.name": settings.otel_service_name or settings.project_name, "sentinela.entrypoint": entrypoint}
     )
 
 
@@ -255,7 +255,7 @@ _current_root: contextvars.ContextVar[RootTrace | None] = contextvars.ContextVar
 def root_span(name: str, **attributes: Any) -> Iterator[RootTrace]:
     """A span that starts a new trace and sums the cost of every model call inside it.
 
-    On exit it carries ``rag.cost_usd.total`` and ``rag.duration_s``: with the status,
+    On exit it carries ``sentinela.cost_usd.total`` and ``sentinela.duration_s``: with the status,
     these are what a tail-sampling policy reads to keep slow, costly or failed traces.
     """
     started = time.monotonic()
@@ -268,8 +268,8 @@ def root_span(name: str, **attributes: Any) -> Iterator[RootTrace]:
         finally:
             _current_root.reset(token)
             root.duration_s = time.monotonic() - started
-            current.set_attribute("rag.cost_usd.total", round(root.cost_usd, 8))
-            current.set_attribute("rag.duration_s", round(root.duration_s, 3))
+            current.set_attribute("sentinela.cost_usd.total", round(root.cost_usd, 8))
+            current.set_attribute("sentinela.duration_s", round(root.duration_s, 3))
             if root._parent is not None:
                 root._parent.cost_usd += root.cost_usd
 
@@ -305,11 +305,11 @@ def record_model_call(
             "gen_ai.usage.input_tokens": input_tokens,
             "gen_ai.usage.output_tokens": output_tokens,
             "gen_ai.response.finish_reasons": [finish_reason] if finish_reason else None,
-            "rag.cost_usd": cost_usd,
+            "sentinela.cost_usd": cost_usd,
         },
     )
     labels = {
-        "gen_ai.operation.name": operation, "gen_ai.request.model": model, "rag.entrypoint": _entrypoint,
+        "gen_ai.operation.name": operation, "gen_ai.request.model": model, "sentinela.entrypoint": _entrypoint,
     }  # fmt: skip
     _op_duration.record(duration_s, labels)
     for kind, tokens in (("input", input_tokens), ("output", output_tokens)):

@@ -139,7 +139,7 @@ def search(
     mode = mode or get_settings().retrieval_mode
     since, until = _as_date(since), _as_date(until)
     query = embeddings.embed_array([question])[0]
-    with telemetry.span("rag.search.vector") as current:
+    with telemetry.span("sentinela.search.vector") as current:
         vector_rows = conn.execute(
             _VECTOR_SQL,
             {
@@ -148,26 +148,26 @@ def search(
             },
         ).fetchall()  # fmt: skip
         telemetry.set_attributes(current, {
-            "rag.hits": len(vector_rows),
-            "rag.top_score": float(vector_rows[0][0]) if vector_rows else None,
+            "sentinela.hits": len(vector_rows),
+            "sentinela.top_score": float(vector_rows[0][0]) if vector_rows else None,
         })  # fmt: skip
     if mode == "vector":
         return [_hit(r[1:], float(r[0])) for r in vector_rows]
 
-    with telemetry.span("rag.search.bm25") as current:
+    with telemetry.span("sentinela.search.bm25") as current:
         index = get_index(conn)
         keyword = index.search(question, CANDIDATES, act_type=act_type, since=since, until=until)
         telemetry.set_attributes(current, {
-            "rag.hits": len(keyword),
-            "rag.bm25.index_chunks": len(index.docs),
-            "rag.bm25.index_build_s": index.build_seconds,
+            "sentinela.hits": len(keyword),
+            "sentinela.bm25.index_chunks": len(index.docs),
+            "sentinela.bm25.index_build_s": index.build_seconds,
         })  # fmt: skip
-    with telemetry.span("rag.search.fuse") as current:
+    with telemetry.span("sentinela.search.fuse") as current:
         fused = rrf([r[1] for r in vector_rows], [chunk_id for chunk_id, _ in keyword])[:k]
         rows = {r[0]: r for r in conn.execute(_BY_IDS_SQL, ([cid for cid, _ in fused],)).fetchall()}
         hits = [_hit(rows[cid], score) for cid, score in fused if cid in rows]
         telemetry.set_attributes(current, {
-            "rag.hits": len(hits), "rag.chunk_ids": [h.chunk_id for h in hits],
+            "sentinela.hits": len(hits), "sentinela.chunk_ids": [h.chunk_id for h in hits],
         })  # fmt: skip
     return hits
 
@@ -270,7 +270,7 @@ def _rerank(
 ) -> list[Source]:
     """Rerank, group by act and cut to ``top_n``; on any failure keep the search order."""
     with telemetry.span(
-        "rag.rerank", **{"rag.rerank.model": model, "rag.rerank.candidates": len(hits)}
+        "sentinela.rerank", **{"sentinela.rerank.model": model, "sentinela.rerank.candidates": len(hits)}
     ) as current:  # fmt: skip
         ordered = hits
         if hits:
@@ -284,7 +284,7 @@ def _rerank(
         sources = group_by_act(conn, ordered)
         kept = sources[:top_n]
         telemetry.set_attributes(current, {
-            "rag.rerank.acts_before": len(sources), "rag.rerank.acts_kept": len(kept),
+            "sentinela.rerank.acts_before": len(sources), "sentinela.rerank.acts_kept": len(kept),
         })  # fmt: skip
     return kept
 
@@ -315,9 +315,9 @@ def retrieve(
     rerank = settings.rerank_enabled if rerank is None else rerank
     top_n = top_n or settings.rerank_top_n
     with telemetry.span(
-        "rag.retrieve", **{"rag.mode": mode, "rag.k": k, "rag.filter.act_type": act_type,
-                           "rag.filter.since": since, "rag.filter.until": until,
-                           "rag.rerank.enabled": rerank, "rag.rerank.top_n": top_n if rerank else None}
+        "sentinela.retrieve", **{"sentinela.mode": mode, "sentinela.k": k, "sentinela.filter.act_type": act_type,
+                           "sentinela.filter.since": since, "sentinela.filter.until": until,
+                           "sentinela.rerank.enabled": rerank, "sentinela.rerank.top_n": top_n if rerank else None}
     ):  # fmt: skip
         n_hits = settings.rerank_candidates if rerank else k
         hits = search(
@@ -329,12 +329,12 @@ def retrieve(
                 reranker = get_reranker(model)
             sources = _rerank(reranker, model, question, hits, conn, top_n)
         else:
-            with telemetry.span("rag.group_sources") as current:
+            with telemetry.span("sentinela.group_sources") as current:
                 sources = group_by_act(conn, hits)
                 telemetry.set_attributes(current, {
-                    "rag.sources": len(sources),
-                    "rag.act_ids": [s.act_id for s in sources],
-                    "rag.whole_acts": sum(s.whole_act for s in sources),
-                    "rag.chars_sent": sum(len(s.text) for s in sources),
+                    "sentinela.sources": len(sources),
+                    "sentinela.act_ids": [s.act_id for s in sources],
+                    "sentinela.whole_acts": sum(s.whole_act for s in sources),
+                    "sentinela.chars_sent": sum(len(s.text) for s in sources),
                 })  # fmt: skip
     return sources

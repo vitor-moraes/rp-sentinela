@@ -96,12 +96,12 @@ def _ask(judge: BaseChatModel, schema: type[BaseModel], instructions: str, body:
 
 
 def _traced(metric: str) -> Callable[[Callable[..., Score]], Callable[..., Score]]:
-    """One ``rag.judge.<metric>`` span per judgement (the judge's chat span goes under it)."""
+    """One ``sentinela.judge.<metric>`` span per judgement (the judge's chat span goes under it)."""
 
     def decorate(fn: Callable[..., Score]) -> Callable[..., Score]:
         @functools.wraps(fn)
         def wrapper(judge: BaseChatModel, answer: Answer) -> Score:
-            with telemetry.span(f"rag.judge.{metric}") as current:
+            with telemetry.span(f"sentinela.judge.{metric}") as current:
                 score = fn(judge, answer)
                 current.set_attribute(f"eval.{metric}", score.value)
                 telemetry.eval_score.record(score.value, {"eval.metric": metric})

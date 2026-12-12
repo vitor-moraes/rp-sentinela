@@ -61,7 +61,7 @@ class OpenRouterEmbeddings(Embeddings):
 
     def _embed_batch(self, texts: list[str]) -> list[list[float]]:
         with telemetry.span(
-            f"embeddings {self.model}", **{"rag.inputs": len(texts)}
+            f"embeddings {self.model}", **{"sentinela.inputs": len(texts)}
         ) as current:
             started = time.monotonic()
             if self._inner is not None:

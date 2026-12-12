@@ -9,10 +9,10 @@
 
 ## 2. Telemetry names
 
-- [ ] 2.1 Rename every `rag.` span, attribute, resource attribute and metric name in `app/src` to `sentinela.`, keeping `gen_ai.*` and `mcp.*`
-- [ ] 2.2 Update the asserted names in the tests and add a guard test that no string literal in the package starts with `rag.`
-- [ ] 2.3 Rename `rag_` metric and label names in `infra/grafana/dashboards/overview.json` to `sentinela_`
-- [ ] 2.4 `make test` passes
+- [x] 2.1 Rename every `rag.` span, attribute, resource attribute and metric name in `app/src` to `sentinela.`, keeping `gen_ai.*` and `mcp.*`
+- [x] 2.2 Update the asserted names in the tests and add a guard test that no string literal in the package starts with `rag.`
+- [x] 2.3 Rename `rag_` metric and label names in `infra/grafana/dashboards/overview.json` to `sentinela_`
+- [x] 2.4 `make test` passes
 
 ## 3. Docs
 

@@ -57,21 +57,21 @@ class PreparedAct:
 def prepare_acts(pdf: Path, embeddings: OpenRouterEmbeddings) -> list[PreparedAct]:
     with telemetry.span("parse") as current:
         lines = parse_pdf(pdf)
-        current.set_attribute("rag.lines", len(lines))
-        current.set_attribute("rag.pages", max((line.page for line in lines), default=0))
+        current.set_attribute("sentinela.lines", len(lines))
+        current.set_attribute("sentinela.pages", max((line.page for line in lines), default=0))
     with telemetry.span("split_acts") as current:
         acts = split_acts(lines)
-        current.set_attribute("rag.acts", len(acts))
+        current.set_attribute("sentinela.acts", len(acts))
     with telemetry.span("prepare_acts") as current:
         prepared = [_prepare(act, embeddings) for act in acts]
         telemetry.set_attributes(current, {
-            "rag.supplier_blocks": sum(p.supplier_blocks for p in prepared),
-            "rag.totals_mismatches": sum(p.totals_mismatches for p in prepared),
-            "rag.cpfs_masked": sum(p.cpfs_masked for p in prepared),
-            "rag.chunks": sum(len(p.chunks) for p in prepared),
-            "rag.awards": sum(len(p.awards) for p in prepared),
-            "rag.award_items": sum(len(a.items) for p in prepared for a in p.awards),
-            "rag.award_acts_failed": sum(p.award_table and bool(p.award_reason) for p in prepared),
+            "sentinela.supplier_blocks": sum(p.supplier_blocks for p in prepared),
+            "sentinela.totals_mismatches": sum(p.totals_mismatches for p in prepared),
+            "sentinela.cpfs_masked": sum(p.cpfs_masked for p in prepared),
+            "sentinela.chunks": sum(len(p.chunks) for p in prepared),
+            "sentinela.awards": sum(len(p.awards) for p in prepared),
+            "sentinela.award_items": sum(len(a.items) for p in prepared for a in p.awards),
+            "sentinela.award_acts_failed": sum(p.award_table and bool(p.award_reason) for p in prepared),
         })  # fmt: skip
     return prepared
 
@@ -113,10 +113,10 @@ def ingest_edition(
     """Store one edition and return counts for the log. The caller owns the transaction."""
     prepared = prepare_acts(pdf, embeddings)
     inputs = [text for p in prepared for text in p.embedding_inputs()]
-    with telemetry.span("embed", **{"rag.chunks": len(inputs)}):
+    with telemetry.span("embed", **{"sentinela.chunks": len(inputs)}):
         vectors = embeddings.embed_array(inputs)
 
-    with telemetry.span("store", **{"rag.acts": len(prepared), "rag.chunks": len(inputs)}):
+    with telemetry.span("store", **{"sentinela.acts": len(prepared), "sentinela.chunks": len(inputs)}):
         _store(conn, edition, pdf, prepared, vectors, embeddings.model)
     return {
         "acts": len(prepared),
@@ -160,15 +160,15 @@ def _download(client: GazetteClient, store: GazetteStore, edition: Edition) -> P
     with telemetry.span("download") as current:
         cached = store.has(edition)
         pdf = store.pdf_path(edition) if cached else store.save(client, edition)
-        telemetry.set_attributes(current, {"rag.cached": cached, "rag.bytes": pdf.stat().st_size})
+        telemetry.set_attributes(current, {"sentinela.cached": cached, "sentinela.bytes": pdf.stat().st_size})
         return pdf
 
 
 def record_award_metrics(stats: dict[str, int], source: str) -> None:
     """Count award acts by outcome and awards stored, for one stored edition."""
-    labels = {"rag.source": source}
-    telemetry.ingest_award_acts.add(stats["award_acts_parsed"], {**labels, "rag.outcome": "parsed"})
-    telemetry.ingest_award_acts.add(stats["award_acts_failed"], {**labels, "rag.outcome": "failed"})
+    labels = {"sentinela.source": source}
+    telemetry.ingest_award_acts.add(stats["award_acts_parsed"], {**labels, "sentinela.outcome": "parsed"})
+    telemetry.ingest_award_acts.add(stats["award_acts_failed"], {**labels, "sentinela.outcome": "failed"})
     telemetry.ingest_awards.add(stats["awards"], labels)
 
 
@@ -184,7 +184,7 @@ def run(since: date, until: date, *, force: bool = False) -> int:
             label = f"{edition.published_on} #{edition.number} ({edition.cespro_id})"
             started = time.monotonic()
             with telemetry.root_span("ingest.document", **{
-                "rag.source": SOURCE, "gazette.cespro_id": edition.cespro_id,
+                "sentinela.source": SOURCE, "gazette.cespro_id": edition.cespro_id,
                 "gazette.number": edition.number, "gazette.published_on": edition.published_on,
                 "gazette.is_extra": edition.is_extra,
             }) as root:  # fmt: skip
@@ -200,9 +200,9 @@ def run(since: date, until: date, *, force: bool = False) -> int:
                     except Exception as error:
                         telemetry.mark_error(root.span, error)
                         status, failure = "failed", error
-                root.span.set_attribute("rag.status", status)
-            labels = {"rag.source": SOURCE}
-            telemetry.ingest_documents.add(1, {**labels, "rag.status": status})
+                root.span.set_attribute("sentinela.status", status)
+            labels = {"sentinela.source": SOURCE}
+            telemetry.ingest_documents.add(1, {**labels, "sentinela.status": status})
             if status == "skipped":
                 logger.info("skip %s: already ingested", label)
                 skipped += 1
