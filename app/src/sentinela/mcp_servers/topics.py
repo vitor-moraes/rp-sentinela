@@ -142,6 +142,8 @@ def build_server(service: Topics | None = None) -> MCPServer:
         topic: str,
         since: str,
         until: str,
+        title: str,
+        subtitle: str,
         text: str,
         citations: list[str],
         score: int,
@@ -149,12 +151,13 @@ def build_server(service: Topics | None = None) -> MCPServer:
     ) -> dict[str, Any]:
         """Publish a reviewed digest of one topic and window. Needs a reviewer's approval.
 
+        title and subtitle: the headline and the subtitle shown above the text.
         citations: the ids of the articles the text cites; the text must cite at least one.
         score: the readability score from 0 to 5; failed: the criteria it did not meet.
         """
         digest_id = service.write(
             lambda conn: digest_queries.publish(
-                conn, run_id=run_id, topic=topic, since=since, until=until, text=text,
+                conn, run_id=run_id, topic=topic, since=since, until=until, title=title, subtitle=subtitle, text=text,
                 citations=citations, score=score, failed=failed,
             )
         )
@@ -173,7 +176,7 @@ def build_server(service: Topics | None = None) -> MCPServer:
 def _digest(d: digest_queries.Digest) -> dict[str, Any]:
     return {
         "id": d.id, "run_id": d.run_id, "topic": d.topic, "since": d.since.isoformat(),
-        "until": d.until.isoformat(), "text": d.text, "citations": d.citations, "score": d.score,
+        "until": d.until.isoformat(), "title": d.title, "subtitle": d.subtitle, "text": d.text, "citations": d.citations, "score": d.score,
         "failed": d.failed, "status": d.status, "published_at": d.published_at,
     }
 

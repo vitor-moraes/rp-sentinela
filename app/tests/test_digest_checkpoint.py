@@ -27,7 +27,7 @@ class Judge:
 
 class Writer:
     async def ainvoke(self, messages):
-        return AIMessage(content="Resumo [article 1].")
+        return AIMessage(content="TITLE: Water supply\nSUBTITLE: Water supply in Ribeirão Preto, 10 to 11 December\n\nResumo [article 1].")
 
 
 class Harness:

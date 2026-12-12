@@ -210,7 +210,7 @@ def test_publish_digest_arguments_pass_the_gateway_checks():
 
     schemas = anyio.run(main)
     args = {"run_id": "r", "topic": "health", "since": "2026-12-10", "until": "2026-12-11", "text": "x [notícia 1].",
-            "citations": ["1"], "score": 5, "failed": []}
+            "title": "T", "subtitle": "S", "citations": ["1"], "score": 5, "failed": []}
     assert check_arguments(schemas["publish_digest"], args) == []
 
 

@@ -27,6 +27,8 @@ class Digest:
     topic: str
     since: date
     until: date
+    title: str
+    subtitle: str
     text: str
     citations: list[str]
     score: int
@@ -45,6 +47,10 @@ def _window(since: date | str | None, until: date | str | None) -> tuple[date, d
     return start, end
 
 
+MAX_TITLE = 200
+MAX_SUBTITLE = 300
+
+
 def publish(
     conn: psycopg.Connection,
     *,
@@ -52,6 +58,8 @@ def publish(
     topic: str,
     since: date | str,
     until: date | str,
+    title: str,
+    subtitle: str,
     text: str,
     citations: list[str],
     score: int,
@@ -60,6 +68,10 @@ def publish(
     key = topics.check_topic(topic)
     if key is None:
         raise QueryError("a topic is required")
+    if not title.strip() or len(title) > MAX_TITLE:
+        raise QueryError(f"the title is required and at most {MAX_TITLE} characters")
+    if not subtitle.strip() or len(subtitle) > MAX_SUBTITLE:
+        raise QueryError(f"the subtitle is required and at most {MAX_SUBTITLE} characters")
     start, end = _window(since, until)
     if not text.strip():
         raise QueryError("the digest text is empty")
@@ -70,11 +82,11 @@ def publish(
     with conn.cursor() as cur:
         cur.execute(
             """
-            INSERT INTO digests (run_id, topic, since_date, until_date, text, citations, score, failed)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            INSERT INTO digests (run_id, topic, since_date, until_date, title, subtitle, text, citations, score, failed)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             RETURNING id
             """,
-            (run_id, key, start, end, text, citations, score, failed),
+            (run_id, key, start, end, title.strip(), subtitle.strip(), text, citations, score, failed),
         )
         return cur.fetchone()[0]
 
@@ -96,12 +108,12 @@ def unpublish(conn: psycopg.Connection, digest_id: int, reason: str) -> None:
 
 def _row(row: tuple[Any, ...]) -> Digest:
     return Digest(
-        id=row[0], run_id=row[1], topic=row[2], since=row[3], until=row[4], text=row[5], citations=row[6],
-        score=row[7], failed=row[8], status=row[9], published_at=row[10].isoformat(),
+        id=row[0], run_id=row[1], topic=row[2], since=row[3], until=row[4], title=row[5], subtitle=row[6],
+        text=row[7], citations=row[8], score=row[9], failed=row[10], status=row[11], published_at=row[12].isoformat(),
     )
 
 
-_COLUMNS = "id, run_id, topic, since_date, until_date, text, citations, score, failed, status, published_at"
+_COLUMNS = "id, run_id, topic, since_date, until_date, title, subtitle, text, citations, score, failed, status, published_at"
 
 
 def get(conn: psycopg.Connection, digest_id: int) -> Digest:

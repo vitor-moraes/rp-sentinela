@@ -30,23 +30,23 @@ def answers(monkeypatch, *values):
 
 
 def test_a_high_score_asks_yes_or_no_and_no_needs_a_reason(monkeypatch, capsys):
-    answers(monkeypatch, "s")
+    answers(monkeypatch, "y")
     assert cli._decide(payload(4)) == ("approve", None)
-    answers(monkeypatch, "n", "   ", "tom muito opinativo")
-    assert cli._decide(payload(5)) == ("refuse", "tom muito opinativo")
+    answers(monkeypatch, "n", "   ", "tone is too opinionated")
+    assert cli._decide(payload(5)) == ("refuse", "tone is too opinionated")
 
 
 def test_a_low_score_needs_the_exact_word_and_shows_the_failed_criteria(monkeypatch, capsys):
-    answers(monkeypatch, "s", "aprovar")  # 's' is not enough below 4
+    answers(monkeypatch, "y", "approve")  # 'y' is not enough below 4
     assert cli._decide(payload(2, failed=("opening", "plain_language"))) == ("approve", None)
     out = capsys.readouterr().out
-    assert "Critérios que falharam: opening, plain_language" in out
-    assert "FALHA" in out and "motivo opening" in out
+    assert "Failed criteria: opening, plain_language" in out
+    assert "FAIL" in out and "opening:" in out
 
 
 def test_a_low_score_refusal_still_needs_a_reason(monkeypatch):
-    answers(monkeypatch, "recusar", "", "abre com detalhe")
-    assert cli._decide(payload(3, failed=("opening",))) == ("refuse", "abre com detalhe")
+    answers(monkeypatch, "refuse", "", "opens with a detail")
+    assert cli._decide(payload(3, failed=("opening",))) == ("refuse", "opens with a detail")
 
 
 def test_resume_refuses_a_bad_decision_and_a_refusal_without_a_reason_before_touching_the_database():

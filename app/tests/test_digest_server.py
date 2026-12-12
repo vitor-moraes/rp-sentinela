@@ -57,7 +57,7 @@ def call(writable, tool, args, monkeypatch=None):
 def digest(**overrides):
     row = dict(
         id=7, run_id="run-1", topic="health", since=date(2026, 12, 10), until=date(2026, 12, 11),
-        text="Resumo [article 1].", citations=["1"], score=5, failed=[], status="published",
+        title="Water supply", subtitle="S", text="Resumo [article 1].", citations=["1"], score=5, failed=[], status="published",
         published_at="2026-12-12T10:00:00+00:00",
     )
     row.update(overrides)
@@ -84,6 +84,7 @@ def test_publish_opens_one_writable_connection_and_commits(monkeypatch):
     writable = Writable()
     result = call(writable, "publish_digest", {
         "run_id": "run-1", "topic": "health", "since": "2026-12-10", "until": "2026-12-11",
+        "title": "Water supply", "subtitle": "Water supply, 10 to 11 December",
         "text": "Resumo [article 1].", "citations": ["1"], "score": 5, "failed": [],
     })
     assert result.structured_content == {"id": 7, "status": "published"}
@@ -99,6 +100,7 @@ def test_a_refused_publish_rolls_back_and_closes(monkeypatch):
     writable = Writable()
     result = call(writable, "publish_digest", {
         "run_id": "run-1", "topic": "saude", "since": "2026-12-10", "until": "2026-12-11",
+        "title": "T", "subtitle": "S",
         "text": "x [article 1].", "citations": ["1"], "score": 5, "failed": [],
     })
     assert result.is_error and "unknown topic" in result.content[0].text

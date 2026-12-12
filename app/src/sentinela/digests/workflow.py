@@ -39,6 +39,8 @@ class Ports:
 
 class State(TypedDict, total=False):
     run_id: str
+    title: str
+    subtitle: str
     topic: str
     since: str
     until: str
@@ -57,7 +59,11 @@ class State(TypedDict, total=False):
 
 WRITER_SYSTEM = """You write short summaries, in English, of news about one topic of the city of Ribeirão Preto.
 
-Rules:
+Start your reply with two header lines, then a blank line, then the summary:
+TITLE: a headline of at most 12 words, in English.
+SUBTITLE: names the topic and says what the period was about, in at most 20 words.
+
+Rules for the summary:
 - Between 80 and 300 words, in short paragraphs. Short sentences, 25 words on average at most.
 - The first sentence states the main point of the period.
 - Each paragraph cites the article its information came from, as [article N], with N the article's id.
@@ -74,21 +80,50 @@ def _articles_block(articles: list[dict[str, Any]]) -> str:
     return "\n\n".join(blocks)
 
 
+class WriterError(ValueError):
+    pass
+
+
+def split_header(reply: str) -> tuple[str, str, str]:
+    """The title, the subtitle and the body of the writer's reply. A reply without both headers is an error."""
+    lines = reply.strip().splitlines()
+    title = subtitle = None
+    index = 0
+    while index < len(lines) and (title is None or subtitle is None):
+        line = lines[index].strip()
+        if not line:
+            index += 1
+        elif title is None and line.upper().startswith("TITLE:"):
+            title = line[len("TITLE:"):].strip()
+            index += 1
+        elif subtitle is None and line.upper().startswith("SUBTITLE:"):
+            subtitle = line[len("SUBTITLE:"):].strip()
+            index += 1
+        else:
+            break
+    if not title or not subtitle:
+        raise WriterError("the writer did not return a TITLE and a SUBTITLE line")
+    body = "\n".join(lines[index:]).strip()
+    return title, subtitle, body
+
+
 async def write_summary(
     model: BaseChatModel,
     topic: str,
+    since: str,
+    until: str,
     articles: list[dict[str, Any]],
     reason: str | None = None,
     previous: str | None = None,
-) -> str:
-    body = f"Topic: {topic}\n\nArticles:\n{_articles_block(articles)}"
+) -> tuple[str, str, str]:
+    body = f"Topic: {topic}\nPeriod: {since} to {until}\n\nArticles:\n{_articles_block(articles)}"
     if reason:
         body += (
             f"\n\nThe previous summary was refused by the reviewer, for this reason: {reason}\n"
-            f"Refused summary:\n{previous or ''}\n\nWrite a new version that fixes that reason."
+            f"Refused summary:\n{previous or ''}\n\nWrite a new version that fixes that reason, including the title and subtitle."
         )
     reply = await model.ainvoke([SystemMessage(WRITER_SYSTEM), HumanMessage(body)])
-    return str(reply.content).strip()
+    return split_header(str(reply.content))
 
 
 def build_graph(ports: Ports, checkpointer: Any = None):
@@ -101,11 +136,11 @@ def build_graph(ports: Ports, checkpointer: Any = None):
         return {"articles": articles}
 
     async def write(state: State) -> dict[str, Any]:
-        text = await write_summary(
-            ports.writer, state["topic"], state["articles"],
+        title, subtitle, text = await write_summary(
+            ports.writer, state["topic"], state["since"], state["until"], state["articles"],
             reason=state.get("refusal_reason"), previous=state.get("text"),
         )
-        return {"text": text, "refusal_reason": None, "review_error": None}
+        return {"title": title, "subtitle": subtitle, "text": text, "refusal_reason": None, "review_error": None}
 
     async def score(state: State) -> dict[str, Any]:
         ids = {str(a["id"]) for a in state["articles"]}
@@ -121,6 +156,8 @@ def build_graph(ports: Ports, checkpointer: Any = None):
             "topic": state["topic"],
             "since": state["since"],
             "until": state["until"],
+            "title": state["title"],
+            "subtitle": state["subtitle"],
             "text": state["text"],
             "score": state["score"],
             "failed": state["failed"],
@@ -154,6 +191,7 @@ def build_graph(ports: Ports, checkpointer: Any = None):
     async def publish(state: State) -> dict[str, Any]:
         digest = {
             "run_id": state["run_id"], "topic": state["topic"], "since": state["since"], "until": state["until"],
+            "title": state["title"], "subtitle": state["subtitle"],
             "text": state["text"], "citations": sorted({str(a["id"]) for a in state["articles"]}),
             "score": state["score"], "failed": state["failed"],
         }
