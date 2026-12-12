@@ -1,7 +1,7 @@
 ## 1. Setup
 
-- [ ] 1.1 Add `langgraph`; settings `PLANNER_MODEL` and `EXECUTOR_MODEL` in `config.py` and `.env.example`
-- [ ] 1.2 `agents/tools.py`: the catalog as OpenAI tool dicts (`server__tool` names and back), the `<untrusted>` result block with flags and the 12,000-character cut, and the collection of act and article ids from results; tests
+- [x] 1.1 Add `langgraph`; settings `PLANNER_MODEL` and `EXECUTOR_MODEL` in `config.py` and `.env.example`
+- [x] 1.2 `agents/tools.py`: the catalog as OpenAI tool dicts (`server__tool` names and back), the `<untrusted>` result block with flags and the 12,000-character cut, and the collection of act and article ids from results; tests
 
 ## 2. Agents
 

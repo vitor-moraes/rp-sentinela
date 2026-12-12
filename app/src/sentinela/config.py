@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     chat_model: str = "anthropic/claude-haiku-5.5"  # writes the answers
     topic_model: str = "anthropic/claude-haiku-5.5"  # labels each act with its topics at ingestion
     judge_model: str = "anthropic/claude-haiku-5.5"  # scores them in evaluations
+    planner_model: str = "anthropic/claude-haiku-5.5"  # plans which tools a question needs
+    executor_model: str = "anthropic/claude-haiku-5.5"  # calls the planned tools and writes the answer
     retrieval_k: int = 8  # chunks retrieved per question, then grouped into acts
     retrieval_mode: Literal["vector", "hybrid"] = "hybrid"
     # Reranking: search rerank_candidates chunks, score them with an OpenRouter rerank model,
