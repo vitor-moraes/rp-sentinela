@@ -20,6 +20,22 @@ def connect(url: str | None = None) -> psycopg.Connection:
     return conn
 
 
+def connect_read_only(url: str | None = None) -> psycopg.Connection:
+    """A connection on which Postgres refuses every write (used by the MCP servers).
+
+    The session default makes each transaction read-only, so INSERT, UPDATE, DELETE
+    and DDL fail with ``cannot execute ... in a read-only transaction``. Autocommit,
+    so each call sees fresh data and a failed statement does not block the next.
+    """
+    conn = psycopg.connect(
+        url or get_settings().database_url,
+        options="-c default_transaction_read_only=on",
+        autocommit=True,
+    )
+    register_vector(conn)
+    return conn
+
+
 def edition_exists(conn: psycopg.Connection, cespro_id: str) -> bool:
     row = conn.execute("SELECT 1 FROM editions WHERE cespro_id = %s", (cespro_id,)).fetchone()
     return row is not None

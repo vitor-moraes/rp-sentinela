@@ -344,3 +344,33 @@ def test_rerank_span_records_candidates_acts_and_model(monkeypatch):
     assert spans["rag.rerank"].parent.span_id == spans["rag.retrieve"].context.span_id
     assert spans["rag.retrieve"].attributes["rag.rerank.enabled"] is True
     assert spans["rag.retrieve"].attributes["rag.rerank.top_n"] == 2
+
+
+def test_mcp_tool_call_is_a_root_span_with_args_results_and_errors():
+    from datetime import date as day
+
+    from rag.retrieval import Source
+    from rag.servers.gazette import Gazette, traced
+
+    def fake_retrieve(conn, embeddings, question, **kwargs):
+        with telemetry.span("rag.retrieve"):
+            return [
+                Source(1, "edital", "EDITAL", None, day(2026, 11, 10), "12.518", 11, "t"),
+                Source(2, "edital", "EDITAL", None, day(2026, 11, 10), "12.518", 12, "t"),
+            ]
+
+    gazette = Gazette(connect=lambda: None, retrieve_fn=fake_retrieve, embeddings=lambda: object())
+    search = traced("search_acts")(gazette.search_acts)
+    search("Quem venceu?", act_type="edital")
+    spans = spans_by_name()
+    root, child = spans["mcp.tool search_acts"], spans["rag.retrieve"]
+    assert root.attributes["mcp.tool.name"] == "search_acts"
+    assert root.attributes["mcp.arg.act_type"] == "edital"
+    assert root.attributes["mcp.results"] == 2
+    assert child.parent.span_id == root.context.span_id
+
+    SPANS.clear()
+    with pytest.raises(Exception, match="must not be after"):
+        traced("list_acts")(gazette.list_acts)("2026-11-13", "2026-11-09")
+    failed = spans_by_name()["mcp.tool list_acts"]
+    assert failed.status.status_code.name == "ERROR"

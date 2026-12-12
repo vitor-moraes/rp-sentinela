@@ -63,5 +63,8 @@ ask: ## Ask one question: make ask q="Quem foi nomeado ...?" [k=8] [mode=hybrid|
 	@test -n "$(q)" || (echo 'usage: make ask q="your question" [k=8] [mode=hybrid|vector] [rerank=0|1] [top=3]' && exit 1)
 	$(UV) python -m rag.answer "$(q)" $(if $(k),-k $(k)) $(if $(mode),--mode $(mode)) $(if $(rerank),$(if $(filter 0,$(rerank)),--no-rerank,--rerank)) $(if $(top),--top $(top))
 
+mcp-gazette: ## Run the gazette MCP server over stdio (MCP clients start it from .mcp.json)
+	@$(UV) --quiet python -m rag.servers.gazette
+
 eval: ## Score the question set on the RAG triad [k=8] [mode=hybrid|vector] [rerank=0|1] [top=3]
 	$(UV) python -m rag.evaluation.run $(if $(k),-k $(k)) $(if $(mode),--mode $(mode)) $(if $(rerank),$(if $(filter 0,$(rerank)),--no-rerank,--rerank)) $(if $(top),--top $(top))
