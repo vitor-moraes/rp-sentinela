@@ -35,6 +35,8 @@ For each topic you see the press view and the city-hall view side by side. When 
 
 The `gazette`, `news` and `topics` servers are read-only. All three are built: they run locally over stdio, and the repo's `.mcp.json` registers them for Claude Code.
 
+The agents reach the servers through the **MCP gateway**, a Python router that sends each call to the right server, checks arguments, marks results as untrusted, removes secrets and keeps working when a server is down ([docs](docs/mcp/gateway.md)).
+
 ## Guardrails
 
 - Every claim has a source, and there are no accusations about people or companies.
@@ -99,6 +101,7 @@ Run `make` to see every target. The step-by-step guide is in [docs/setup.md](doc
 | [Gazette server](docs/mcp/gazette.md) | How to connect, the four tools and their inputs and outputs, errors, the read-only guarantee, tracing |
 | [News server](docs/mcp/news.md) | How to connect, the three news tools, limits, citations, local-day dates, known limits |
 | [Topics server](docs/mcp/topics.md) | How to connect, the two topic tools, windows, the two separate lists, labels versus facts, tracing |
+| [Gateway](docs/mcp/gateway.md) | Routing, outcomes, argument checks, untrusted results and injection flags, secret redaction, fallback when a server is down, tracing |
 
 The agent will get its own folder (`docs/agents/`) when it is built.
 
@@ -110,6 +113,7 @@ The agent will get its own folder (`docs/agents/`) when it is built.
 | [app/src/sentinela/config.py](app/src/sentinela/config.py), [db.py](app/src/sentinela/db.py), [llm.py](app/src/sentinela/llm.py), [embeddings.py](app/src/sentinela/embeddings.py) | Settings, database access, OpenRouter chat and embeddings |
 | [app/src/sentinela/rag/](app/src/sentinela/rag/) | Search (hybrid retrieval, keyword index, reranking) and answers with citations |
 | [app/src/sentinela/gazette/](app/src/sentinela/gazette/), [app/src/sentinela/mcp_servers/](app/src/sentinela/mcp_servers/), [.mcp.json](.mcp.json) | Read queries over acts and awards, the MCP server (`gazette`) and its registration for Claude Code |
+| [app/src/sentinela/gateway/](app/src/sentinela/gateway/) | The MCP gateway: routing, boundary checks, redaction and fallback |
 | [app/src/sentinela/evaluation/](app/src/sentinela/evaluation/), [app/evals/](app/evals/) | RAG triad judge and the question set |
 | [app/migrations/](app/migrations/) | Alembic migrations (plain SQL) |
 | [app/tests/](app/tests/) | Unit tests |

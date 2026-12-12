@@ -35,6 +35,8 @@ sentinela.ask                      mode, k, sources, cited, abstained, cost tota
 
 The topic filter is recorded on the retrieval span as `sentinela.filter.topic`. A call to the topics MCP server is a trace `mcp.tool <name>` with `mcp.server=topics`, and its result count is the acts plus the articles returned. A call to the gazette MCP server is a trace `mcp.tool <name>` (entrypoint `mcp-gazette`) with the arguments (`mcp.arg.*`), the number of results (`mcp.results`) and an error status when the call fails. `mcp.tool search_acts` holds the same `sentinela.retrieve` spans as above. See [mcp/gazette.md](mcp/gazette.md).
 
+A call through the MCP gateway is a span `gateway.call` with the tool, the server, the outcome (`ok`, `error`, `invalid`, `unavailable`), whether it was retried and how many flags and redactions it had; starting a server is `gateway.start`. The counters `sentinela.gateway.calls` and `sentinela.gateway.flags` count them. See [mcp/gateway.md](mcp/gateway.md#tracing).
+
 An ingestion trace has the steps `download`, `parse`, `split_acts`, `prepare_acts` (supplier blocks, totals mismatches, CPFs masked) with the chunker's embedding calls, then `embed` (one `embeddings` span per batch) and `store`. An evaluation trace has the question's spans plus `sentinela.judge.context_relevance`, `sentinela.judge.groundedness` and `sentinela.judge.answer_relevance`, each with its score and the judge's `chat` span.
 
 **Cost** comes from OpenRouter's response (`usage.cost`, in USD) for every chat, embedding and rerank call. The root span adds them up in `sentinela.cost_usd.total`. `make ask` prints it, and the eval report has it per question and in total.
@@ -73,7 +75,8 @@ Until 2026-12-12 the prefix was `rag.` (and the dashboard metrics were `rag_*`).
   - `gen_ai.*`: the [OpenTelemetry GenAI conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) (model, tokens);
   - `sentinela.*`: ours;
   - `eval.*`: evaluation;
-  - `gazette.*`: the gazette's own IDs.
+  - `gazette.*`: the gazette's own IDs;
+  - `gateway.*`: the MCP gateway (tool, server, outcome).
 - **A new source** (e.g. news): open `telemetry.root_span("ingest.document", **{"sentinela.source": "news", "news.guid": ...})`, give its own steps their own spans (`fetch_feed`, `clean_html`), and reuse `embed` and `store`. Its metrics get `sentinela.source="news"`, and the dashboard's `source` filter picks it up.
 - **Code:** everything goes through [app/src/sentinela/telemetry.py](../app/src/sentinela/telemetry.py):
   - `root_span` and `span` open spans;
