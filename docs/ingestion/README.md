@@ -44,7 +44,7 @@ Then try these queries:
 SELECT e.published_on, e.number, count(DISTINCT a.id) AS acts, count(c.id) AS chunks
 FROM editions e
 JOIN acts a ON a.edition_id = e.cespro_id
-JOIN chunks c ON c.act_id = a.id
+JOIN gazette_chunks c ON c.act_id = a.id
 GROUP BY 1, 2
 ORDER BY 1;
 
@@ -67,7 +67,7 @@ with db.connect() as conn:
     rows = conn.execute(
         """
         SELECT a.title, round((1 - (c.embedding <=> %s))::numeric, 3) AS score, left(c.content, 120)
-        FROM chunks c JOIN acts a ON a.id = c.act_id
+        FROM gazette_chunks c JOIN acts a ON a.id = c.act_id
         ORDER BY c.embedding <=> %s
         LIMIT 5
         """,

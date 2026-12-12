@@ -87,7 +87,7 @@ class KeywordIndex:
         rows = conn.execute(
             """
             SELECT c.id, c.content, a.act_type, e.published_on
-            FROM chunks c
+            FROM gazette_chunks c
             JOIN acts a ON a.id = c.act_id
             JOIN editions e ON e.cespro_id = c.edition_id
             ORDER BY c.id
@@ -133,7 +133,7 @@ class KeywordIndex:
 
 
 def _fingerprint(conn: psycopg.Connection) -> tuple:
-    row = conn.execute("SELECT count(*), coalesce(max(id), 0) FROM chunks").fetchone()
+    row = conn.execute("SELECT count(*), coalesce(max(id), 0) FROM gazette_chunks").fetchone()
     return tuple(row) if row else (0, 0)
 
 

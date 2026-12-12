@@ -8,7 +8,7 @@ Postgres 17 with pgvector, started by `make up` (see [setup](setup.md)). The sch
 |-------|-------------|--------------|
 | `editions` | gazette edition | `cespro_id`, `number`, `published_on`, `pdf_path` |
 | `acts` | act inside an edition (portaria, decreto, extrato, edital…) | `act_type`, `title`, `department`, `page_start`, `content` |
-| `chunks` | piece of an act, used for search | `content`, `embedding vector(1024)` with an HNSW cosine index |
+| `gazette_chunks` | piece of an act, used for search | `content`, `embedding vector(1024)` with an HNSW cosine index |
 | `awards` | supplier of a tender award (EDITAL DE ADJUDICAÇÃO), with its act | `supplier_name`, `cnpj` (14 digits), `total`, `tender_number`, `buyer`, `act_date`, `price_registration`, `totals_match` |
 | `award_items` | one row of an award table (lot, item, quantity, unit price, total) | `award_id`, `lot`, `item`, `quantity`, `unit_price`, `total` |
 
@@ -21,17 +21,17 @@ To look around, open `make psql` and run `\dt`. Useful queries are in [ingestion
 Never edit a migration that has already been applied. Create a new one instead:
 
 ```bash
-make migration name="add topic to chunks"
+make migration name="add topic to gazette_chunks"
 ```
 
 Then fill in `upgrade()` and `downgrade()` in the new file with plain SQL:
 
 ```python
 def upgrade() -> None:
-    op.execute("ALTER TABLE chunks ADD COLUMN topic text")
+    op.execute("ALTER TABLE gazette_chunks ADD COLUMN topic text")
 
 def downgrade() -> None:
-    op.execute("ALTER TABLE chunks DROP COLUMN topic")
+    op.execute("ALTER TABLE gazette_chunks DROP COLUMN topic")
 ```
 
 Apply it with `make migrate`, and check that `make rollback` followed by `make migrate` also works.

@@ -97,7 +97,7 @@ def insert_chunks(
     with conn.cursor() as cur:
         cur.executemany(
             """
-            INSERT INTO chunks (act_id, edition_id, seq, content, embedding, embedding_model)
+            INSERT INTO gazette_chunks (act_id, edition_id, seq, content, embedding, embedding_model)
             VALUES (%s, %s, %s, %s, %s, %s)
             """,
             [

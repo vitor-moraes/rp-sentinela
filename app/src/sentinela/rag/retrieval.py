@@ -87,7 +87,7 @@ _HIT_COLUMNS = """
 
 _VECTOR_SQL = f"""
 SELECT 1 - (c.embedding <=> %(q)s) AS score, {_HIT_COLUMNS}
-FROM chunks c
+FROM gazette_chunks c
 JOIN acts a ON a.id = c.act_id
 JOIN editions e ON e.cespro_id = c.edition_id
 WHERE (%(act_type)s::text IS NULL OR a.act_type = %(act_type)s)
@@ -99,7 +99,7 @@ LIMIT %(k)s
 
 _BY_IDS_SQL = f"""
 SELECT {_HIT_COLUMNS}
-FROM chunks c
+FROM gazette_chunks c
 JOIN acts a ON a.id = c.act_id
 JOIN editions e ON e.cespro_id = c.edition_id
 WHERE c.id = ANY(%s)
@@ -228,7 +228,7 @@ def group_by_act(conn: psycopg.Connection, hits: list[Hit]) -> list[Source]:
         return []
     rows = conn.execute(
         """
-        SELECT a.id, a.content, (SELECT count(*) FROM chunks c WHERE c.act_id = a.id)
+        SELECT a.id, a.content, (SELECT count(*) FROM gazette_chunks c WHERE c.act_id = a.id)
         FROM acts a WHERE a.id = ANY(%s)
         """,
         (list(by_act),),
