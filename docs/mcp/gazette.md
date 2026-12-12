@@ -47,6 +47,6 @@ Each tool call is a trace `mcp.tool <name>` (service entrypoint `mcp-gazette`) w
 
 ## Code
 
-- [app/src/rag/servers/queries.py](../../app/src/rag/servers/queries.py): the SQL behind `get_act`, `list_acts` and `query_awards`, with input checks. Usable without MCP (the daily digest will call it directly).
-- [app/src/rag/servers/gazette.py](../../app/src/rag/servers/gazette.py): the MCP server, tool descriptions and tracing.
+- [app/src/sentinela/gazette/queries.py](../../app/src/sentinela/gazette/queries.py): the SQL behind `get_act`, `list_acts` and `query_awards`, with input checks. Usable without MCP (the daily digest will call it directly).
+- [app/src/sentinela/mcp_servers/gazette.py](../../app/src/sentinela/mcp_servers/gazette.py): the MCP server, tool descriptions and tracing.
 - Tests: [test_queries.py](../../app/tests/test_queries.py), [test_gazette_server.py](../../app/tests/test_gazette_server.py) (in-memory MCP client), [test_gazette_stdio.py](../../app/tests/test_gazette_stdio.py) (subprocess, stdout check).

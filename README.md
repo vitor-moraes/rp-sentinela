@@ -78,11 +78,16 @@ Run `make` to see every target. The step-by-step guide is in [docs/setup.md](doc
 | [ACidade ON](docs/sources/acidade-on.md) | What the local news outlet is and what its feed contains |
 | [Glossary](docs/glossary.md) | Gazette and procurement terms (licitação, pregão, adjudicação, extrato, CNPJ…) |
 
+**Ingestion** ([docs/ingestion/](docs/ingestion/))
+
+| Doc | What it covers |
+|-----|----------------|
+| [Ingestion](docs/ingestion/README.md) | How editions become acts and chunks (parsing, CPF masking, chunking, embeddings), award tables, and how to check what was stored |
+
 **RAG** ([docs/rag/](docs/rag/))
 
 | Doc | What it covers |
 |-----|----------------|
-| [Ingestion](docs/rag/ingestion.md) | How editions become acts and chunks (parsing, CPF masking, chunking, embeddings), award tables, and how to check what was stored |
 | [Asking questions and retrieval](docs/rag/retrieval.md) | `make ask`, hybrid search (pgvector + BM25), hits vs sources, and the step-by-step debug notebook |
 | [Evaluation](docs/rag/evaluation.md) | The RAG triad (context relevance, groundedness, answer relevance), the question set and the reports |
 
@@ -98,15 +103,14 @@ The agent will get its own folder (`docs/agents/`) when it is built.
 
 | Path | What it is |
 |------|------------|
-| [app/src/rag/ingestion/](app/src/rag/ingestion/) | Download, parsing, act splitting, CPF masking, chunking, pipeline |
-| [app/src/rag/embeddings.py](app/src/rag/embeddings.py) | OpenRouter embeddings |
-| [app/src/rag/db.py](app/src/rag/db.py) | Database access |
-| [app/src/rag/retrieval.py](app/src/rag/retrieval.py), [answer.py](app/src/rag/answer.py) | Search and answers with citations |
-| [app/src/rag/servers/](app/src/rag/servers/), [.mcp.json](.mcp.json) | MCP servers (`gazette`) and their registration for Claude Code |
-| [app/src/rag/evaluation/](app/src/rag/evaluation/), [app/evals/](app/evals/) | RAG triad judge and the question set |
+| [app/src/sentinela/ingestion/](app/src/sentinela/ingestion/) | Download, parsing, act splitting, CPF masking, chunking, pipeline |
+| [app/src/sentinela/config.py](app/src/sentinela/config.py), [db.py](app/src/sentinela/db.py), [llm.py](app/src/sentinela/llm.py), [embeddings.py](app/src/sentinela/embeddings.py) | Settings, database access, OpenRouter chat and embeddings |
+| [app/src/sentinela/rag/](app/src/sentinela/rag/) | Search (hybrid retrieval, keyword index, reranking) and answers with citations |
+| [app/src/sentinela/gazette/](app/src/sentinela/gazette/), [app/src/sentinela/mcp_servers/](app/src/sentinela/mcp_servers/), [.mcp.json](.mcp.json) | Read queries over acts and awards, the MCP server (`gazette`) and its registration for Claude Code |
+| [app/src/sentinela/evaluation/](app/src/sentinela/evaluation/), [app/evals/](app/evals/) | RAG triad judge and the question set |
 | [app/migrations/](app/migrations/) | Alembic migrations (plain SQL) |
 | [app/tests/](app/tests/) | Unit tests |
-| [app/src/rag/telemetry.py](app/src/rag/telemetry.py), [infra/grafana/](infra/grafana/) | OpenTelemetry setup and the Grafana dashboard |
+| [app/src/sentinela/telemetry.py](app/src/sentinela/telemetry.py), [infra/grafana/](infra/grafana/) | OpenTelemetry setup and the Grafana dashboard |
 | [compose.yaml](compose.yaml) | Local Postgres + pgvector, and Grafana (traces, metrics, logs) |
 | [Makefile](Makefile) | Every command |
 | [openspec/](openspec/) | Specs of what the system does, and proposed changes ([how we use it](#specs-and-changes)) |

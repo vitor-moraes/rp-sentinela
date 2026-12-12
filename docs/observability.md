@@ -12,30 +12,30 @@ Every command sends OpenTelemetry data to the `otel` container started by `make 
 
 | Command | One trace per | Root span |
 |---------|---------------|-----------|
-| `make ask`, the notebook | question | `rag.ask` (`rag.notebook` in the notebook) |
-| `make eval` | evaluation question; a run's questions share `eval.run_id` | `rag.eval.question` |
+| `make ask`, the notebook | question | `sentinela.ask` (`sentinela.notebook` in the notebook) |
+| `make eval` | evaluation question; a run's questions share `eval.run_id` | `sentinela.eval.question` |
 | `make ingest` | ingested document (a gazette edition today, a news article later) | `ingest.document` |
 
 A question's trace looks like this:
 
 ```
-rag.ask                      mode, k, sources, cited, abstained, cost total, duration
-├─ rag.retrieve
+sentinela.ask                      mode, k, sources, cited, abstained, cost total, duration
+├─ sentinela.retrieve
 │  ├─ embeddings qwen/…      tokens, cost
-│  ├─ rag.search.vector      hits, top score
-│  ├─ rag.search.bm25        hits, index size, build time when rebuilt
-│  ├─ rag.search.fuse        hits, chunk ids
-│  ├─ rag.group_sources      sources, act ids, whole acts, characters sent (reranking off)
-│  └─ rag.rerank             model, candidates, acts before and kept (reranking on)
+│  ├─ sentinela.search.vector      hits, top score
+│  ├─ sentinela.search.bm25        hits, index size, build time when rebuilt
+│  ├─ sentinela.search.fuse        hits, chunk ids
+│  ├─ sentinela.group_sources      sources, act ids, whole acts, characters sent (reranking off)
+│  └─ sentinela.rerank             model, candidates, acts before and kept (reranking on)
 │     └─ rerank cohere/…     cost
 └─ chat anthropic/…          tokens, cost, finish reason
 ```
 
-A call to the gazette MCP server is a trace `mcp.tool <name>` (entrypoint `mcp-gazette`) with the arguments (`mcp.arg.*`), the number of results (`mcp.results`) and an error status when the call fails. `mcp.tool search_acts` holds the same `rag.retrieve` spans as above. See [mcp/gazette.md](mcp/gazette.md).
+A call to the gazette MCP server is a trace `mcp.tool <name>` (entrypoint `mcp-gazette`) with the arguments (`mcp.arg.*`), the number of results (`mcp.results`) and an error status when the call fails. `mcp.tool search_acts` holds the same `sentinela.retrieve` spans as above. See [mcp/gazette.md](mcp/gazette.md).
 
-An ingestion trace has the steps `download`, `parse`, `split_acts`, `prepare_acts` (supplier blocks, totals mismatches, CPFs masked) with the chunker's embedding calls, then `embed` (one `embeddings` span per batch) and `store`. An evaluation trace has the question's spans plus `rag.judge.context_relevance`, `rag.judge.groundedness` and `rag.judge.answer_relevance`, each with its score and the judge's `chat` span.
+An ingestion trace has the steps `download`, `parse`, `split_acts`, `prepare_acts` (supplier blocks, totals mismatches, CPFs masked) with the chunker's embedding calls, then `embed` (one `embeddings` span per batch) and `store`. An evaluation trace has the question's spans plus `sentinela.judge.context_relevance`, `sentinela.judge.groundedness` and `sentinela.judge.answer_relevance`, each with its score and the judge's `chat` span.
 
-**Cost** comes from OpenRouter's response (`usage.cost`, in USD) for every chat, embedding and rerank call. The root span adds them up in `rag.cost_usd.total`. `make ask` prints it, and the eval report has it per question and in total.
+**Cost** comes from OpenRouter's response (`usage.cost`, in USD) for every chat, embedding and rerank call. The root span adds them up in `sentinela.cost_usd.total`. `make ask` prints it, and the eval report has it per question and in total.
 
 ## Open a trace
 
@@ -47,7 +47,7 @@ An ingestion trace has the steps `download`, `parse`, `split_acts`, `prepare_act
 |------|---------|
 | Every question of one eval run | `{span.eval.run_id = "fbcccfb28952"}` |
 | Eval questions not fully grounded | `{span.eval.groundedness < 1.0}` (write `1.0`: an integer never matches a decimal attribute) |
-| Slow or expensive questions | `{name = "rag.ask" && (span.rag.duration_s > 20 || span.rag.cost_usd.total > 0.1)}` |
+| Slow or expensive questions | `{name = "sentinela.ask" && (span.sentinela.duration_s > 20 || span.sentinela.cost_usd.total > 0.1)}` |
 | Failed ingestions | `{name = "ingest.document" && status = error}` |
 
 ## Dashboard
@@ -64,14 +64,16 @@ Each command is a short process with its own counters, so the panels add up each
 
 ## Names, for adding new parts
 
-- **Spans:** `rag.<step>` for our steps, `chat {model}` and `embeddings {model}` for model calls.
+Until 2026-12-12 the prefix was `rag.` (and the dashboard metrics were `rag_*`). Data recorded before the rename keeps those names and no longer shows on the dashboard; the queries here use the current names.
+
+- **Spans:** `sentinela.<step>` for our steps, `chat {model}` and `embeddings {model}` for model calls.
 - **Attributes:**
   - `gen_ai.*`: the [OpenTelemetry GenAI conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/) (model, tokens);
-  - `rag.*`: ours;
+  - `sentinela.*`: ours;
   - `eval.*`: evaluation;
   - `gazette.*`: the gazette's own IDs.
-- **A new source** (e.g. news): open `telemetry.root_span("ingest.document", **{"rag.source": "news", "news.guid": ...})`, give its own steps their own spans (`fetch_feed`, `clean_html`), and reuse `embed` and `store`. Its metrics get `rag.source="news"`, and the dashboard's `source` filter picks it up.
-- **Code:** everything goes through [app/src/rag/telemetry.py](../app/src/rag/telemetry.py):
+- **A new source** (e.g. news): open `telemetry.root_span("ingest.document", **{"sentinela.source": "news", "news.guid": ...})`, give its own steps their own spans (`fetch_feed`, `clean_html`), and reuse `embed` and `store`. Its metrics get `sentinela.source="news"`, and the dashboard's `source` filter picks it up.
+- **Code:** everything goes through [app/src/sentinela/telemetry.py](../app/src/sentinela/telemetry.py):
   - `root_span` and `span` open spans;
   - `record_model_call` records a model call;
   - `setup` and `shutdown` are called once by each command.
@@ -83,8 +85,8 @@ Every trace is kept today. Locally there are only tens of traces per run, and wh
 In production, keep only the interesting traces with **tail sampling** in the OpenTelemetry Collector. The decision is made after a trace has finished, so it can look at the outcome. The policy:
 
 1. every trace with an error;
-2. questions slower than 20 s (`rag.duration_s`);
-3. questions costing more than US$0.10 (`rag.cost_usd.total`);
+2. questions slower than 20 s (`sentinela.duration_s`);
+3. questions costing more than US$0.10 (`sentinela.cost_usd.total`);
 4. evaluation questions with any score below 0.7 (`eval.*`);
 5. 10% of everything else.
 

@@ -12,9 +12,9 @@ Postgres 17 with pgvector, started by `make up` (see [setup](setup.md)). The sch
 | `awards` | supplier of a tender award (EDITAL DE ADJUDICAÇÃO), with its act | `supplier_name`, `cnpj` (14 digits), `total`, `tender_number`, `buyer`, `act_date`, `price_registration`, `totals_match` |
 | `award_items` | one row of an award table (lot, item, quantity, unit price, total) | `award_id`, `lot`, `item`, `quantity`, `unit_price`, `total` |
 
-`awards.total` is the supplier's declared total (VALOR EMPRESA). Money columns are `numeric`, so sums match the gazette to the cent. Example queries are in [ingestion](rag/ingestion.md#award-queries).
+`awards.total` is the supplier's declared total (VALOR EMPRESA). Money columns are `numeric`, so sums match the gazette to the cent. Example queries are in [ingestion](ingestion/README.md#award-queries).
 
-To look around, open `make psql` and run `\dt`. Useful queries are in [ingestion](rag/ingestion.md#check-the-result).
+To look around, open `make psql` and run `\dt`. Useful queries are in [ingestion](ingestion/README.md#check-the-result).
 
 ## Changing the schema
 

@@ -16,9 +16,9 @@
 
 ## 3. Docs
 
-- [ ] 3.1 `git mv docs/rag/ingestion.md docs/ingestion/README.md` and fix its relative links
-- [ ] 3.2 Update the README (layout table, docs index, command paths), `docs/commands.md`, `docs/observability.md` (new names, note on the history restart), `docs/mcp/gazette.md`, `docs/setup.md` (`make install` after the rename; `PROJECT_NAME` default `rp-sentinela` and the warning that changing it in an existing `.env` points Compose at new volumes) and every link to the moved doc
-- [ ] 3.3 Check that every relative markdown link in `README.md` and `docs/` resolves to a file
+- [x] 3.1 `git mv docs/rag/ingestion.md docs/ingestion/README.md` and fix its relative links
+- [x] 3.2 Update the README (layout table, docs index, command paths), `docs/commands.md`, `docs/observability.md` (new names, note on the history restart), `docs/mcp/gazette.md`, `docs/setup.md` (`make install` after the rename; `PROJECT_NAME` default `rp-sentinela` and the warning that changing it in an existing `.env` points Compose at new volumes) and every link to the moved doc
+- [x] 3.3 Check that every relative markdown link in `README.md` and `docs/` resolves to a file
 
 ## 4. Verification
 

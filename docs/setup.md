@@ -1,6 +1,6 @@
 # Setup
 
-From a fresh clone to a running stack: dependencies, database, Grafana and tables. When it's done, continue with [ingestion](rag/ingestion.md).
+From a fresh clone to a running stack: dependencies, database, Grafana and tables. When it's done, continue with [ingestion](ingestion/README.md).
 
 ## 1. Prerequisites
 
@@ -31,7 +31,7 @@ The other values already work for local development:
 
 | Variable | Default | Notes |
 |----------|---------|-------|
-| `PROJECT_NAME` | `rag-app` | Name of this deployment: the Docker Compose project, the Grafana dashboard folder, the service name on traces and metrics, and the HTTP User-Agent |
+| `PROJECT_NAME` | `rp-sentinela` | Name of this deployment: the Docker Compose project, the Grafana dashboard folder, the service name on traces and metrics, and the HTTP User-Agent. Changing it in an existing `.env` makes Compose use new, empty volumes |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `app` | The database docker compose creates. Applied only to a new database volume (`make db-reset`) |
 | `POSTGRES_PORT` | `5432` | Change it if the port is already in use |
 | `DATABASE_URL` | `postgresql://app:app@localhost:5432/app` | Used by the app and by the migrations. Keep it in sync with the four values above |
@@ -55,6 +55,8 @@ make install
 ```
 
 This creates `app/.venv` with Python 3.12 and every package from `app/uv.lock`.
+
+If you pulled the rename from `rag` to `sentinela`, run `make install` again: until you do, the old `rag` package stays installed in `app/.venv`.
 
 ## 4. Start the database and Grafana
 
@@ -80,7 +82,7 @@ This applies the Alembic migrations in `app/migrations/versions/`. To check, ope
 ## 6. First run
 
 ```bash
-make ingest since=2026-11-09 until=2026-11-13   # five editions, see rag/ingestion.md
+make ingest since=2026-11-09 until=2026-11-13   # five editions, see ingestion/README.md
 make ask q="Qual empresa vai fornecer notebooks para a FIPASE?"
 make grafana                                    # where to see the trace
 ```

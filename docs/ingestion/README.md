@@ -59,8 +59,8 @@ To try a semantic search from Python:
 
 ```bash
 cd app && uv run python - <<'EOF'
-from rag import db
-from rag.embeddings import OpenRouterEmbeddings
+from sentinela import db
+from sentinela.embeddings import OpenRouterEmbeddings
 
 query = OpenRouterEmbeddings().embed_array(["contrato de manutenção de áreas verdes"])[0]
 with db.connect() as conn:
