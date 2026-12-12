@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Every gazette act is labeled with the topics it is about, so the press and the city hall views, the Q&A agent and the daily digest can speak about the same things.
+Every gazette act and every news article is labeled with the topics it is about, so the press and the city hall views, the Q&A agent and the daily digest can speak about the same things.
 
 ## ADDED Requirements
 
@@ -18,7 +18,7 @@ The system SHALL label acts only with the six topics of the shared list: `health
 - **THEN** its topics are an empty list and it is classified
 
 ### Requirement: Labels are stored with the act
-Each act SHALL store its topics, the topic model used, and the classifier version, so labels can be filtered and re-created when the model or the prompt changes.
+Each act and each news article SHALL store its topics, the topic model used, and the classifier version, so labels can be filtered and re-created when the model or the prompt changes.
 
 #### Scenario: Stored after ingestion
 - **WHEN** an edition is ingested
@@ -43,22 +43,33 @@ If the answer is not valid JSON or contains a value outside the list, the classi
 - **THEN** the act is stored with no topics marked as not classified, a warning names the act, and the other acts of the edition are still stored and classified
 
 ### Requirement: Re-labeling existing acts
-Acts that were stored before this change SHALL be labeled by re-ingesting their editions with `force`. Re-ingestion SHALL produce new act ids, which the spec does not promise to keep.
+Acts that were stored before this change SHALL be labeled by re-ingesting their editions with `force`. Re-ingestion SHALL produce new act ids, which the spec does not promise to keep. Stored news articles with no topics, or with topics from an older classifier version, SHALL be labeled in place by `make label-news`, without downloading or re-embedding them.
 
 #### Scenario: Existing edition
 - **WHEN** an edition ingested before this change is re-ingested with `force`
 - **THEN** all its acts have topics and a classifier version
 
 ### Requirement: Classifier is measured against a reference set
-The repository SHALL contain 40 acts labeled by hand with their expected topics. `make eval-topics` SHALL report, for the current classifier, the share of acts whose topic set matches exactly, and precision and recall for each topic.
+The repository SHALL contain 40 acts and 30 news articles labeled by hand with their expected topics. `make eval-topics` SHALL report, for the current classifier and for each kind of item, the share whose topic set matches exactly, and precision and recall for each topic.
 
 #### Scenario: Running the measurement
 - **WHEN** `make eval-topics` runs against the reference set
 - **THEN** it prints exact-match share, precision and recall per topic, and writes a report under `app/evals/reports/`
 
 ### Requirement: Classification is traced and counted
-Each classification SHALL be recorded as a span `sentinela.classify` with the act id, the topics returned, the number of retries and the model cost. Each stored topic SHALL increment a counter by topic.
+Each classification SHALL be recorded as a span `sentinela.classify` with the source (`gazette` or `news`), the item title, the topics returned, the number of retries and the model cost. Each stored topic SHALL increment a counter by topic and by source.
 
 #### Scenario: Ingestion metrics
 - **WHEN** an edition is ingested
 - **THEN** the counter `sentinela.ingest.topics` has one count per topic per act, and the dashboard shows classified acts by outcome and by topic
+
+### Requirement: News articles are labeled at ingestion
+Each new news article SHALL be classified before its transaction opens, with the press prompt, which treats crime, accidents, lottery, weather, sport and entertainment as no topic unless the story concerns one of the six topics. An article the classifier cannot label SHALL be stored with no topics, and its failure SHALL be counted, without stopping ingestion.
+
+#### Scenario: Water outage story
+- **WHEN** a news article reports that neighbourhoods will be without water because of a repair by the water utility
+- **THEN** its topics include `water-sanitation`, and the article is stored with the topic model and classifier version
+
+#### Scenario: Crime story
+- **WHEN** a news article reports an arrest for theft
+- **THEN** its topics are an empty list and it is classified

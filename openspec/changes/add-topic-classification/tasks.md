@@ -19,7 +19,7 @@
 
 ## 4. Reference set and eval
 
-- [ ] 4.1 Draft `app/evals/topics.yaml` with 40 acts (about six per topic, several multi-topic, ten with no topic), identified by edition and title, and hand it over for review before committing
+- [ ] 4.1 Draft `app/evals/topics.yaml` with 40 acts (about six per topic, several multi-topic, ten with no topic), identified by edition and title, and hand it over for review before committing; the 30 news drafts are in the same file and need the same review
 - [x] 4.2 Add the topic eval (exact match, precision and recall per topic, differing acts, cost, JSON report) and `make eval-topics`, with a test of the metrics on a fixed example
 - [x] 4.3 Docs: the topic step and list in `docs/ingestion/README.md`, the topic eval in `docs/rag/evaluation.md`, `docs/commands.md`, `docs/observability.md`, README
 
@@ -28,3 +28,14 @@
 - [x] 5.1 Re-ingest 2026-11-09 to 2026-11-13 with `force=1`, without interrupting it, and check that every act has a topic list or is marked not classified, that awards and items are unchanged (41 and 266), and that the counters and the panel show data
 - [ ] 5.2 Run `make eval-topics`, put the result in `docs/rag/evaluation.md`, and review the differing acts with you
 - [x] 5.3 `make test` passes
+
+## 6. News articles
+
+- [x] 6.1 Classify news with a press prompt (`classify_article`), sharing the retry, validation and span logic with acts
+- [x] 6.2 Classify new articles in `ingest_items` before each transaction and store the topics with `insert_news_article`; a classification failure stores the article with no topics
+- [x] 6.3 `make label-news` labels stored articles with no topics or with an older classifier version, in place
+- [x] 6.4 Count topics and outcomes by source (`sentinela.source`) and split the two dashboard panels by source
+- [x] 6.5 Tests: the news prompt and delimiter, an unknown topic retried then left unlabeled, articles stored with topics, an article without label stored with none, empty articles not sent, in-place labeling updates only what it labels
+- [x] 6.6 Draft 30 news reference labels in `app/evals/topics.yaml` and score acts and news separately in `make eval-topics`
+- [x] 6.7 Bump `TOPICS_VERSION` to 2 after the news prompt rules for public procurement and education (acts were relabeled by re-ingestion, and the 50 articles by `make label-news`)
+- [ ] 6.8 Review the 30 news draft labels with the user, as for the acts (the eval shows 0.8 exact match on news and 0.525 on acts against the drafts)

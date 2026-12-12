@@ -104,7 +104,7 @@ The feed at `NEWS_FEED_URL` lists the latest stories, about 50 at a time. For ea
 
 Site furniture lines are dropped before the text is stored: "Leia mais" and "Veja também" blocks, photo credits (`Foto:`), the tip-line sentence and the WordPress footer (`O post … apareceu primeiro em…`). The rest of the story is kept as it is.
 
-If a site change adds a new footer pattern, add it to `drop_footer` and run `make reclean-news`, which updates only the articles that change.
+News articles are labeled with the same six topics as acts, with a press prompt, before each article is stored. Articles stored before that, or labeled with an older classifier version, are labeled in place by `make label-news`. If a site change adds a new footer pattern, add it to `drop_footer` and run `make reclean-news`, which updates only the articles that change.
 
 Articles are stored without topic labels for now. The topic step will be added once the topic classification change is merged.
 
