@@ -50,7 +50,7 @@ def missing_facts(answer: Answer, must_state: list[str]) -> list[str]:
 
 
 def missing_citations(answer: Answer, act_ids: dict[str, str], article_ids: dict[str, str]) -> list[str]:
-    """``act_ids`` maps a required citation (``ato 1520``) to its label; same for articles (``notícia 23``)."""
+    """``act_ids`` maps a required citation (``ato 1520``, Portuguese for act) to its label; same for articles (``notícia 23``, news)."""
     cited = set(answer.citations) - set(answer.invalid_citations)
     return [label for citation, label in {**act_ids, **article_ids}.items() if citation not in cited]
 

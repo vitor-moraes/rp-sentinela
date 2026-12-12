@@ -1,6 +1,6 @@
 """Turn a gazette PDF into visual lines that keep font size, weight and position.
 
-The Diário Oficial has a regular layout, and the layout is what tells us where
+The Diário Oficial (gazette) has a regular layout, and the layout is what tells us where
 an act starts:
 
 * section headings (``PODER EXECUTIVO``)       - bold, ~9.0 pt
@@ -91,7 +91,7 @@ def _page_lines(page: pymupdf.Page, page_no: int) -> list[Line]:
 
 
 def parse_pdf(path: Path) -> list[Line]:
-    """All content lines of the edition, without page headers, footers and the Sumário."""
+    """All content lines of the edition, without page headers, footers and the Sumário (table of contents)."""
     lines: list[Line] = []
     with pymupdf.open(path) as doc:
         for index, page in enumerate(doc):

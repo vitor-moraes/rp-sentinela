@@ -140,7 +140,7 @@ def main(argv: list[str] | None = None) -> int:
         handler = {"start": _start, "review": _review, "unpublish": _unpublish}[args.command]
         return asyncio.run(handler(args))
     except (QueryError, runner.DigestError) as error:
-        print(f"erro: {error}", file=sys.stderr)
+        print(f"error: {error}", file=sys.stderr)
         return 2
     finally:
         telemetry.shutdown()

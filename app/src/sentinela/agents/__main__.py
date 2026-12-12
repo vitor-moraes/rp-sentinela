@@ -19,17 +19,17 @@ def report(result: Answer) -> str:
     for i, step in enumerate(result.plan, 1):
         lines.append(f"  {i}. {step['tool']}: {step['purpose']}")
     if result.replans:
-        lines.append(f"  (replanned {result.replans}x; indisponível: {', '.join(result.down_servers)})")
+        lines.append(f"  (replanned {result.replans}x; unavailable: {', '.join(result.down_servers)})")
     lines.append("\nChamadas:")
     for item in result.trajectory:
         if item.get("event") == "call":
             planned = "" if item["planned"] else "  [fora do plano]"
             lines.append(f"  {item['tool']:24} {item['status']:12}{planned}")
-    lines.append(f"\nResposta ({result.status}):\n{result.text or '(sem resposta)'}")
+    lines.append(f"\nAnswer ({result.status}):\n{result.text or '(no answer)'}")
     if result.citations:
-        lines.append("\nCitações: " + ", ".join(f"[{c}]" for c in result.citations))
+        lines.append("\nCitations: " + ", ".join(f"[{c}]" for c in result.citations))
     if result.invalid_citations:
-        lines.append("Citações sem fonte nos resultados: " + ", ".join(result.invalid_citations))
+        lines.append("Citations with no source in the results: " + ", ".join(result.invalid_citations))
     lines.append(f"\nCusto: US$ {result.cost_usd:.4f} · trace: {result.trace_id or 'desligado'}")
     return "\n".join(lines)
 

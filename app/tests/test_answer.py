@@ -24,7 +24,7 @@ def test_sources_are_numbered_from_one_with_their_reference():
 
 def test_messages_handle_no_sources():
     messages = build_messages("pergunta?", [])
-    assert "nenhuma fonte encontrada" in messages[1].content
+    assert "no source found" in messages[1].content
 
 
 def test_cited_keeps_valid_sources_in_order():

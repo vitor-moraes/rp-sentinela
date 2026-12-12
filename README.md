@@ -9,7 +9,7 @@ An AI agent that watches Ribeirão Preto. It reads what the city hall officially
 | **Diário Oficial** (Cespro) | Official acts: decrees, tenders, contracts | Cespro JSON API, once a night (editions come out between 17:00 and 18:30) |
 | **ACidade ON** | What the press says about the city | RSS feed with full text, every hour, skipping items already seen (by `guid`) |
 
-What each source is and what you can find in it: [docs/sources/](docs/sources/). Terms like *pregão*, *adjudicação* or *extrato* are explained in the [glossary](docs/glossary.md).
+What each source is and what you can find in it: [docs/sources/](docs/sources/). Portuguese terms of the gazette, such as *pregão*, *adjudicação* or *extrato*, are explained in the [glossary](docs/glossary.md).
 
 ## Topics
 

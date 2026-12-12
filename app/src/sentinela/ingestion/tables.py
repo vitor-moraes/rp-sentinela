@@ -1,6 +1,6 @@
 """Tender award tables: put each supplier above its own rows.
 
-In "EDITAL DE ADJUDICAÇÃO" acts the PDF prints, for each supplier, the table
+In "EDITAL DE ADJUDICAÇÃO" (award notice) acts the PDF prints, for each supplier, the table
 header, the rows, and only then the supplier (name, CNPJ, address and
 "VALOR EMPRESA"). Read in that order, nothing says which rows belong to which
 supplier. This module finds those blocks and rewrites them as::

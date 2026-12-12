@@ -36,7 +36,7 @@ _GROUPS: dict[str, tuple[str, str]] = {
 }
 
 PRICE_REGISTRATION_NOTE = (
-    "Registro de preços totals are maximums the city may buy up to, not amounts paid."
+    "Price registration (registro de preços) totals are maximums the city may buy up to, not amounts paid."
 )
 
 

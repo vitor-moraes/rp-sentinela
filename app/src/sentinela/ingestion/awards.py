@@ -1,4 +1,4 @@
-"""Award records: turn the parsed award tables of an EDITAL DE ADJUDICAÇÃO into rows.
+"""Award records: turn the parsed award tables of an EDITAL DE ADJUDICAÇÃO (award notice) into rows.
 
 ``tables.parse_award_tables`` splits an act into its header text, supplier
 blocks and closing. This module reads the tender details from the header and

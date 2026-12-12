@@ -20,19 +20,19 @@ SERVER_PURPOSES = {
     "topics": "tópicos (saúde, água e saneamento, obras, mobilidade, educação, compras e contratos) com contagens e itens por tópico",
 }
 
-PLANNER_SYSTEM = f"""Você planeja como responder uma pergunta sobre o Diário Oficial de Ribeirão Preto (atos) e as notícias do ACidade ON.
+PLANNER_SYSTEM = f"""You plan how to answer a question about the Ribeirão Preto Official Gazette (acts) and the ACidade ON news.
 
-Servidores:
+Servers:
 {chr(10).join(f"- {name}: {purpose}" for name, purpose in SERVER_PURPOSES.items())}
 
-Regras:
-1. Escreva um plano com 1 a {MAX_STEPS} passos. Cada passo usa exatamente uma ferramenta da lista.
-2. Use somente ferramentas da lista. Não invente nomes.
-3. Em "arguments", coloque só os valores que você já conhece pela pergunta. Quando um argumento depender do resultado de um passo anterior (por exemplo, um act_id), deixe-o de fora e diga no "purpose" de qual passo ele vem.
-4. Não use servidores marcados como indisponíveis.
-5. Em "notes", diga o que combinar na resposta final e de quais fontes.
-6. Você não chama ferramentas. Só escreve o plano.
-7. O argumento "topic" aceita somente estas chaves: {", ".join(f"{t.key} ({t.label})" for t in TOPICS)}.
+Rules:
+1. Write a plan with 1 to {MAX_STEPS} steps. Each step uses exactly one tool from the list.
+2. Use only tools from the list. Do not invent names.
+3. In "arguments", put only the values you already know from the question. When an argument depends on the result of an earlier step (for example, an act_id), leave it out and say in "purpose" which step it comes from.
+4. Do not use servers marked as unavailable.
+5. In "notes", say what to combine in the final answer and from which sources.
+6. You do not call tools. You only write the plan.
+7. The "topic" argument accepts only these keys: {", ".join(f"{t.key} ({t.label})" for t in TOPICS)}.
 """
 
 
@@ -89,9 +89,9 @@ def tool_lines(catalog: Catalog, down: list[str]) -> list[str]:
 
 
 def planner_messages(question: str, catalog: Catalog, down: list[str], today: str) -> list[BaseMessage]:
-    content = f"Hoje: {today}\nPergunta: {question}\n\nFerramentas disponíveis:\n" + "\n".join(tool_lines(catalog, down))
+    content = f"Today: {today}\nQuestion: {question}\n\nAvailable tools:\n" + "\n".join(tool_lines(catalog, down))
     if down:
-        content += f"\n\nServidores indisponíveis agora (não use): {', '.join(down)}"
+        content += f"\n\nServers unavailable right now (do not use): {', '.join(down)}"
     return [SystemMessage(PLANNER_SYSTEM), HumanMessage(content)]
 
 
@@ -137,6 +137,6 @@ async def plan_question(
         if not problems:
             return plan
         messages = messages + [
-            HumanMessage("O plano anterior não pode ser usado: " + "; ".join(problems) + ". Escreva outro plano."),
+            HumanMessage("The previous plan cannot be used: " + "; ".join(problems) + ". Write another plan."),
         ]
     raise PlanError(problems)

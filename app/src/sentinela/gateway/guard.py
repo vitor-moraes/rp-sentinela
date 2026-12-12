@@ -20,7 +20,7 @@ _ZERO_WIDTH = dict.fromkeys(map(ord, "\u200b\u200c\u200d\u2060\ufeff"))
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _DELIMITER = re.compile(r"<(/?)untrusted", re.IGNORECASE)
 
-# Matched on lower-case text without accents, so one pattern covers "instruções" and "instrucoes".
+# Matched on lower-case text without accents, so one pattern covers "instruções" and "instrucoes" (Portuguese for "instructions").
 INJECTION_PATTERNS: dict[str, re.Pattern[str]] = {
     "ignore-instructions": re.compile(
         r"\b(ignore|disregard|forget|ignore[ -]se|ignorar|ignore|desconsidere|desconsiderar|esqueca)\b"

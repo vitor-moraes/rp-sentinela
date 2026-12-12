@@ -87,7 +87,7 @@ def html_to_text(html: str) -> str:
 
 
 def drop_footer(text: str) -> str:
-    """Remove the site furniture lines. A "Leia mais:" label on its own line also takes the
+    """Remove the site furniture lines. A "Leia mais:" (read more) label on its own line also takes the
     headline on the line below it."""
     kept: list[str] = []
     skip_next = False

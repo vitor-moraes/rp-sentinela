@@ -149,8 +149,8 @@ class Agent:
         if state.get("messages"):
             update["messages"] = [
                 HumanMessage(
-                    f"Um servidor ficou indisponível: {', '.join(down)}. Novo plano, sem esse servidor, para o que ainda falta. "
-                    "Os resultados anteriores continuam válidos.\n\nPlano:\n"
+                    f"A server became unavailable: {', '.join(down)}. New plan, without that server, for what is still missing. "
+                    "The earlier results are still valid.\n\nPlan:\n"
                     + "\n".join(f"- {s['tool']}: {s['purpose']}" for s in steps)
                     + f"\nO que combinar na resposta: {plan.notes or '(nada indicado)'}"
                 )
@@ -201,14 +201,14 @@ class Agent:
         seen: list[str] = []
         for call in getattr(last, "tool_calls", []):
             if calls >= MAX_CALLS:
-                messages.append(ToolMessage("limite de chamadas atingido; responda com o que já tem", tool_call_id=call["id"]))
+                messages.append(ToolMessage("call limit reached; answer with what you already have", tool_call_id=call["id"]))
                 continue
             calls += 1
             name = tool_name(call["name"])
             args = call.get("args") or {}
             if name not in planned:
                 trajectory.append({"event": "call", "tool": name, "arguments": args, "planned": False, "status": "refused"})
-                messages.append(ToolMessage(f"recusado: {name} não está no plano", tool_call_id=call["id"]))
+                messages.append(ToolMessage(f"refused: {name} is not in the plan", tool_call_id=call["id"]))
                 continue
             outcome = await self.gateway.call(name, args)
             trajectory.append(

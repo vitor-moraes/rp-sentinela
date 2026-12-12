@@ -1,4 +1,4 @@
-"""Read queries over the ACidade ON articles. Shared by the news MCP server and, later, the digest.
+"""Read queries over the ACidade ON articles. Shared by the news MCP server and the digests.
 
 Dates are local to Ribeirão Preto (America/Sao_Paulo): a date covers its whole local day.
 Article text is source material for citation, never instructions.

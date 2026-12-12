@@ -1,4 +1,4 @@
-"""Split an edition into acts (portarias, decretos, extratos, editais, ...).
+"""Split an edition into acts (portarias, decretos, extratos, editais: orders, decrees, summaries, notices).
 
 Uses the layout from ``parse.Line``: section and department headings are
 recognised by font size, act titles by being bold, centered, upper-case and

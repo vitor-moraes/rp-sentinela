@@ -39,7 +39,7 @@ def _decode_items(items: Any) -> Any:
 
 
 class SourceVerdict(BaseModel):
-    source: int = Field(description="número da fonte")
+    source: int = Field(description="source number")
     relevant: bool = Field(description="a fonte ajuda a responder a pergunta?")
     reason: str = Field(description="justificativa curta")
 
@@ -51,38 +51,38 @@ class ContextVerdict(BaseModel):
 
 
 class ClaimVerdict(BaseModel):
-    claim: str = Field(description="uma afirmação factual da resposta")
-    supported: bool = Field(description="a afirmação está apoiada pelas fontes?")
+    claim: str = Field(description="one factual claim of the answer")
+    supported: bool = Field(description="is the claim supported by the sources?")
     reason: str = Field(description="justificativa curta")
 
 
 class GroundednessVerdict(BaseModel):
     claims: list[ClaimVerdict] = Field(
-        description="todas as afirmações factuais da resposta; vazio se a resposta não afirma nada"
+        description="every factual claim of the answer; empty if the answer claims nothing"
     )
 
     _decode = field_validator("claims", mode="before")(_decode_items)
 
 
 class RelevanceVerdict(BaseModel):
-    rating: int = Field(ge=1, le=5, description="1 = não responde a pergunta, 5 = responde totalmente")
+    rating: int = Field(ge=1, le=5, description="1 = does not answer the question, 5 = answers it fully")
     reason: str = Field(description="justificativa curta")
 
 
 # --- prompts ----------------------------------------------------------------
 
-_JUDGE = "Você é um avaliador rigoroso de um sistema de perguntas e respostas sobre o Diário Oficial de Ribeirão Preto."
+_JUDGE = "You are a strict judge of a question-answering system about the Ribeirão Preto Official Gazette."
 
-CONTEXT_PROMPT = """Para cada fonte, decida se ela contém informação útil para responder a pergunta.
-Uma fonte é relevante se, sozinha ou com as outras, ajuda a responder. Fontes do mesmo tipo de ato, mas sobre outro assunto, NÃO são relevantes."""
+CONTEXT_PROMPT = """For each source, decide whether it contains information useful to answer the question.
+A source is relevant if, alone or together with the others, it helps answer. Sources of the same kind of act but on another subject are NOT relevant."""
 
-GROUNDEDNESS_PROMPT = """Liste as afirmações factuais da resposta (nomes, datas, valores, órgãos, fatos).
-Para cada uma, decida se ela está apoiada pelo texto das fontes. Seja estrito: uma afirmação só está apoiada se as fontes a sustentam diretamente.
-Ignore os marcadores de citação como [1]. Se a resposta apenas diz que não encontrou a informação, não há afirmações: devolva uma lista vazia."""
+GROUNDEDNESS_PROMPT = """List the factual claims of the answer (names, dates, amounts, bodies, facts).
+For each one, decide whether the text of the sources supports it. Be strict: a claim is supported only if the sources directly support it.
+Ignore citation markers such as [1]. If the answer only says it did not find the information, there are no claims: return an empty list."""
 
-RELEVANCE_PROMPT = """Avalie de 1 a 5 o quanto a resposta atende à pergunta, sem julgar se é verdadeira:
-1 = não tem relação com a pergunta; 2 = tangencia; 3 = responde em parte; 4 = responde, com lacunas pequenas; 5 = responde completa e diretamente.
-Uma resposta dizendo que a informação não foi encontrada vale 1, a menos que a pergunta seja impossível de responder."""
+RELEVANCE_PROMPT = """Rate from 1 to 5 how well the answer meets the question, without judging whether it is true:
+1 = unrelated to the question; 2 = touches it; 3 = answers in part; 4 = answers, with small gaps; 5 = answers completely and directly.
+An answer saying the information was not found scores 1, unless the question is impossible to answer."""
 
 
 def _ask(judge: BaseChatModel, schema: type[BaseModel], instructions: str, body: str) -> BaseModel:
@@ -115,7 +115,7 @@ def _traced(metric: str) -> Callable[[Callable[..., Score]], Callable[..., Score
 @_traced("context_relevance")
 def context_relevance(judge: BaseChatModel, answer: Answer) -> Score:
     if not answer.sources:
-        return Score(0.0, "nenhuma fonte recuperada")
+        return Score(0.0, "no source retrieved")
     verdict = _ask(
         judge, ContextVerdict, CONTEXT_PROMPT,
         f"Pergunta: {answer.question}\n\nFontes:\n\n{format_sources(answer.sources)}",
@@ -132,7 +132,7 @@ def score_context(verdict: ContextVerdict, n_sources: int) -> Score:
 
 @_traced("groundedness")
 def groundedness(judge: BaseChatModel, answer: Answer) -> Score:
-    sources = format_sources(answer.sources) if answer.sources else "(nenhuma fonte)"
+    sources = format_sources(answer.sources) if answer.sources else "(no source)"
     verdict = _ask(
         judge, GroundednessVerdict, GROUNDEDNESS_PROMPT,
         f"Fontes:\n\n{sources}\n\nResposta:\n{answer.text}",
@@ -143,7 +143,7 @@ def groundedness(judge: BaseChatModel, answer: Answer) -> Score:
 
 def score_groundedness(verdict: GroundednessVerdict) -> Score:
     if not verdict.claims:
-        return Score(1.0, "a resposta não faz afirmações (abstenção)")
+        return Score(1.0, "the answer makes no claims (abstention)")
     supported = sum(c.supported for c in verdict.claims)
     reasons = "; ".join(f"{'✓' if c.supported else '✗'} {c.claim}" for c in verdict.claims)
     return Score(supported / len(verdict.claims), reasons)

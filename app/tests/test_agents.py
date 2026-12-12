@@ -202,7 +202,7 @@ def test_a_server_that_goes_down_triggers_one_replan_and_the_answer_names_the_mi
     assert answer.replans == 1 and answer.down_servers == ["beta"]
     assert len(planner.sent) == 2
     replan_request = str(planner.sent[1][-1].content)
-    assert "indisponíveis agora (não use): beta" in replan_request
+    assert "unavailable right now (do not use): beta" in replan_request
     assert answer.status == "answered" and "indisponíveis" in answer.text
 
 

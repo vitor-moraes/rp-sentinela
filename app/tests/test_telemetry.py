@@ -416,7 +416,7 @@ def test_classification_keeps_its_spans_in_the_trace_and_counts_topics():
             return self
 
         def invoke(self, messages):
-            if "Título: BAD" in messages[1].content:
+            if "Title: BAD" in messages[1].content:
                 return SimpleNamespace(topics=["not-a-topic"])
             return TopicAnswer(topics=["health", "education"])
 
