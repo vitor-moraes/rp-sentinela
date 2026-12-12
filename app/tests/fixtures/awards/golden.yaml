@@ -1,0 +1,1182 @@
+# Expected award records for the fixture acts. Each value was checked against the printed
+# text: item counts equal the printed rows, and item totals add up to VALOR EMPRESA.
+- file: 76903-22-pregao-0112-remanescente.txt
+  records:
+  - seq: 0
+    supplier_name: E ANTONINI COMERCIO E SERVICOS LTDA
+    cnpj: '58545693000188'
+    total: '10475.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0112/2026
+    process_number: 123080/2026
+    object: Registro de Preços para aquisição de Mangueiras de incêndio (pipa), para SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO.
+    buyer: SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO
+    act_date: '2026-11-05'
+    price_registration: true
+    items:
+    - - 1
+      - 1
+      - '25.0000'
+      - METALCASTY
+      - '419.0000'
+      - '10475.00'
+- file: 76981-21-hortifruti-0127.txt
+  records:
+  - seq: 0
+    supplier_name: AGRO LUCAS COMERCIAL AGRICOLA LTDA
+    cnpj: '26348501000157'
+    total: '485439.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0127/2026
+    process_number: 123742/2026
+    object: Registro de preços para aquisição de hortifruti para a Secretaria Municipal de Educação, conforme edital e seus anexos, para SECRETARIA MUNICIPAL DE EDUCAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DE EDUCAÇÃO
+    act_date: '2026-11-09'
+    price_registration: true
+    items:
+    - - 4
+      - 4
+      - '10600.0000'
+      - null
+      - '2.0600'
+      - '21836.00'
+    - - 5
+      - 5
+      - '14625.0000'
+      - null
+      - '2.1800'
+      - '31882.50'
+    - - 6
+      - 6
+      - '4875.0000'
+      - null
+      - '2.1800'
+      - '10627.50'
+    - - 11
+      - 11
+      - '5850.0000'
+      - null
+      - '4.9000'
+      - '28665.00'
+    - - 12
+      - 12
+      - '1950.0000'
+      - null
+      - '4.9000'
+      - '9555.00'
+    - - 17
+      - 17
+      - '4800.0000'
+      - null
+      - '8.5000'
+      - '40800.00'
+    - - 18
+      - 18
+      - '1600.0000'
+      - null
+      - '8.5000'
+      - '13600.00'
+    - - 19
+      - 19
+      - '8775.0000'
+      - null
+      - '6.9000'
+      - '60547.50'
+    - - 20
+      - 20
+      - '2925.0000'
+      - null
+      - '6.9000'
+      - '20182.50'
+    - - 27
+      - 27
+      - '4275.0000'
+      - null
+      - '8.9000'
+      - '38047.50'
+    - - 28
+      - 28
+      - '1425.0000'
+      - null
+      - '8.9000'
+      - '12682.50'
+    - - 29
+      - 29
+      - '4800.0000'
+      - null
+      - '6.0100'
+      - '28848.00'
+    - - 36
+      - 36
+      - '4500.0000'
+      - null
+      - '2.9000'
+      - '13050.00'
+    - - 37
+      - 37
+      - '6000.0000'
+      - null
+      - '3.2900'
+      - '19740.00'
+    - - 38
+      - 38
+      - '2200.0000'
+      - null
+      - '7.9000'
+      - '17380.00'
+    - - 39
+      - 39
+      - '4100.0000'
+      - null
+      - '5.8500'
+      - '23985.00'
+    - - 40
+      - 40
+      - '2100.0000'
+      - null
+      - '7.5000'
+      - '15750.00'
+    - - 44
+      - 44
+      - '7200.0000'
+      - null
+      - '2.4500'
+      - '17640.00'
+    - - 45
+      - 45
+      - '6300.0000'
+      - null
+      - '4.8000'
+      - '30240.00'
+    - - 52
+      - 52
+      - '3100.0000'
+      - null
+      - '9.8000'
+      - '30380.00'
+  - seq: 1
+    supplier_name: DISTRIBUIDORA DE ALIMENTOS NAGIB LTDA
+    cnpj: '13780677000131'
+    total: '58866.42'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0127/2026
+    process_number: 123742/2026
+    object: Registro de preços para aquisição de hortifruti para a Secretaria Municipal de Educação, conforme edital e seus anexos, para SECRETARIA MUNICIPAL DE EDUCAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DE EDUCAÇÃO
+    act_date: '2026-11-09'
+    price_registration: true
+    items:
+    - - 22
+      - 22
+      - '7386.0000'
+      - MEU XODO
+      - '7.9700'
+      - '58866.42'
+  - seq: 2
+    supplier_name: M.R. COMERCIO DE LEGUMES E FRUTAS EIRELI - ME
+    cnpj: '30065058000184'
+    total: '2896635.30'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0127/2026
+    process_number: 123742/2026
+    object: Registro de preços para aquisição de hortifruti para a Secretaria Municipal de Educação, conforme edital e seus anexos, para SECRETARIA MUNICIPAL DE EDUCAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DE EDUCAÇÃO
+    act_date: '2026-11-09'
+    price_registration: true
+    items:
+    - - 1
+      - 1
+      - '20606.0000'
+      - null
+      - '18.0000'
+      - '370908.00'
+    - - 21
+      - 21
+      - '363414.0000'
+      - null
+      - '6.9500'
+      - '2525727.30'
+  - seq: 3
+    supplier_name: MAJJ ALIMENTOS LTDA - EPP
+    cnpj: '21471688000168'
+    total: '621525.52'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0127/2026
+    process_number: 123742/2026
+    object: Registro de preços para aquisição de hortifruti para a Secretaria Municipal de Educação, conforme edital e seus anexos, para SECRETARIA MUNICIPAL DE EDUCAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DE EDUCAÇÃO
+    act_date: '2026-11-09'
+    price_registration: true
+    items:
+    - - 2
+      - 2
+      - '2594.0000'
+      - null
+      - '18.3300'
+      - '47548.02'
+    - - 13
+      - 13
+      - '32250.0000'
+      - null
+      - '3.3700'
+      - '108682.50'
+    - - 14
+      - 14
+      - '10750.0000'
+      - null
+      - '3.3700'
+      - '36227.50'
+    - - 25
+      - 25
+      - '4800.0000'
+      - null
+      - '19.7200'
+      - '94656.00'
+    - - 26
+      - 26
+      - '1600.0000'
+      - null
+      - '19.7200'
+      - '31552.00'
+    - - 33
+      - 33
+      - '12550.0000'
+      - null
+      - '3.6300'
+      - '45556.50'
+    - - 34
+      - 34
+      - '13000.0000'
+      - null
+      - '3.7100'
+      - '48230.00'
+    - - 35
+      - 35
+      - '10000.0000'
+      - null
+      - '4.3700'
+      - '43700.00'
+    - - 42
+      - 42
+      - '8000.0000'
+      - null
+      - '4.7600'
+      - '38080.00'
+    - - 43
+      - 43
+      - '12700.0000'
+      - null
+      - '3.7700'
+      - '47879.00'
+    - - 50
+      - 50
+      - '8800.0000'
+      - null
+      - '4.7100'
+      - '41448.00'
+    - - 51
+      - 51
+      - '8200.0000'
+      - null
+      - '4.6300'
+      - '37966.00'
+  - seq: 4
+    supplier_name: O CAMINHO RP COMERCIO ATACADISTA DE MERCADORIAS LTDA
+    cnpj: '41992588000194'
+    total: '551097.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0127/2026
+    process_number: 123742/2026
+    object: Registro de preços para aquisição de hortifruti para a Secretaria Municipal de Educação, conforme edital e seus anexos, para SECRETARIA MUNICIPAL DE EDUCAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DE EDUCAÇÃO
+    act_date: '2026-11-09'
+    price_registration: true
+    items:
+    - - 3
+      - 3
+      - '31800.0000'
+      - null
+      - '2.7900'
+      - '88722.00'
+    - - 7
+      - 7
+      - '4200.0000'
+      - null
+      - '8.8000'
+      - '36960.00'
+    - - 8
+      - 8
+      - '1400.0000'
+      - null
+      - '8.8000'
+      - '12320.00'
+    - - 9
+      - 9
+      - '5175.0000'
+      - null
+      - '7.4500'
+      - '38553.75'
+    - - 10
+      - 10
+      - '1725.0000'
+      - null
+      - '7.4500'
+      - '12851.25'
+    - - 15
+      - 15
+      - '20550.0000'
+      - null
+      - '2.7900'
+      - '57334.50'
+    - - 16
+      - 16
+      - '6850.0000'
+      - null
+      - '2.7900'
+      - '19111.50'
+    - - 23
+      - 23
+      - '5775.0000'
+      - null
+      - '9.8900'
+      - '57114.75'
+    - - 24
+      - 24
+      - '1925.0000'
+      - null
+      - '9.8900'
+      - '19038.25'
+    - - 30
+      - 30
+      - '1600.0000'
+      - null
+      - '7.5000'
+      - '12000.00'
+    - - 31
+      - 31
+      - '3150.0000'
+      - null
+      - '7.9800'
+      - '25137.00'
+    - - 32
+      - 32
+      - '1050.0000'
+      - null
+      - '7.9800'
+      - '8379.00'
+    - - 41
+      - 41
+      - '9100.0000'
+      - null
+      - '2.9500'
+      - '26845.00'
+    - - 46
+      - 46
+      - '2000.0000'
+      - null
+      - '11.1300'
+      - '22260.00'
+    - - 47
+      - 47
+      - '7700.0000'
+      - null
+      - '4.7000'
+      - '36190.00'
+    - - 48
+      - 48
+      - '9600.0000'
+      - null
+      - '4.8000'
+      - '46080.00'
+    - - 49
+      - 49
+      - '2300.0000'
+      - null
+      - '14.0000'
+      - '32200.00'
+- file: 76981-25-ferramentas-0193-direct.txt
+  records:
+  - seq: 0
+    supplier_name: DISTAK ATACADISTA DE MATERIAIS PARA CONSTRUCAO LTDA - ME
+    cnpj: '64711265000180'
+    total: '2293.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0193/2026
+    process_number: 181350/2026
+    object: Aquisição de ferramentas para manutenção em tanques de armazenamento de água, conforme edital e seus anexos, para SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO.
+    buyer: SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO
+    act_date: '2026-11-06'
+    price_registration: false
+    items:
+    - - 24
+      - 24
+      - '2.0000'
+      - VONDER
+      - '92.0000'
+      - '184.00'
+    - - 25
+      - 25
+      - '6.0000'
+      - CORTAG
+      - '29.0000'
+      - '174.00'
+    - - 26
+      - 26
+      - '10.0000'
+      - CORTAG
+      - '41.0000'
+      - '410.00'
+    - - 28
+      - 28
+      - '2.0000'
+      - CORTAG
+      - '198.0000'
+      - '396.00'
+    - - 31
+      - 31
+      - '1.0000'
+      - BOSCH
+      - '1129.0000'
+      - '1129.00'
+  - seq: 1
+    supplier_name: DOUGLAS DONIZETTI BERNINI - ME
+    cnpj: '16643797000185'
+    total: '516.40'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0193/2026
+    process_number: 181350/2026
+    object: Aquisição de ferramentas para manutenção em tanques de armazenamento de água, conforme edital e seus anexos, para SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO.
+    buyer: SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO
+    act_date: '2026-11-06'
+    price_registration: false
+    items:
+    - - 4
+      - 4
+      - '200.0000'
+      - CISER
+      - '1.7000'
+      - '340.00'
+    - - 18
+      - 18
+      - '6.0000'
+      - EDA
+      - '6.9000'
+      - '41.40'
+    - - 19
+      - 19
+      - '6.0000'
+      - EDA
+      - '15.5000'
+      - '93.00'
+    - - 21
+      - 21
+      - '6.0000'
+      - EDA
+      - '7.0000'
+      - '42.00'
+  - seq: 2
+    supplier_name: DRW COMERCIO LTDA
+    cnpj: '59850232000181'
+    total: '5704.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0193/2026
+    process_number: 181350/2026
+    object: Aquisição de ferramentas para manutenção em tanques de armazenamento de água, conforme edital e seus anexos, para SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO.
+    buyer: SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO
+    act_date: '2026-11-06'
+    price_registration: false
+    items:
+    - - 1
+      - 1
+      - '200.0000'
+      - BELENUS
+      - '12.8000'
+      - '2560.00'
+    - - 2
+      - 2
+      - '300.0000'
+      - BELENUS
+      - '6.4900'
+      - '1947.00'
+    - - 5
+      - 5
+      - '300.0000'
+      - BELENUS
+      - '1.9900'
+      - '597.00'
+    - - 6
+      - 6
+      - '200.0000'
+      - BELENUS
+      - '1.2000'
+      - '240.00'
+    - - 7
+      - 7
+      - '400.0000'
+      - BELENUS
+      - '0.9000'
+      - '360.00'
+  - seq: 3
+    supplier_name: ISOPRO ISOLACAO E ACESSORIOS INDUSTRIAIS LTDA - EPP
+    cnpj: '14724961000153'
+    total: '309.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0193/2026
+    process_number: 181350/2026
+    object: Aquisição de ferramentas para manutenção em tanques de armazenamento de água, conforme edital e seus anexos, para SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO.
+    buyer: SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO
+    act_date: '2026-11-06'
+    price_registration: false
+    items:
+    - - 10
+      - 10
+      - '6.0000'
+      - NOLL
+      - '14.5000'
+      - '87.00'
+    - - 11
+      - 11
+      - '6.0000'
+      - NOLL
+      - '25.0000'
+      - '150.00'
+    - - 29
+      - 29
+      - '4.0000'
+      - GRAF
+      - '18.0000'
+      - '72.00'
+  - seq: 4
+    supplier_name: KARIN CRISTINA ORTEGA GONCALVES
+    cnpj: '52229294000121'
+    total: '177.84'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0193/2026
+    process_number: 181350/2026
+    object: Aquisição de ferramentas para manutenção em tanques de armazenamento de água, conforme edital e seus anexos, para SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO.
+    buyer: SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO
+    act_date: '2026-11-06'
+    price_registration: false
+    items:
+    - - 15
+      - 15
+      - '8.0000'
+      - FERTAK
+      - '22.2300'
+      - '177.84'
+  - seq: 5
+    supplier_name: LLG NEGOCIOS INTELIGENTES LTDA
+    cnpj: '54742940000185'
+    total: '680.44'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0193/2026
+    process_number: 181350/2026
+    object: Aquisição de ferramentas para manutenção em tanques de armazenamento de água, conforme edital e seus anexos, para SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO.
+    buyer: SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO
+    act_date: '2026-11-06'
+    price_registration: false
+    items:
+    - - 16
+      - 16
+      - '6.0000'
+      - VONDER
+      - '9.2000'
+      - '55.20'
+    - - 17
+      - 17
+      - '6.0000'
+      - VONDER
+      - '4.5000'
+      - '27.00'
+    - - 20
+      - 20
+      - '6.0000'
+      - VONDER
+      - '9.0000'
+      - '54.00'
+    - - 22
+      - 22
+      - '6.0000'
+      - VONDER
+      - '15.0000'
+      - '90.00'
+    - - 27
+      - 27
+      - '2.0000'
+      - nov/54
+      - '117.0000'
+      - '234.00'
+    - - 30
+      - 30
+      - '4.0000'
+      - FERTAK
+      - '55.0600'
+      - '220.24'
+  - seq: 6
+    supplier_name: MHF INOX - IMPORTACAO E COMERCIO DE PARAFUSOS E FIXADORES LTDA - EPP
+    cnpj: '53192305000109'
+    total: '1488.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0193/2026
+    process_number: 181350/2026
+    object: Aquisição de ferramentas para manutenção em tanques de armazenamento de água, conforme edital e seus anexos, para SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO.
+    buyer: SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO
+    act_date: '2026-11-06'
+    price_registration: false
+    items:
+    - - 3
+      - 3
+      - '200.0000'
+      - BELL
+      - '4.6000'
+      - '920.00'
+    - - 8
+      - 8
+      - '600.0000'
+      - BELL
+      - '0.6200'
+      - '372.00'
+    - - 9
+      - 9
+      - '400.0000'
+      - BELL
+      - '0.4900'
+      - '196.00'
+  - seq: 7
+    supplier_name: REFINAR EMPRESARIAL ASSESSORIA EM CONTROLES ADMINISTRATIVOS LTDA
+    cnpj: '52386933000162'
+    total: '862.66'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0193/2026
+    process_number: 181350/2026
+    object: Aquisição de ferramentas para manutenção em tanques de armazenamento de água, conforme edital e seus anexos, para SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO.
+    buyer: SECRETARIA DE ÁGUA E ESGOTOS DE RIBEIRÃO PRETO
+    act_date: '2026-11-06'
+    price_registration: false
+    items:
+    - - 12
+      - 12
+      - '6.0000'
+      - VONDER
+      - '32.5500'
+      - '195.30'
+    - - 13
+      - 13
+      - '6.0000'
+      - VONDER
+      - '42.1000'
+      - '252.60'
+    - - 14
+      - 14
+      - '8.0000'
+      - VONDER
+      - '37.8700'
+      - '302.96'
+    - - 23
+      - 23
+      - '4.0000'
+      - nov/54
+      - '27.9500'
+      - '111.80'
+- file: 77125-31-locacao-0110-cpf-prefix.txt
+  records:
+  - seq: 0
+    supplier_name: '[CPF] RENAN VENANCIO DA CUNHA'
+    cnpj: '60265452000127'
+    total: '957969.20'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 1
+      - 1
+      - '14392.0000'
+      - null
+      - '2.6000'
+      - '37419.20'
+    - - 9
+      - 9
+      - '60.0000'
+      - null
+      - '3420.0000'
+      - '205200.00'
+    - - 11
+      - 11
+      - '15.0000'
+      - null
+      - '1540.0000'
+      - '23100.00'
+    - - 12
+      - 12
+      - '15.0000'
+      - null
+      - '5490.0000'
+      - '82350.00'
+    - - 13
+      - 13
+      - '15.0000'
+      - null
+      - '11980.0000'
+      - '179700.00'
+    - - 23
+      - 23
+      - '15.0000'
+      - null
+      - '4890.0000'
+      - '73350.00'
+    - - 24
+      - 24
+      - '15.0000'
+      - null
+      - '9300.0000'
+      - '139500.00'
+    - - 25
+      - 25
+      - '15.0000'
+      - null
+      - '14490.0000'
+      - '217350.00'
+  - seq: 1
+    supplier_name: '[CPF] BIANCA APARECIDA ALVARENGA DE SOUZA SILVA - ME'
+    cnpj: '64093526000146'
+    total: '247815.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 18
+      - 18
+      - '15.0000'
+      - null
+      - '1090.0000'
+      - '16350.00'
+    - - 20
+      - 20
+      - '15.0000'
+      - null
+      - '6492.0000'
+      - '97380.00'
+    - - 21
+      - 21
+      - '15.0000'
+      - null
+      - '8939.0000'
+      - '134085.00'
+  - seq: 2
+    supplier_name: '[CPF] FELIPE HENRIQUE NOBRE'
+    cnpj: '65412233000147'
+    total: '67672.80'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 5
+      - 5
+      - '360.0000'
+      - null
+      - '65.0000'
+      - '23400.00'
+    - - 6
+      - 6
+      - '182.0000'
+      - null
+      - '37.9000'
+      - '6897.80'
+    - - 7
+      - 7
+      - '1150.0000'
+      - null
+      - '32.5000'
+      - '37375.00'
+  - seq: 3
+    supplier_name: ATITUDE SABER E SOLUCOES EM SERVICOS LTDA - EPP
+    cnpj: 04328924000172
+    total: '266120.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 35
+      - 35
+      - '1000.0000'
+      - null
+      - '230.0000'
+      - '230000.00'
+    - - 44
+      - 44
+      - '258.0000'
+      - null
+      - '140.0000'
+      - '36120.00'
+  - seq: 4
+    supplier_name: CARVALHO LIMA COMERCIO, SERVICOS E MANUTENÇÕES LTDA - ME
+    cnpj: '35609947000189'
+    total: '24000.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 10
+      - 10
+      - '15.0000'
+      - null
+      - '1600.0000'
+      - '24000.00'
+  - seq: 5
+    supplier_name: EFICAZ LOCADORA LTDA - EPP
+    cnpj: '35609947000189'
+    total: '569744.80'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 29
+      - 29
+      - '360.0000'
+      - null
+      - '99.5000'
+      - '35820.00'
+    - - 30
+      - 30
+      - '1952.0000'
+      - null
+      - '74.9000'
+      - '146204.80'
+    - - 39
+      - 39
+      - '108.0000'
+      - null
+      - '3590.0000'
+      - '387720.00'
+  - seq: 6
+    supplier_name: ELLOMAX SERVICOS LTDA
+    cnpj: '54171263000192'
+    total: '236260.84'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 32
+      - 32
+      - '186.0000'
+      - null
+      - '829.2800'
+      - '154246.08'
+    - - 43
+      - 43
+      - '328.0000'
+      - null
+      - '82.4900'
+      - '27056.72'
+    - - 47
+      - 47
+      - '164.0000'
+      - null
+      - '335.1100'
+      - '54958.04'
+  - seq: 7
+    supplier_name: FORTIS TENDAS E EVENTOS LTDA
+    cnpj: '68056512000103'
+    total: '264656.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 26
+      - 26
+      - '102.0000'
+      - null
+      - '1090.0000'
+      - '111180.00'
+    - - 27
+      - 27
+      - '244.0000'
+      - null
+      - '629.0000'
+      - '153476.00'
+  - seq: 8
+    supplier_name: FRANCA CENTER LUZ, MONTAGEM DE ESTRUTURAS LTDA
+    cnpj: '10433080000122'
+    total: '47017.35'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 22
+      - 22
+      - '15.0000'
+      - null
+      - '3134.4900'
+      - '47017.35'
+  - seq: 9
+    supplier_name: GUERRA COMERCIO E SERVICOS LTDA
+    cnpj: '58600411000106'
+    total: '30717.36'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 3
+      - 3
+      - '24.0000'
+      - null
+      - '666.9700'
+      - '16007.28'
+    - - 4
+      - 4
+      - '24.0000'
+      - null
+      - '612.9200'
+      - '14710.08'
+  - seq: 10
+    supplier_name: LC GERADORES E EQUIPAMENTOS LTDA
+    cnpj: '39157725000123'
+    total: '189100.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 34
+      - 34
+      - '122.0000'
+      - null
+      - '1550.0000'
+      - '189100.00'
+  - seq: 11
+    supplier_name: LUCIANA APARECIDA PACUOLA - ME
+    cnpj: '11674119000166'
+    total: '568500.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 8
+      - 8
+      - '60.0000'
+      - null
+      - '2100.0000'
+      - '126000.00'
+    - - 14
+      - 14
+      - '15.0000'
+      - null
+      - '800.0000'
+      - '12000.00'
+    - - 15
+      - 15
+      - '15.0000'
+      - null
+      - '2700.0000'
+      - '40500.00'
+    - - 16
+      - 16
+      - '15.0000'
+      - null
+      - '5500.0000'
+      - '82500.00'
+    - - 17
+      - 17
+      - '15.0000'
+      - null
+      - '8000.0000'
+      - '120000.00'
+    - - 19
+      - 19
+      - '15.0000'
+      - null
+      - '2900.0000'
+      - '43500.00'
+    - - 33
+      - 33
+      - '720.0000'
+      - null
+      - '200.0000'
+      - '144000.00'
+  - seq: 12
+    supplier_name: MARCIO FRANCISCO DO NASCIMENTO & CIA LTDA
+    cnpj: 07350942000149
+    total: '46978.00'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 28
+      - 28
+      - '4.0000'
+      - null
+      - '3200.0000'
+      - '12800.00'
+    - - 42
+      - 42
+      - '2972.0000'
+      - null
+      - '11.5000'
+      - '34178.00'
+  - seq: 13
+    supplier_name: NOVAISSOLUTION INSTALACAO E MANUTENCAO LTDA
+    cnpj: '61090505000189'
+    total: '90548.07'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 37
+      - 37
+      - '2253.0000'
+      - null
+      - '40.1900'
+      - '90548.07'
+  - seq: 14
+    supplier_name: R N COMERCIO E SERVIÇOS LTDA
+    cnpj: '22471302000180'
+    total: '691849.84'
+    totals_match: true
+    modality: Pregão Eletrônico
+    tender_number: 0110/2026
+    process_number: 122083/2026
+    object: Registro de Preços para contratação de serviços de locação de materiais/equipamentos e serviços de apoio aos eventos realizados pela Prefeitura de Ribeirão Preto, conforme edital e seus anexos,
+      para a SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO.
+    buyer: SECRETARIA MUNICIPAL DA ADMINISTRAÇÃO
+    act_date: '2026-11-11'
+    price_registration: true
+    items:
+    - - 2
+      - 2
+      - '2556.0000'
+      - null
+      - '3.1400'
+      - '8025.84'
+    - - 36
+      - 36
+      - '340.0000'
+      - null
+      - '345.0000'
+      - '117300.00'
+    - - 38
+      - 38
+      - '16450.0000'
+      - null
+      - '26.0000'
+      - '427700.00'
+    - - 41
+      - 41
+      - '132.0000'
+      - null
+      - '287.0000'
+      - '37884.00'
+    - - 45
+      - 45
+      - '230.0000'
+      - null
+      - '138.0000'
+      - '31740.00'
+    - - 46
+      - 46
+      - '210.0000'
+      - null
+      - '145.0000'
+      - '30450.00'
+    - - 48
+      - 48
+      - '2500.0000'
+      - null
+      - '15.5000'
+      - '38750.00'

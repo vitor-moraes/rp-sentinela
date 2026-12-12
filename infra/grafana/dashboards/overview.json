@@ -708,6 +708,70 @@
       }
     },
     {
+      "type": "bargauge",
+      "title": "Award acts by outcome",
+      "id": 20,
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "description": "Acts with an award table header, by outcome. A rising 'failed' series means a new table layout the parser does not read yet; the log names the act and the reason.",
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 29
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (rag_outcome) (max_over_time(rag_ingest_award_acts_total{rag_source=~\"$source\"}[$__range]))",
+          "instant": true,
+          "legendFormat": "{{rag_outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#94c482"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#e24d42"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "showUnfilled": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
       "type": "row",
       "title": "Recent traces (click one to open it)",
       "id": 18,
@@ -716,7 +780,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 29
+        "y": 36
       }
     },
     {
@@ -731,7 +795,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 30
+        "y": 37
       },
       "targets": [
         {

@@ -83,8 +83,8 @@ def test_mismatch_is_detected():
 
 
 def test_restructured_act_puts_each_supplier_above_its_rows():
-    lines, blocks = restructure_awards(ACT)
-    assert len(blocks) == 3
+    lines, tables = restructure_awards(ACT)
+    assert len(tables.blocks) == 3
     assert lines[: len(BEFORE)] == BEFORE
     assert lines[-len(AFTER) :] == AFTER
     first = lines.index("Fornecedor: ALFA COMERCIAL AGRICOLA LTDA | CNPJ 26.348.501/0001-57 | Valor empresa: R$ 53.718,50")
@@ -96,12 +96,12 @@ def test_restructured_act_puts_each_supplier_above_its_rows():
 
 def test_acts_without_award_tables_are_unchanged():
     lines = ["PORTARIA Nº 1", "Nomeia fulano."]
-    assert restructure_awards(lines) == (lines, [])
+    assert restructure_awards(lines) == (lines, None)
 
 
 def test_block_without_cnpj_leaves_the_act_unchanged():
     broken = [*BEFORE, HEADER, "1 | 1 | 1,0000 | 1,0000 | 1,00", "ALGUMA EMPRESA", "R$ 1,00"]
-    assert restructure_awards(broken) == (broken, [])
+    assert restructure_awards(broken) == (broken, None)
 
 
 class Zero(Embeddings):
@@ -115,8 +115,8 @@ class Zero(Embeddings):
 def test_long_block_is_split_with_supplier_and_header_in_every_piece():
     rows = [f"{i} | {i} | 1,0000 | 10,0000 | 10,00" for i in range(1, 301)]
     footer = ["DELTA LTDA", "CNPJ: 11.222.333/0001-81 | VALOR EMPRESA", "RUA X | R$ 3.000,00", "CEP: 14000-000"]
-    lines, blocks = restructure_awards([*BEFORE, HEADER, *rows, *footer, *AFTER])
-    assert blocks and blocks[0].totals_match
+    lines, tables = restructure_awards([*BEFORE, HEADER, *rows, *footer, *AFTER])
+    assert tables and tables.blocks[0].totals_match
 
     emb = OpenRouterEmbeddings(Settings(embedding_dim=1024), inner=Zero())
     chunks = chunk_act(lines, emb, ChunkingConfig(max_single_chunk=200, max_chunk=2_000))

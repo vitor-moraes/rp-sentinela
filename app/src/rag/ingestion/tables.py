@@ -145,13 +145,13 @@ def parse_award_tables(lines: list[str]) -> AwardTables | None:
     return AwardTables(before, blocks, after)
 
 
-def restructure_awards(lines: list[str]) -> tuple[list[str], list[SupplierBlock]]:
-    """Return the act's lines with suppliers moved above their rows, and the parsed blocks.
+def restructure_awards(lines: list[str]) -> tuple[list[str], AwardTables | None]:
+    """Return the act's lines with suppliers moved above their rows, and the parsed tables.
 
     When the act has no award tables (or they don't parse cleanly) the lines come
-    back unchanged and the block list is empty.
+    back unchanged and the tables are ``None``.
     """
     tables = parse_award_tables(lines)
     if tables is None:
-        return lines, []
-    return tables.render(), tables.blocks
+        return lines, None
+    return tables.render(), tables

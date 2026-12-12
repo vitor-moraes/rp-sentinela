@@ -265,3 +265,43 @@ def test_prepare_acts_records_the_gazette_steps_and_counts(monkeypatch):
     assert spans["split_acts"].attributes["rag.acts"] == 2
     assert spans["prepare_acts"].attributes["rag.cpfs_masked"] == 1
     assert spans["prepare_acts"].attributes["rag.chunks"] == sum(len(p.chunks) for p in prepared)
+    assert spans["prepare_acts"].attributes["rag.awards"] == 0
+    assert spans["prepare_acts"].attributes["rag.award_acts_failed"] == 0
+
+
+def _counter_points(name: str) -> dict[tuple, int]:
+    points = {}
+    data = METRICS.get_metrics_data()
+    for rm in data.resource_metrics:
+        for sm in rm.scope_metrics:
+            for metric in sm.metrics:
+                if metric.name != name:
+                    continue
+                for point in metric.data.data_points:
+                    points[tuple(sorted(point.attributes.items()))] = point.value
+    return points
+
+
+def test_award_metrics_count_parsed_failed_and_stored_awards():
+    pipeline.record_award_metrics(
+        {"award_acts_parsed": 7, "award_acts_failed": 1, "awards": 41}, "gazette"
+    )  # fmt: skip
+
+    outcomes = _counter_points("rag.ingest.award_acts")
+    assert outcomes[(("rag.outcome", "parsed"), ("rag.source", "gazette"))] >= 7
+    assert outcomes[(("rag.outcome", "failed"), ("rag.source", "gazette"))] >= 1
+    assert _counter_points("rag.ingest.awards")[(("rag.source", "gazette"),)] >= 41
+
+
+def test_an_act_without_award_header_is_not_counted_as_award_act(monkeypatch):
+    lines = [
+        Line(page=1, text="PORTARIA Nº 1", size=6.8, bold=True, centered=True),
+        Line(page=1, text="Nomeia FULANO para o cargo.", size=6.8, bold=False, centered=False),
+    ]
+    monkeypatch.setattr(pipeline, "parse_pdf", lambda pdf: lines)
+    before = dict(_counter_points("rag.ingest.award_acts"))
+
+    prepared = pipeline.prepare_acts("edition.pdf", ZeroEmbeddings())
+
+    assert not any(p.award_table for p in prepared)
+    assert _counter_points("rag.ingest.award_acts") == before

@@ -12,7 +12,7 @@ from __future__ import annotations
 import argparse
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
@@ -23,11 +23,12 @@ from rag import db, telemetry
 from rag.config import get_settings
 from rag.embeddings import OpenRouterEmbeddings
 from rag.ingestion.acts import Act, split_acts
+from rag.ingestion.awards import AwardRecord, extract_awards
 from rag.ingestion.chunking import chunk_act
 from rag.ingestion.download import Edition, GazetteClient, GazetteStore
 from rag.ingestion.parse import parse_pdf
 from rag.ingestion.pii import CPF_MASK, mask_cpf
-from rag.ingestion.tables import restructure_awards
+from rag.ingestion.tables import is_table_header, restructure_awards
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +44,9 @@ class PreparedAct:
     supplier_blocks: int = 0
     totals_mismatches: int = 0
     cpfs_masked: int = 0
+    award_table: bool = False  # the act has an award table header
+    awards: list[AwardRecord] = field(default_factory=list)
+    award_reason: str | None = None  # why an award table produced no records
 
     def embedding_inputs(self) -> list[str]:
         """Chunks after the first lose the act's title, so it is added back for the embedding."""
@@ -65,13 +69,17 @@ def prepare_acts(pdf: Path, embeddings: OpenRouterEmbeddings) -> list[PreparedAc
             "rag.totals_mismatches": sum(p.totals_mismatches for p in prepared),
             "rag.cpfs_masked": sum(p.cpfs_masked for p in prepared),
             "rag.chunks": sum(len(p.chunks) for p in prepared),
+            "rag.awards": sum(len(p.awards) for p in prepared),
+            "rag.award_items": sum(len(a.items) for p in prepared for a in p.awards),
+            "rag.award_acts_failed": sum(p.award_table and bool(p.award_reason) for p in prepared),
         })  # fmt: skip
     return prepared
 
 
 def _prepare(act: Act, embeddings: OpenRouterEmbeddings) -> PreparedAct:
     # Tender award tables: put each supplier above its own rows before anything else.
-    lines, blocks = restructure_awards(act.lines)
+    lines, tables = restructure_awards(act.lines)
+    blocks = tables.blocks if tables else []
     mismatches = 0
     for block in blocks:
         if not block.totals_match:
@@ -80,11 +88,20 @@ def _prepare(act: Act, embeddings: OpenRouterEmbeddings) -> PreparedAct:
                 "%s p.%d: rows of %s add up to %s, VALOR EMPRESA says %s",
                 act.title, act.page_start, block.name, block.rows_total, block.total,
             )  # fmt: skip
+    award_table = any(is_table_header(line) for line in act.lines)
+    extraction = extract_awards(tables) if award_table else None
+    awards = extraction.records if extraction else []
+    award_reason = extraction.reason if extraction else None
+    if award_reason:
+        logger.warning("%s p.%d: awards not stored: %s", act.title, act.page_start, award_reason)
     raw = "\n".join(lines)
     content = mask_cpf(raw)
     masked = content.count(CPF_MASK) - raw.count(CPF_MASK)
     chunks = chunk_act(content.splitlines(), embeddings)
-    return PreparedAct(act, mask_cpf(act.title), content, chunks, len(blocks), mismatches, masked)
+    return PreparedAct(
+        act, mask_cpf(act.title), content, chunks, len(blocks), mismatches, masked,
+        award_table=award_table, awards=awards, award_reason=award_reason,
+    )  # fmt: skip
 
 
 def ingest_edition(
@@ -107,6 +124,10 @@ def ingest_edition(
         "supplier_blocks": sum(p.supplier_blocks for p in prepared),
         "totals_mismatches": sum(p.totals_mismatches for p in prepared),
         "cpfs_masked": sum(p.cpfs_masked for p in prepared),
+        "awards": sum(len(p.awards) for p in prepared),
+        "award_items": sum(len(a.items) for p in prepared for a in p.awards),
+        "award_acts_parsed": sum(p.award_table and not p.award_reason for p in prepared),
+        "award_acts_failed": sum(p.award_table and bool(p.award_reason) for p in prepared),
     }
 
 
@@ -127,6 +148,7 @@ def _store(
             act_type=p.act.act_type, title=p.title,
             page_start=p.act.page_start, page_end=p.act.page_end, content=p.content,
         )  # fmt: skip
+        db.insert_awards(conn, edition.cespro_id, act_id, p.awards)
         n = len(p.chunks)
         db.insert_chunks(
             conn, edition.cespro_id, act_id, p.chunks, vectors[offset : offset + n], model,
@@ -140,6 +162,14 @@ def _download(client: GazetteClient, store: GazetteStore, edition: Edition) -> P
         pdf = store.pdf_path(edition) if cached else store.save(client, edition)
         telemetry.set_attributes(current, {"rag.cached": cached, "rag.bytes": pdf.stat().st_size})
         return pdf
+
+
+def record_award_metrics(stats: dict[str, int], source: str) -> None:
+    """Count award acts by outcome and awards stored, for one stored edition."""
+    labels = {"rag.source": source}
+    telemetry.ingest_award_acts.add(stats["award_acts_parsed"], {**labels, "rag.outcome": "parsed"})
+    telemetry.ingest_award_acts.add(stats["award_acts_failed"], {**labels, "rag.outcome": "failed"})
+    telemetry.ingest_awards.add(stats["awards"], labels)
 
 
 def run(since: date, until: date, *, force: bool = False) -> int:
@@ -182,12 +212,15 @@ def run(since: date, until: date, *, force: bool = False) -> int:
                 failures += 1
                 continue
             telemetry.ingest_chunks.add(stats["chunks"], labels)
+            record_award_metrics(stats, SOURCE)
             telemetry.ingest_duration.record(root.duration_s, labels)
             done += 1
             logger.info(
-                "ingested %s: %d acts, %d chunks, %d supplier blocks (%d totals mismatches) in %.1fs",
+                "ingested %s: %d acts, %d chunks, %d supplier blocks (%d totals mismatches), "
+                "%d awards with %d items (%d award acts failed) in %.1fs",
                 label, stats["acts"], stats["chunks"], stats["supplier_blocks"],
-                stats["totals_mismatches"], time.monotonic() - started,
+                stats["totals_mismatches"], stats["awards"], stats["award_items"],
+                stats["award_acts_failed"], time.monotonic() - started,
             )  # fmt: skip
 
     logger.info("done: %d ingested, %d skipped, %d failed", done, skipped, failures)

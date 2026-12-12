@@ -64,6 +64,11 @@ ingest_documents = meter.create_counter(
     "rag.ingest.documents", unit="{document}", description="Documents by ingestion status"
 )
 ingest_chunks = meter.create_counter("rag.ingest.chunks", unit="{chunk}", description="Chunks stored")
+ingest_award_acts = meter.create_counter(
+    "rag.ingest.award_acts", unit="{act}",
+    description="Acts with an award table header, by outcome (parsed or failed)",
+)
+ingest_awards = meter.create_counter("rag.ingest.awards", unit="{award}", description="Awards stored")
 ingest_duration = meter.create_histogram(
     "rag.ingest.duration", unit="s", description="Time to ingest one document",
     explicit_bucket_boundaries_advisory=SECONDS,

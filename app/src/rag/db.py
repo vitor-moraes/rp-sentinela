@@ -10,6 +10,7 @@ import psycopg
 from pgvector.psycopg import register_vector
 
 from rag.config import get_settings
+from rag.ingestion.awards import AwardRecord
 from rag.ingestion.download import Edition
 
 
@@ -87,3 +88,37 @@ def insert_chunks(
                 for seq, (content, vector) in enumerate(zip(contents, vectors, strict=True))
             ],
         )
+
+
+def insert_awards(
+    conn: psycopg.Connection, edition_id: str, act_id: int, awards: Sequence[AwardRecord]
+) -> None:
+    """Store the award records of one act and their items (same transaction as the caller's)."""
+    for award in awards:
+        award_id = conn.execute(
+            """
+            INSERT INTO awards (act_id, edition_id, seq, modality, tender_number, process_number,
+                                object, buyer, act_date, price_registration, supplier_name,
+                                cnpj, total, totals_match)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING id
+            """,
+            (
+                act_id, edition_id, award.seq, award.modality, award.tender_number,
+                award.process_number, award.object, award.buyer, award.act_date,
+                award.price_registration, award.supplier_name, award.cnpj, award.total,
+                award.totals_match,
+            ),
+        ).fetchone()
+        assert award_id is not None
+        with conn.cursor() as cur:
+            cur.executemany(
+                """
+                INSERT INTO award_items (award_id, seq, lot, item, quantity, brand, unit_price, total)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                [
+                    (award_id[0], i.seq, i.lot, i.item, i.quantity, i.brand, i.unit_price, i.total)
+                    for i in award.items
+                ],
+            )
