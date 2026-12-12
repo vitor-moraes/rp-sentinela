@@ -29,10 +29,10 @@ For each topic you see the press view and the city-hall view side by side. When 
 | Server | Purpose |
 |--------|---------|
 | `gazette` | Search acts, read an act, list a period's acts, query tender awards ([docs](docs/mcp/gazette.md)) |
-| `news` | Search and read ACidade ON articles |
+| `news` | Search, read and list ACidade ON articles, with citations ([docs](docs/mcp/news.md)) |
 | `notifications` | Send topic alerts to subscribers, only after the quality check |
 
-The `gazette` and `news` servers are read-only. `gazette` is built: it runs locally over stdio, and the repo's `.mcp.json` registers it for Claude Code.
+The `gazette` and `news` servers are read-only. Both are built: they run locally over stdio, and the repo's `.mcp.json` registers them for Claude Code.
 
 ## Guardrails
 
@@ -96,6 +96,7 @@ Run `make` to see every target. The step-by-step guide is in [docs/setup.md](doc
 | Doc | What it covers |
 |-----|----------------|
 | [Gazette server](docs/mcp/gazette.md) | How to connect, the four tools and their inputs and outputs, errors, the read-only guarantee, tracing |
+| [News server](docs/mcp/news.md) | How to connect, the three news tools, limits, citations, local-day dates, known limits |
 
 The agent will get its own folder (`docs/agents/`) when it is built.
 

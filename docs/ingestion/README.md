@@ -99,6 +99,10 @@ The feed at `NEWS_FEED_URL` lists the latest stories, about 50 at a time. For ea
 3. Splits the text into chunks and creates the embeddings through OpenRouter.
 4. Stores the article and its chunks in one transaction. A failed article is reported with its `guid` and the reason, and the run continues.
 
+Site furniture lines are dropped before the text is stored: "Leia mais" and "Veja também" blocks, photo credits (`Foto:`), the tip-line sentence and the WordPress footer (`O post … apareceu primeiro em…`). The rest of the story is kept as it is.
+
+If a site change adds a new footer pattern, add it to `drop_footer` and run `make reclean-news`, which updates only the articles that change.
+
 Articles are stored without topic labels for now. The topic step will be added once the topic classification change is merged.
 
 Notes:

@@ -15,6 +15,8 @@ Every command runs from the repository root. `make` alone lists them.
 | `make rollback` | Undo the last migration |
 | `make ingest since=... [until=...] [force=1]` | Ingest editions |
 | `make ingest-news` | Read the ACidade ON feed and store articles not stored yet. Re-running stores nothing new |
+| `make reclean-news` | Re-apply the footer rules to stored news articles. Only articles whose text changes get new embeddings |
 | `make ask q="..." [k=8] [mode=hybrid\|vector] [rerank=0\|1] [top=3]` | Ask one question and get an answer with sources. Reranking keeps the best `top` acts; `rerank=0` turns it off for this run |
 | `make mcp-gazette` | Run the gazette MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/gazette.md](mcp/gazette.md) |
+| `make mcp-news` | Run the news MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/news.md](mcp/news.md) |
 | `make eval [k=8] [mode=hybrid\|vector] [rerank=0\|1] [top=3]` | Score the question set on the RAG triad and the ranking metrics. `rerank=0` gives the baseline without reranking |
