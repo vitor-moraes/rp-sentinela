@@ -18,7 +18,8 @@ from sentinela import db, telemetry
 from sentinela.config import get_settings
 from sentinela.embeddings import OpenRouterEmbeddings
 from sentinela.ingestion.chunking import chunk_act
-from sentinela.ingestion.news import NewsItem, clean_body, fetch_feed
+from sentinela.ingestion.news import NewsItem, clean_body, drop_footer, fetch_feed
+from sentinela.ingestion.pii import mask_cpf
 
 logger = logging.getLogger(__name__)
 SOURCE = "news"
@@ -68,6 +69,25 @@ def ingest_items(conn: psycopg.Connection, items: list[NewsItem], embeddings: Op
     return stats
 
 
+def reclean(conn: psycopg.Connection, embeddings: OpenRouterEmbeddings) -> int:
+    """Apply the current footer rules to articles already stored, without downloading.
+
+    Only articles whose text changes get new chunks and embeddings. Returns how many changed.
+    """
+    changed = 0
+    for article_id, body in db.news_bodies(conn):
+        new_body = mask_cpf(drop_footer(body))
+        if new_body == body:
+            continue
+        chunks = chunk_act(new_body.splitlines(), embeddings)
+        vectors = embeddings.embed_array(chunks)
+        with conn.transaction():
+            db.replace_news_text(conn, article_id, new_body, chunks, vectors, embeddings.model)
+        changed += 1
+    logger.info("reclean: %d articles changed", changed)
+    return changed
+
+
 def run(*, url: str | None = None) -> int:
     settings = get_settings()
     started = time.monotonic()
@@ -96,6 +116,8 @@ def run(*, url: str | None = None) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Ingest ACidade ON news articles into pgvector.")
     parser.add_argument("--url", help="feed URL (default: NEWS_FEED_URL)")
+    parser.add_argument("--reclean", action="store_true",
+                        help="re-apply the footer rules to stored articles instead of reading the feed")
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args(argv)
     logging.basicConfig(
@@ -106,6 +128,11 @@ def main(argv: list[str] | None = None) -> int:
         logging.getLogger(noisy).setLevel(logging.WARNING)
     telemetry.setup("ingest")
     try:
+        if args.reclean:
+            settings = get_settings()
+            with db.connect() as conn:
+                reclean(conn, OpenRouterEmbeddings(settings))
+            return 0
         return run(url=args.url)
     finally:
         telemetry.shutdown()

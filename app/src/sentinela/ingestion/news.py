@@ -8,6 +8,7 @@ window, not the full history.
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from email.utils import parsedate_to_datetime
@@ -24,6 +25,15 @@ log = logging.getLogger(__name__)
 CONTENT_NS = "{http://purl.org/rss/1.0/modules/content/}"
 BLOCK_TAGS = {"p", "div", "br", "li", "h1", "h2", "h3", "h4", "h5", "h6", "tr", "blockquote"}
 SKIP_TAGS = {"script", "style", "noscript", "iframe"}
+
+# Site furniture that the article page adds around the text: "related" links, the
+# photo credit line, the call to send tips, and the WordPress footer. Only whole lines
+# that start with these are removed, so the story itself is never edited.
+_FOOTER_LINE = re.compile(
+    r"^(Foto:|Faça uma denúncia|O post .+ apareceu primeiro em|Leia mais\b|Leia também\b|Veja também\b)",
+    re.IGNORECASE,
+)
+_LABEL_WITH_ITEM_BELOW = re.compile(r"^(Leia mais|Leia também|Veja também)\b.*:\s*$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -76,9 +86,25 @@ def html_to_text(html: str) -> str:
     return "\n".join(line for line in lines if line)
 
 
+def drop_footer(text: str) -> str:
+    """Remove the site furniture lines. A "Leia mais:" label on its own line also takes the
+    headline on the line below it."""
+    kept: list[str] = []
+    skip_next = False
+    for line in text.split("\n"):
+        if skip_next:
+            skip_next = False
+            continue
+        if _FOOTER_LINE.match(line.strip()):
+            skip_next = bool(_LABEL_WITH_ITEM_BELOW.match(line.strip()))
+            continue
+        kept.append(line)
+    return "\n".join(kept)
+
+
 def clean_body(html: str) -> str:
-    """Article text as stored: HTML removed and CPF numbers masked, CNPJ kept."""
-    return mask_cpf(html_to_text(html))
+    """Article text as stored: HTML removed, site furniture dropped, CPF numbers masked, CNPJ kept."""
+    return mask_cpf(drop_footer(html_to_text(html)))
 
 
 def parse_feed(xml_bytes: bytes) -> list[NewsItem]:

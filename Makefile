@@ -61,6 +61,9 @@ ingest: ## Ingest editions: make ingest since=YYYY-MM-DD [until=YYYY-MM-DD] [for
 ingest-news: ## Ingest the latest ACidade ON articles from the feed (only new ones are stored)
 	$(UV) python -m sentinela.ingestion.news_pipeline
 
+reclean-news: ## Re-apply the footer rules to stored news articles (re-embeds only the changed ones)
+	$(UV) python -m sentinela.ingestion.news_pipeline --reclean
+
 ## --- Questions and evaluation ---
 ask: ## Ask one question: make ask q="Quem foi nomeado ...?" [k=8] [mode=hybrid|vector] [rerank=0|1] [top=3]
 	@test -n "$(q)" || (echo 'usage: make ask q="your question" [k=8] [mode=hybrid|vector] [rerank=0|1] [top=3]' && exit 1)

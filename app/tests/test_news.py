@@ -87,3 +87,30 @@ def test_fetch_feed_does_not_retry_an_http_error():
     with pytest.raises(news.FeedError, match="HTTP 503"):
         news.fetch_feed("https://feed.example/rss", session=session)
     assert session.calls == 1
+
+
+FOOTER = """Primeiro parágrafo da matéria.
+Leia mais:
+Título relacionado um
+Segundo parágrafo, com a palavra foto no meio.
+Leia mais: Outro título relacionado
+Foto: Divulgação
+Veja também: Vai viajar no verão?
+Faça uma denúncia ou sugira uma reportagem pelo WhatsApp.
+O post 6 bairros apareceu primeiro em ACidade ON Ribeirão Preto."""
+
+
+def test_drop_footer_removes_site_furniture_and_keeps_the_story():
+    assert news.drop_footer(FOOTER) == (
+        "Primeiro parágrafo da matéria.\nSegundo parágrafo, com a palavra foto no meio."
+    )
+
+
+def test_a_label_with_its_headline_on_the_same_line_keeps_the_line_below():
+    text = "Leia mais: título\nParágrafo que fica."
+    assert news.drop_footer(text) == "Parágrafo que fica."
+
+
+def test_clean_body_applies_the_footer_rules_and_masks_cpf():
+    html = "<p>Texto com CPF 123.456.789-09.</p><p>Foto: Divulgação</p><p>O post X apareceu primeiro em ACidade ON.</p>"
+    assert news.clean_body(html) == "Texto com CPF [CPF]."

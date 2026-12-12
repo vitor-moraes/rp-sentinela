@@ -187,3 +187,24 @@ def insert_news_chunks(
                 for seq, (content, vector) in enumerate(zip(contents, vectors, strict=True))
             ],
         )
+
+
+def news_bodies(conn: psycopg.Connection) -> list[tuple[int, str]]:
+    with conn.cursor() as cur:
+        cur.execute("SELECT id, body_text FROM news_articles ORDER BY id")
+        return [(row[0], row[1]) for row in cur.fetchall()]
+
+
+def replace_news_text(
+    conn: psycopg.Connection,
+    article_id: int,
+    body_text: str,
+    contents: Sequence[str],
+    vectors: np.ndarray,
+    model: str,
+) -> None:
+    """Replace an article's text and its chunks in place (the article id and URL stay)."""
+    with conn.cursor() as cur:
+        cur.execute("UPDATE news_articles SET body_text = %s WHERE id = %s", (body_text, article_id))
+        cur.execute("DELETE FROM news_chunks WHERE article_id = %s", (article_id,))
+    insert_news_chunks(conn, article_id, contents, vectors, model)

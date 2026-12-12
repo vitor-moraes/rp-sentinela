@@ -105,3 +105,22 @@ def test_feed_failure_stores_nothing_and_returns_error(monkeypatch):
     monkeypatch.setattr(news_pipeline.db, "connect", lambda *a, **k: touched.append(1))
     assert news_pipeline.run(url="https://feed.example/rss") == 1
     assert touched == []
+
+
+def test_reclean_changes_only_articles_whose_text_changes(monkeypatch):
+    stored = {
+        1: "Texto da matéria.\nFoto: Divulgação",
+        2: "Texto limpo, sem rodapé.",
+    }
+    monkeypatch.setattr(db, "news_bodies", lambda conn: sorted(stored.items()))
+    written = []
+
+    def replace(conn, article_id, body_text, contents, vectors, model):
+        written.append((article_id, body_text, len(contents)))
+
+    monkeypatch.setattr(db, "replace_news_text", replace)
+    embeddings = FakeEmbeddings()
+    changed = news_pipeline.reclean(FakeConn(), embeddings)
+    assert changed == 1
+    assert written == [(1, "Texto da matéria.", 1)]
+    assert embeddings.calls == 1  # only the changed article was embedded
