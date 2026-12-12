@@ -14,9 +14,9 @@ A digest is a short summary of one topic over a window of news (at most 31 days)
    | `length` | code | 80 to 300 words |
    | `citations` | code | every paragraph cites an article, and every citation is an article in the material |
    | `opening` | judge | the first sentence states the main point of the period |
-   | `plain_language` | code and judge | every acronym is explained where it first appears (code), and the judge finds no unexplained jargon or opinion |
+   | `plain_language` | judge | acronyms explained on first use, no unexplained jargon, no opinion |
 
-   Code criteria are stable from one run to the next. The judge runs three times and each of its verdicts follows the majority, so one unusual answer does not decide a criterion. Each verdict carries a reason. A judge reply that cannot be read counts as a fail, with the reason recorded.
+   Code criteria are stable from one run to the next. The judge is called once, and each of its verdicts carries a reason. A judge reply that cannot be read counts as a fail, with the reason recorded.
 4. **Review.** The run pauses here. The reviewer sees the text, the score, each criterion with its reason, and the articles cited.
 5. **Publish or rewrite.** An approval publishes the digest through the gateway, with an approval that only this decision can issue. A refusal needs a reason; the writer gets one rewrite with that reason, which is scored and reviewed again. A second refusal ends the run as `refused`.
 
