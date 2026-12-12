@@ -107,6 +107,7 @@ Run `make` to see every target. The step-by-step guide is in [docs/setup.md](doc
 
 | Doc | What it covers |
 |-----|----------------|
+| [Agent evaluation](docs/agents/evaluation.md) | The method (from the Evaluating AI Agents course), the five cross-server questions, completion, convergence, tool call accuracy, trajectory evaluations and the latest results |
 | [Planner and executor](docs/agents/README.md) | How to run them, the graph, limits, untrusted results, secrets, what happens when a server is down, citations, the trajectory, tracing |
 
 ## Project layout
