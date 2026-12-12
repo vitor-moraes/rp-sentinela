@@ -7,6 +7,7 @@ import pytest
 from langchain_core.messages import AIMessage
 from mcp.server.mcpserver import MCPServer
 
+from sentinela.mcp_servers.common import READ_ONLY
 from sentinela.agents.graph import MAX_CALLS, Agent
 from sentinela.agents.planner import MAX_STEPS, Plan, PlanError, Step, validate_plan
 from sentinela.gateway import Gateway
@@ -63,13 +64,13 @@ def plan(*steps: tuple[str, dict], notes: str = "") -> Plan:
 def servers(calls: list):
     alpha = MCPServer("alpha")
 
-    @alpha.tool()
+    @alpha.tool(annotations=READ_ONLY)
     def get(act_id: int) -> dict:
         """Read one act."""
         calls.append(("alpha.get", act_id))
         return {"act_id": act_id, "text": INJECTION}
 
-    @alpha.tool()
+    @alpha.tool(annotations=READ_ONLY)
     def leak() -> dict:
         """Return text with secrets in it."""
         calls.append(("alpha.leak",))
@@ -77,7 +78,7 @@ def servers(calls: list):
 
     beta = MCPServer("beta")
 
-    @beta.tool()
+    @beta.tool(annotations=READ_ONLY)
     def search(query: str) -> dict:
         """Search the articles."""
         calls.append(("beta.search", query))
@@ -310,3 +311,19 @@ def test_an_unknown_topic_in_a_plan_is_refused_with_the_keys():
     problems = validate_plan(plan(("alpha.list", {"topic": "saude"})), catalog, [])
     assert problems and "unknown topic 'saude'" in problems[0] and "health" in problems[0]
     assert validate_plan(plan(("alpha.list", {"topic": "health"})), catalog, []) == []
+
+
+def test_planner_is_offered_read_only_tools_only():
+    from sentinela.gateway.gateway import Catalog, ToolSpec
+
+    schema = {"type": "object", "properties": {}}
+    catalog = Catalog(
+        tools={
+            "alpha.get": ToolSpec(name="alpha.get", server="alpha", tool="get", description="d", input_schema=schema, read_only=True),
+            "digests.publish": ToolSpec(name="digests.publish", server="digests", tool="publish", description="d", input_schema=schema),
+        },
+        unavailable={},
+    )
+    offered = catalog.read_only()
+    assert set(offered.tools) == {"alpha.get"}
+    assert "unknown tool" in validate_plan(plan(("digests.publish", {})), offered, [])[0]

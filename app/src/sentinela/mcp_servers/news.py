@@ -19,7 +19,7 @@ from sentinela import db, telemetry
 from sentinela.config import get_settings
 from sentinela.embeddings import OpenRouterEmbeddings
 from sentinela.errors import QueryError
-from sentinela.mcp_servers.common import ConnectionHolder, make_traced
+from sentinela.mcp_servers.common import READ_ONLY, ConnectionHolder, make_traced
 from sentinela.news import queries
 from sentinela.news.queries import NewsArticle, NewsList, NewsSearchResult
 
@@ -101,7 +101,7 @@ def build_server(news: News | None = None) -> MCPServer:
     news = news or News()
     server = MCPServer("news", instructions=INSTRUCTIONS)
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY)
     @traced("search_news")
     def search_news(
         query: str,
@@ -121,7 +121,7 @@ def build_server(news: News | None = None) -> MCPServer:
         """
         return news.search_news(query, top_n, since, until, topic)
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY)
     @traced("get_article")
     def get_article(article_id: int) -> NewsArticle:
         """Read one article's cleaned text and citation by its article_id (from another tool).
@@ -131,7 +131,7 @@ def build_server(news: News | None = None) -> MCPServer:
         """
         return news.get_article(article_id)
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY)
     @traced("list_news")
     def list_news(
         since: str,

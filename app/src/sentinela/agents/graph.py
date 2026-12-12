@@ -128,7 +128,7 @@ class Agent:
             return update
 
     async def _plan_step(self, state: State) -> dict[str, Any]:
-        catalog = self.gateway.catalog()
+        catalog = self.gateway.catalog().read_only()
         down = state.get("down", [])
         try:
             plan = await plan_question(self.planner, state["question"], catalog, down, state["today"])
@@ -171,7 +171,7 @@ class Agent:
         return "end" if state.get("status") == "error" else "execute"
 
     async def _execute(self, state: State) -> dict[str, Any]:
-        catalog = self.gateway.catalog()
+        catalog = self.gateway.catalog().read_only()
         down = state.get("down", [])
         specs = [
             catalog.tools[name]

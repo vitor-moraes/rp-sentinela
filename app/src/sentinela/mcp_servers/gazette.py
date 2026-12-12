@@ -23,7 +23,7 @@ from sentinela.rag.retrieval import Source, retrieve
 from sentinela.gazette import queries
 from sentinela.gazette.queries import Act, ActList, ActRef, AwardResult
 from sentinela.topics import check_topic
-from sentinela.mcp_servers.common import ConnectionHolder, make_traced
+from sentinela.mcp_servers.common import READ_ONLY, ConnectionHolder, make_traced
 
 logger = logging.getLogger(__name__)
 
@@ -180,7 +180,7 @@ def build_server(gazette: Gazette | None = None) -> MCPServer:
     gazette = gazette or Gazette()
     server = MCPServer("gazette", instructions=INSTRUCTIONS)
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY)
     @traced("search_acts")
     def search_acts(
         question: str,
@@ -203,7 +203,7 @@ def build_server(gazette: Gazette | None = None) -> MCPServer:
         """
         return gazette.search_acts(question, act_type, since, until, top_n, topic)
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY)
     @traced("get_act")
     def get_act(act_id: int) -> Act:
         """Read one act's full text and citation by its act_id (from another tool).
@@ -213,7 +213,7 @@ def build_server(gazette: Gazette | None = None) -> MCPServer:
         """
         return gazette.get_act(act_id)
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY)
     @traced("list_acts")
     def list_acts(
         since: str,
@@ -235,7 +235,7 @@ def build_server(gazette: Gazette | None = None) -> MCPServer:
         """
         return gazette.list_acts(since, until, act_type, department, topic, limit, offset)
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY)
     @traced("query_awards")
     def query_awards(
         cnpj: str | None = None,

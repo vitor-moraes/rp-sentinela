@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import time
+import hashlib
+import json
+import secrets
 from collections.abc import Callable, Mapping
 from typing import Any, Literal
 
@@ -25,11 +28,16 @@ class ToolSpec(BaseModel):
     tool: str
     description: str
     input_schema: dict[str, Any]
+    read_only: bool = False  # a tool without annotations is not read-only: it needs an approval
+    destructive: bool = False
 
 
 class Catalog(BaseModel):
     tools: dict[str, ToolSpec]
     unavailable: dict[str, str]  # server -> reason
+
+    def read_only(self) -> Catalog:
+        return Catalog(tools={k: v for k, v in self.tools.items() if v.read_only}, unavailable=self.unavailable)
 
 
 class Outcome(BaseModel):
@@ -66,6 +74,7 @@ class Gateway:
         }  # fmt: skip
         self.redactor = redactor or Redactor.from_settings(settings)
         self._tools: dict[str, ToolSpec] = {}
+        self._approvals: dict[str, str] = {}  # token -> fingerprint of (tool, arguments)
         self._task_group: anyio.abc.TaskGroup | None = None
 
     @classmethod
@@ -106,9 +115,11 @@ class Gateway:
         self._tools = {k: v for k, v in self._tools.items() if v.server != server}
         for tool in tools:
             name = f"{server}.{tool.name}"
+            hints = getattr(tool, "annotations", None)
             self._tools[name] = ToolSpec(
                 name=name, server=server, tool=tool.name,
                 description=(tool.description or "").strip(), input_schema=tool.input_schema,
+                read_only=bool(hints and hints.read_only_hint), destructive=bool(hints and hints.destructive_hint),
             )  # fmt: skip
 
     def catalog(self) -> Catalog:
@@ -122,14 +133,26 @@ class Gateway:
 
     # --- calls --------------------------------------------------------------
 
-    async def call(self, name: str, args: Mapping[str, Any] | None = None) -> Outcome:
+    def issue_approval(self, name: str, args: Mapping[str, Any]) -> str:
+        """Issued only by the review step after a person decides. One use, for this tool and these exact arguments."""
+        token = secrets.token_urlsafe(16)
+        self._approvals[token] = _fingerprint(name, dict(args))
+        return token
+
+    def _consume_approval(self, token: str | None, name: str, args: dict[str, Any]) -> bool:
+        if token is None:
+            return False
+        expected = self._approvals.pop(token, None)  # a token is spent even when it does not match
+        return expected is not None and expected == _fingerprint(name, args)
+
+    async def call(self, name: str, args: Mapping[str, Any] | None = None, approval: str | None = None) -> Outcome:
         args = dict(args or {})
         server, dot, tool = name.partition(".")
         attributes: dict[str, Any] = {"gateway.tool": name, "gateway.server": server or None}
         if telemetry.capture_content():
             attributes.update({f"gateway.arg.{k}": v for k, v in args.items() if isinstance(v, (str, int, float, bool))})
         with telemetry.span("gateway.call", **attributes) as span:
-            outcome = await self._call(name, server if dot else "", tool, args)
+            outcome = await self._call(name, server if dot else "", tool, args, approval)
             telemetry.set_attributes(span, {
                 "gateway.outcome": outcome.status, "gateway.retried": outcome.retried,
                 "gateway.flags": len(outcome.flags), "gateway.redactions": outcome.redactions,
@@ -140,7 +163,7 @@ class Gateway:
             telemetry.gateway_flags.add(len(outcome.flags), {"gateway.server": outcome.server or "unknown"})
         return outcome
 
-    async def _call(self, name: str, server: str, tool: str, args: dict[str, Any]) -> Outcome:
+    async def _call(self, name: str, server: str, tool: str, args: dict[str, Any], approval: str | None = None) -> Outcome:
         session = self.sessions.get(server)
         if session is None:
             known = ", ".join(sorted(self.sessions))
@@ -157,6 +180,11 @@ class Gateway:
         problems = check_arguments(spec.input_schema, args)
         if problems:
             return Outcome(status="invalid", tool=name, server=server, message="; ".join(problems))
+        if not spec.read_only and not self._consume_approval(approval, name, args):
+            return Outcome(
+                status="invalid", tool=name, server=server,
+                message=f"{name} changes data and needs an approval from a reviewer before it runs",
+            )  # refused here: the server never receives the call
         reply = await session.call(tool, args)
         if reply.status != "ok":
             return self._unavailable(name, server, reply)
@@ -179,6 +207,11 @@ class Gateway:
     def _unavailable(self, name: str, server: str, reply: Reply) -> Outcome:
         message, redactions = self.redactor.redact(reply.message or f"server {server} is unavailable")
         return Outcome(status="unavailable", tool=name, server=server, message=message, redactions=redactions, retried=reply.retried)
+
+
+def _fingerprint(name: str, args: dict[str, Any]) -> str:
+    canonical = json.dumps([name, args], sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
 def _text(result) -> str:

@@ -11,6 +11,7 @@ from typing import Any, TypeVar
 
 import psycopg
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
 
 from sentinela import telemetry
 from sentinela.errors import QueryError
@@ -18,6 +19,9 @@ from sentinela.errors import QueryError
 logger = logging.getLogger(__name__)
 
 F = TypeVar("F", bound=Callable[..., Any])
+
+# Every tool on the current servers only reads. Tools that change data declare destructive or non-read-only annotations.
+READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False)
 
 
 class ConnectionHolder:

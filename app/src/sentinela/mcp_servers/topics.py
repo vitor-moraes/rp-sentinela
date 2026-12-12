@@ -14,7 +14,7 @@ import psycopg
 from mcp.server.mcpserver import MCPServer
 
 from sentinela import db, telemetry, topics_queries
-from sentinela.mcp_servers.common import ConnectionHolder, make_traced
+from sentinela.mcp_servers.common import READ_ONLY, ConnectionHolder, make_traced
 from sentinela.topics_queries import TopicItems, TopicList
 
 logger = logging.getLogger(__name__)
@@ -58,7 +58,7 @@ def build_server(service: Topics | None = None) -> MCPServer:
     service = service or Topics()
     server = MCPServer("topics", instructions=INSTRUCTIONS)
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY)
     @traced("list_topics")
     def list_topics(since: str | None = None, until: str | None = None) -> TopicList:
         """List the six topics, with what each one says about the gazette and the news.
@@ -70,7 +70,7 @@ def build_server(service: Topics | None = None) -> MCPServer:
         """
         return service.run(lambda conn: topics_queries.list_topics(conn, since, until))
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY)
     @traced("topic_items")
     def topic_items(
         topic: str,

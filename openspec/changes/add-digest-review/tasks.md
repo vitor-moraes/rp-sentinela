@@ -1,9 +1,9 @@
 ## 1. Annotations and the approval gate
 
-- [ ] 1.1 Declare `readOnlyHint: true` and `destructiveHint: false` on the nine gazette, news and topics tools; a stdio test that lists them with their annotations
-- [ ] 1.2 The gateway catalog records `read_only` and `destructive` per tool, treating a tool without annotations as not read-only; tests
-- [ ] 1.3 `Gateway.issue_approval` and `call(..., approval=)`: refuse tools that are not read-only without an approval, check tool and exact arguments, use once; tests (no approval, other arguments, reuse, server untouched)
-- [ ] 1.4 The planner and executor get only read-only tools; a test with a write tool in the catalog
+- [x] 1.1 Declare `readOnlyHint: true` and `destructiveHint: false` on the nine gazette, news and topics tools; a stdio test that lists them with their annotations
+- [x] 1.2 The gateway catalog records `read_only` and `destructive` per tool, treating a tool without annotations as not read-only; tests
+- [x] 1.3 `Gateway.issue_approval` and `call(..., approval=)`: refuse tools that are not read-only without an approval, check tool and exact arguments, use once; tests (no approval, other arguments, reuse, server untouched)
+- [x] 1.4 The planner and executor get only read-only tools; a test with a write tool in the catalog
 
 ## 2. Storage and the digest tools
 

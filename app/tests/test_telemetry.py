@@ -12,6 +12,7 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import StatusCode
 
 import sentinela.rag.answer as answer_module
+from sentinela.mcp_servers.common import READ_ONLY
 from sentinela.ingestion.classify import TopicClassifier
 from sentinela import telemetry
 from sentinela.config import get_settings
@@ -461,7 +462,7 @@ def test_gateway_call_is_traced_and_counted(monkeypatch):
 
     server = MCPServer("alpha")
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY)
     def echo(text: str) -> dict:
         """Echo."""
         return {"text": text}
@@ -500,7 +501,7 @@ def test_an_agent_run_is_one_trace_with_its_steps_and_summary():
 
     server = MCPServer("alpha")
 
-    @server.tool()
+    @server.tool(annotations=READ_ONLY)
     def get(act_id: int) -> dict:
         """Read an act."""
         return {"act_id": act_id}
