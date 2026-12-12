@@ -5,11 +5,11 @@
 
 ## 2. Agents
 
-- [ ] 2.1 `agents/planner.py`: the `Plan` model, the prompt (servers' purposes, today's date, tools, unavailable servers, untrusted rule), validation with one retry; tests with a fake model (good plan, unknown tool rejected, too many steps)
-- [ ] 2.2 `agents/executor.py`: the prompt (rules, plan, citations, neutral language), binding only the planned tools; tests that the bound tools are exactly the planned ones
-- [ ] 2.3 `agents/graph.py`: the LangGraph graph (plan, execute, tools, replan, answer, check), the state, the limits, refusal of unplanned calls, one replan on `unavailable`, the trajectory; tests with fake models and a gateway over fake in-process servers: arguments from an earlier result, refusal, budget, replan with the down server excluded, the answer naming the missing source
-- [ ] 2.4 Citation check: parse `[ato N]` and `[notícia N]`, compare with ids seen; tests
-- [ ] 2.5 Security tests: no settings secret in any message sent to a model when a tool leaks one; an injected result does not lead to an unplanned call
+- [x] 2.1 `agents/planner.py`: the `Plan` model, the prompt (servers' purposes, today's date, tools, unavailable servers, untrusted rule), validation with one retry; tests with a fake model (good plan, unknown tool rejected, too many steps)
+- [x] 2.2 `agents/executor.py`: the prompt (rules, plan, citations, neutral language), binding only the planned tools; tests that the bound tools are exactly the planned ones
+- [x] 2.3 `agents/graph.py`: the LangGraph graph (plan, execute, tools, replan, answer, check), the state, the limits, refusal of unplanned calls, one replan on `unavailable`, the trajectory; tests with fake models and a gateway over fake in-process servers: arguments from an earlier result, refusal, budget, replan with the down server excluded, the answer naming the missing source
+- [x] 2.4 Citation check: parse `[ato N]` and `[notícia N]`, compare with ids seen; tests
+- [x] 2.5 Security tests: no settings secret in any message sent to a model when a tool leaks one; an injected result does not lead to an unplanned call
 
 ## 3. Command and tracing
 

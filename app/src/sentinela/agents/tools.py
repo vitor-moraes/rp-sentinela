@@ -56,6 +56,12 @@ _ID_KEYS = {"act_id": "ato", "article_id": "notícia"}
 def collect_ids(value: Any, found: set[str] | None = None) -> set[str]:
     """Every act and article id that appears anywhere in a result, as ``ato 812`` or ``notícia 7``."""
     found = set() if found is None else found
+    if isinstance(value, str) and value.lstrip()[:1] in "{[":
+        # Tools whose output has no declared schema return their JSON as text.
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return found
     if isinstance(value, dict):
         for key, item in value.items():
             if key in _ID_KEYS and isinstance(item, int):
