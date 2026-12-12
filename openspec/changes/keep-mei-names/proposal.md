@@ -29,7 +29,7 @@ None.
 
 ### Modified Capabilities
 
-- `gazette-awards`: the "No CPF in award records" requirement drops the CPF-prefix scenario and states that MEI names keep their CNPJ root. This capability is introduced by `add-structured-awards`, which must be archived first.
+- `gazette-awards`: the "No CPF in award records" requirement keeps the scenario for names with a leading number, now stating that MEI names keep their CNPJ root. The scenario title still says "CPF" because archiving refuses to drop a scenario from a MODIFIED block; a later change can rename it. This capability is introduced by `add-structured-awards`, which must be archived first.
 
 ## Impact
 
