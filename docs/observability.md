@@ -25,13 +25,15 @@ rag.ask                      mode, k, sources, cited, abstained, cost total, dur
 │  ├─ rag.search.vector      hits, top score
 │  ├─ rag.search.bm25        hits, index size, build time when rebuilt
 │  ├─ rag.search.fuse        hits, chunk ids
-│  └─ rag.group_sources      sources, act ids, whole acts, characters sent
+│  ├─ rag.group_sources      sources, act ids, whole acts, characters sent (reranking off)
+│  └─ rag.rerank             model, candidates, acts before and kept (reranking on)
+│     └─ rerank cohere/…     cost
 └─ chat anthropic/…          tokens, cost, finish reason
 ```
 
 An ingestion trace has the steps `download`, `parse`, `split_acts`, `prepare_acts` (supplier blocks, totals mismatches, CPFs masked) with the chunker's embedding calls, then `embed` (one `embeddings` span per batch) and `store`. An evaluation trace has the question's spans plus `rag.judge.context_relevance`, `rag.judge.groundedness` and `rag.judge.answer_relevance`, each with its score and the judge's `chat` span.
 
-**Cost** comes from OpenRouter's response (`usage.cost`, in USD) for every chat and embedding call. The root span adds them up in `rag.cost_usd.total`. `make ask` prints it, and the eval report has it per question and in total.
+**Cost** comes from OpenRouter's response (`usage.cost`, in USD) for every chat, embedding and rerank call. The root span adds them up in `rag.cost_usd.total`. `make ask` prints it, and the eval report has it per question and in total.
 
 ## Open a trace
 

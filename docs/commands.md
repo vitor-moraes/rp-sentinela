@@ -14,5 +14,5 @@ Every command runs from the repository root. `make` alone lists them.
 | `make migrate` | Apply the pending migrations |
 | `make rollback` | Undo the last migration |
 | `make ingest since=... [until=...] [force=1]` | Ingest editions |
-| `make ask q="..." [k=8] [mode=hybrid\|vector]` | Ask one question and get an answer with sources |
-| `make eval [k=8] [mode=hybrid\|vector]` | Score the question set on the RAG triad |
+| `make ask q="..." [k=8] [mode=hybrid\|vector] [rerank=0\|1] [top=3]` | Ask one question and get an answer with sources. Reranking keeps the best `top` acts; `rerank=0` turns it off for this run |
+| `make eval [k=8] [mode=hybrid\|vector] [rerank=0\|1] [top=3]` | Score the question set on the RAG triad and the ranking metrics. `rerank=0` gives the baseline without reranking |

@@ -26,6 +26,22 @@ Keyword matching ignores accents and word endings ("licitacao" = "licitação" =
 
 Options: `make ask q="..." k=12 mode=vector`. `mode=vector` turns keyword search off, which is useful for comparing.
 
+### Reranking
+
+Reranking is on by default (`RERANK_ENABLED=true`). Retrieval then works in three steps:
+
+1. The hybrid search takes a wider set of candidates: `RERANK_CANDIDATES` chunks (30) instead of `k`.
+2. A rerank model scores each chunk against the question. It runs through OpenRouter (`POST /rerank`), with the same API key as the other models. Chunks after an act's first are scored with the act's title in front, so the model knows which act they belong to.
+3. Chunks are grouped into acts, each act ranked by its best chunk, and only the first `RERANK_TOP_N` acts (3) are sent to the answer model.
+
+If the rerank call fails (or there is no API key), the question is still answered: retrieval keeps the search order, cuts it to `RERANK_TOP_N` acts, and logs a warning.
+
+```bash
+make ask q="Qual empresa tem o CNPJ 41.992.588/0001-94?" rerank=1 top=3
+```
+
+The settings are `RERANK_ENABLED`, `RERANK_MODEL` (`cohere/rerank-5-fast`), `RERANK_CANDIDATES` and `RERANK_TOP_N`. `rerank=0` (or `rerank=1`) and `top=` on `make ask` and `make eval` override them for one run. The comparison that chose these values is in [evaluation](evaluation.md#reranking-results).
+
 ## Debug one question step by step
 
 To debug one question step by step, use the notebook `app/quality_checks/rag_debug.ipynb` (kernel: `app/.venv`). Set `QUESTION`, or `QUESTION_ID` to load one from `app/evals/questions.yaml`, then run the cells in order:

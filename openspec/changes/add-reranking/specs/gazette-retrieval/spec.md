@@ -36,17 +36,21 @@ Acts kept after reranking SHALL be sent in the same format as without reranking:
 - **THEN** its source holds the act header and the candidate chunks of that act that were matched, in act order, with `[...]` where text is left out
 
 ### Requirement: Reranking is configurable
-Reranking SHALL be off unless enabled, and the model, the number of candidate chunks and `top_n` SHALL be settable through settings and through the `ask` and `eval` commands, with the command values taking precedence for that run.
+Reranking SHALL follow the `RERANK_ENABLED` setting, on by default with `top_n=3`, and the model, the number of candidate chunks and `top_n` SHALL be settable through settings and through the `ask` and `eval` commands, with the command values taking precedence for that run.
+
+#### Scenario: Default settings
+- **WHEN** a question is asked with no reranking setting or argument given
+- **THEN** reranking is on, `cohere/rerank-5-fast` scores 30 candidate chunks, and at most 3 acts are sent
 
 #### Scenario: Enabled for one evaluation run
 - **WHEN** reranking is off in settings and `make eval rerank=1 top=3` is run
 - **THEN** that run reranks and sends at most 3 acts per question, and its report records reranking on, the model, the candidate count and `top_n`
 
 ### Requirement: Reranking failure does not stop an answer
-If the reranking model cannot be loaded or fails on a question, retrieval SHALL fall back to the order without reranking, cut to `top_n` acts, and record the failure.
+If the reranking model cannot be reached (no API key, network or provider error, incomplete response) on a question, retrieval SHALL fall back to the order without reranking, cut to `top_n` acts, and record the failure.
 
 #### Scenario: Model unavailable
-- **WHEN** reranking is on and the model cannot be loaded
+- **WHEN** reranking is on and the rerank call fails
 - **THEN** the question is still answered from the search order cut to `top_n` acts, a warning is logged, and the rerank span is marked as an error
 
 ### Requirement: Reranking is traced

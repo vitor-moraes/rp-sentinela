@@ -6,7 +6,7 @@ The last evaluation found the act that holds the answer in 12 of 12 answerable q
 
 ## What Changes
 
-- Optional reranking step in retrieval: take a wider set of candidate chunks from the current hybrid search, score each (question, chunk) pair with a multilingual cross-encoder running locally, group into acts and keep only the best `top_n` acts.
+- Optional reranking step in retrieval: take a wider set of candidate chunks from the current hybrid search, score each (question, chunk) pair with a rerank model served by OpenRouter (`cohere/rerank-5-fast`), group into acts and keep only the best `top_n` acts.
 - Settings to turn it on and tune it (`RERANK_ENABLED`, model, number of candidates, `top_n`), with the same values as `make ask` and `make eval` arguments. Off by default until the experiment picks a configuration.
 - Ranking metrics in `make eval`, computed without a judge from the existing `expected_act` data: hit@1, mean reciprocal rank (MRR) and the average number of acts sent. Context relevance alone cannot tell a better order from a shorter list.
 - A recorded comparison of configurations (no rerank with `k=8`, and rerank with `top_n` 2, 3 and 5) on precision, recall, MRR, cost and latency, in `docs/rag/evaluation.md`. The default is chosen from those numbers, with your approval.
@@ -14,7 +14,7 @@ The last evaluation found the act that holds the answer in 12 of 12 answerable q
 
 **Out of scope**
 
-- Hosted rerank APIs (Cohere, Jina, Voyage) and an LLM as reranker. They are the fallback if the local model is too slow or too weak, and would be their own change.
+- A reranker running locally (cross-encoder on CPU) and an LLM as reranker. The project already calls OpenRouter for embeddings and answers, and running a model locally was ruled out.
 - Query understanding (filters by act type, date or department taken from the question).
 - Routing numeric questions to the `awards` tables: that belongs to the MCP server and the agent.
 - Changes to the question set, other than what the metrics need.
@@ -38,7 +38,7 @@ None.
 ## Impact
 
 - **Code**: new `app/src/rag/rerank.py`; `app/src/rag/retrieval.py` (wider candidates, rerank, cut); `app/src/rag/config.py`; `app/src/rag/answer.py` and `app/src/rag/evaluation/run.py` (arguments, metrics); `Makefile` (`rerank=`, `top=` on `ask` and `eval`).
-- **Dependencies**: `sentence-transformers` and a CPU-only `torch` build (about 200 MB installed). The model (about 470 MB) is downloaded on first use and cached.
-- **Machine**: 6 CPUs and about 3 GB of free memory with the stack running; the model size was picked for that.
-- **Tests**: `app/tests/test_retrieval.py`, `app/tests/test_rerank.py` (with a fake scorer, no model download), evaluation metrics.
+- **Dependencies**: none new. The rerank call uses `requests` and the existing OpenRouter key.
+- **Cost**: about US$ 0.0002 per question for the rerank call (`cohere/rerank-5-fast`, US$ 0.02 per million tokens), offset by the answer model reading fewer acts.
+- **Tests**: `app/tests/test_retrieval.py`, `app/tests/test_rerank.py` (fake scorer and fake HTTP session, no API calls), evaluation metrics.
 - **Docs**: `docs/rag/retrieval.md`, `docs/rag/evaluation.md`, `docs/commands.md`, `docs/observability.md`.
