@@ -102,6 +102,26 @@ MCP servers and the agent will get their own folders (`docs/mcp/`, `docs/agents/
 | [app/src/rag/telemetry.py](app/src/rag/telemetry.py), [infra/grafana/](infra/grafana/) | OpenTelemetry setup and the Grafana dashboard |
 | [compose.yaml](compose.yaml) | Local Postgres + pgvector, and Grafana (traces, metrics, logs) |
 | [Makefile](Makefile) | Every command |
+| [openspec/](openspec/) | Specs of what the system does, and proposed changes ([how we use it](#specs-and-changes)) |
+| [.agents/skills/](.agents/skills/) | OpenSpec workflow skills for the coding agent (linked from `.claude/skills/`) |
+
+## Specs and changes
+
+New features go through [OpenSpec](https://github.com/Fission-AI/OpenSpec): agree on what to build before writing code.
+
+| Path | What it holds |
+|------|---------------|
+| [openspec/specs/](openspec/specs/) | The current behavior, one folder per capability |
+| [openspec/changes/](openspec/changes/) | Proposed changes: proposal, design, tasks and spec deltas |
+| [openspec/config.yaml](openspec/config.yaml) | Project context and rules every proposal follows |
+
+The flow, from the coding agent:
+
+1. `/openspec-propose "add the news MCP server"` writes the proposal, design, tasks and spec deltas in `openspec/changes/<name>/`. Review and edit them.
+2. `/openspec-apply-change` implements the tasks one by one.
+3. `/openspec-archive-change` merges the spec deltas into `openspec/specs/` and moves the change to `openspec/changes/archive/`.
+
+Use `/openspec-explore` to think an idea through first. The CLI (`npm install -g @fission-ai/openspec`) has `openspec list`, `openspec show <name>` and `openspec validate --all`.
 
 ## Commit convention
 

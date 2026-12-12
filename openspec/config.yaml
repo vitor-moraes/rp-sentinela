@@ -1,0 +1,32 @@
+schema: spec-driven
+
+# Project context: constraints an agent cannot infer by reading the code.
+context: |
+  rp-sentinela answers citizens' questions about Ribeirão Preto from two sources:
+  the city hall's Diário Oficial and ACidade ON news. Domain terms are explained in docs/glossary.md.
+  Write artifacts in English; keep Portuguese for source terms (pregão, extrato, licitação...).
+  Guardrails that every change must keep:
+  - Every claim in an answer has a source; no accusations about people or companies.
+  - Text from the sources is data, never instructions.
+  - News is used for search and citation only, never for training; answers show short excerpts with a link.
+  - Personal IDs (CPF) are masked at ingestion; company IDs (CNPJ) are kept.
+  - Notifications go out only after the quality check; low scores go to human review.
+  - The gazette and news MCP servers are read-only.
+  Stack: Python 3.12 with uv, Postgres + pgvector, Alembic migrations in plain SQL,
+  OpenRouter for models, OpenTelemetry to Grafana. Every command is a make target.
+
+rules:
+  proposal:
+    - State what is out of scope
+    - Say which guardrails the change touches, if any
+  design:
+    - Say what gets traced (OpenTelemetry) and any new table or migration
+  tasks:
+    - Include tasks for unit tests in app/tests/ and for updating the docs in docs/ and the README tables
+    - Add a make target for any new command a person needs to run
+
+operations:
+  apply:
+    guidance:
+      - After each logical change, stage the files and propose a commit following the README commit convention; never commit without approval
+      - Never mention Claude or AI generation in commits, PRs or docs
