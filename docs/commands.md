@@ -18,6 +18,9 @@ Every command runs from the repository root. `make` alone lists them.
 | `make reclean-news` | Re-apply the footer rules to stored news articles. Only articles whose text changes get new embeddings |
 | `make label-news` | Label stored news articles that have no topics, or topics from an older classifier version. No download and no re-embedding |
 | `make ask q="..." [k=8] [mode=hybrid\|vector] [rerank=0\|1] [top=3]` | Ask one question and get an answer with sources. Reranking keeps the best `top` acts; `rerank=0` turns it off for this run |
+| `make digest topic=<key> since=... until=...` | Gather a topic's news for a window, write a summary, score it and pause for review. See [agents/digests.md](agents/digests.md) |
+| `make digest-review [id=<run> decision=approve\|refuse reason="..."]` | Review pending digests: asks for each one, or resumes one run with `id`. Refusing needs a reason |
+| `make digest-unpublish id=<digest> reason="..."` | Take a published digest out of circulation, after typing `despublicar` |
 | `make mcp-gazette` | Run the gazette MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/gazette.md](mcp/gazette.md) |
 | `make mcp-news` | Run the news MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/news.md](mcp/news.md) |
 | `make agent q="..." [json=1]` | Answer one question with the planner and executor agents: prints the plan, each call, the answer and its citations; `json=1` prints the trajectory. See [agents/README.md](agents/README.md) |

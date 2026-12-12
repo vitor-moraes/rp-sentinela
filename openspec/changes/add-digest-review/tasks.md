@@ -26,18 +26,18 @@
 
 ## 5. Commands and tracing
 
-- [ ] 5.1 `make digest topic= since= until=`, printing the run id, score and failed criteria
-- [ ] 5.2 `make digest-review` interactive (low scores need `aprovar` or `recusar` typed) and with `id=`, `decision=`, `reason=`; a refusal without a reason is rejected; tests
-- [ ] 5.3 `make digest-unpublish id= reason=` with confirmation and an approval; tests
-- [ ] 5.4 The `sentinela.digest` trace per segment with its spans and attributes; a telemetry test
+- [x] 5.1 `make digest topic= since= until=`, printing the run id, score and failed criteria
+- [x] 5.2 `make digest-review` interactive (low scores need `aprovar` or `recusar` typed) and with `id=`, `decision=`, `reason=`; a refusal without a reason is rejected; tests
+- [x] 5.3 `make digest-unpublish id= reason=` with confirmation and an approval; tests
+- [x] 5.4 The `sentinela.digest` trace per segment with its spans and attributes; a telemetry test
 
 ## 6. Docs
 
-- [ ] 6.1 `docs/agents/digests.md` (the workflow, the criteria and score, the review, approvals, commands, limits); `docs/mcp/topics.md` (the digest tools); README, `docs/commands.md`, `docs/observability.md`, `docs/database.md` and `docs/mcp/gateway.md` updated
+- [x] 6.1 `docs/agents/digests.md` (the workflow, the criteria and score, the review, approvals, commands, limits); `docs/mcp/topics.md` (the digest tools); README, `docs/commands.md`, `docs/observability.md`, `docs/database.md` and `docs/mcp/gateway.md` updated
 
 ## 7. Debugging notebook
 
-- [ ] 7.1 `app/quality_checks/digest_debug.ipynb`, in the style of `gateway_debug.ipynb`, each section runnable on its own against the real servers: (1) the catalog with each tool's annotations; (2) the gate: a write without approval, an approval for other arguments and a reused approval, all refused; (3) gathering a topic and window, with the articles and what was cut; (4) the writer's summary and the rewrite with a reason; (5) the readability score on any pasted text, with sentence and word counts, each criterion's reason and the judge's raw reply; (6) a full run paused at review, its saved state, and resuming it with approve, refuse then approve, or refuse twice; (7) the pending queue in `digest_runs`; (8) the run's traces from Tempo by `digest.run_id`. Publishing in the notebook is off by default (`PUBLISH = False`); when on, the digest is unpublished at the end of the section so the database is left as it was
+- [x] 7.1 `app/quality_checks/digest_debug.ipynb`, in the style of `gateway_debug.ipynb`, each section runnable on its own against the real servers: (1) the catalog with each tool's annotations; (2) the gate: a write without approval, an approval for other arguments and a reused approval, all refused; (3) gathering a topic and window, with the articles and what was cut; (4) the writer's summary and the rewrite with a reason; (5) the readability score on any pasted text, with sentence and word counts, each criterion's reason and the judge's raw reply; (6) a full run paused at review, its saved state, and resuming it with approve, refuse then approve, or refuse twice; (7) the pending queue in `digest_runs`; (8) the run's traces from Tempo by `digest.run_id`. Publishing in the notebook is off by default (`PUBLISH = False`); when on, the digest is unpublished at the end of the section so the database is left as it was
 - [ ] 7.2 Run every cell end to end on the real data and fix what fails
 
 ## 8. Check on real data

@@ -86,6 +86,10 @@ Until 2026-12-12 the prefix was `rag.` (and the dashboard metrics were `rag_*`).
   - `record_model_call` records a model call;
   - `setup` and `shutdown` are called once by each command.
 
+## Digests
+
+A digest run is several traces, one per step: `start`, `resume` (each review) and `unpublish`. All are root spans named `sentinela.digest`, with `digest.segment` and `digest.run_id`, so one run can be followed by filtering on its id. The attributes are listed in [agents/digests.md](agents/digests.md#tracing).
+
 ## Sampling
 
 Every trace is kept today. Locally there are only tens of traces per run, and when debugging you want to see all of them.

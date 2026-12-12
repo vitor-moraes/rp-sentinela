@@ -23,6 +23,12 @@ The database must be up (`make up`), with acts and articles ingested and labeled
 |------|--------------|-------------|--------|
 | `list_topics` | Lists the six topics with their descriptions. With a window, also counts per topic: acts and articles carrying it, and how many acts and articles are not classified | `since`, `until` (both together, optional) | Window at most 31 days |
 | `topic_items` | Lists the acts and the articles labeled with one topic, newest first, in two lists | `topic` (required), `since`, `until` (both required), `limit` (default 20), `offset` | Window at most 31 days; `limit` 1–50, applied to each list; each list has its own `total` |
+| `list_digests` | Lists topic digests, newest first. Read-only | `topic`, `status` (`published` default or `unpublished`), `since`, `until`, `limit` (default 20) | `limit` 1–50; window at most 31 days |
+| `get_digest` | Reads one digest with its text, citations, score and failed criteria. Read-only | `digest_id` | — |
+| `publish_digest` | Publishes a digest that a reviewer approved. Writes; the gateway refuses it without an approval | `run_id`, `topic`, `since`, `until`, `text`, `citations`, `score`, `failed` | The text must cite at least one article; the topic must be a known key; window at most 31 days |
+| `unpublish_digest` | Takes a published digest out of circulation, keeping the row and the reason. Destructive; needs an approval | `digest_id`, `reason` | Only a published digest; the reason is required |
+
+The digest tools are the only writes on this server. The reads use the read-only connection; a writable connection is opened only for one publish or unpublish and closed right after. See [agents/digests.md](../agents/digests.md).
 
 The topic keys are `health`, `water-sanitation`, `infrastructure-works`, `mobility`, `education` and `procurement-contracts`. An act or article can carry several.
 

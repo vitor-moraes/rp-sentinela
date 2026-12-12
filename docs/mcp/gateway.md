@@ -97,6 +97,14 @@ A call that takes longer than `GATEWAY_CALL_TIMEOUT_SECONDS` (30 by default) cou
 
 The other servers are never affected. Checked on the real servers: with the `news` process killed on every start, its calls return `unavailable` ("MCPError: Connection closed") while `gazette` and `topics` keep answering.
 
+## Approvals
+
+A tool that is not read-only needs an approval. The catalog records for each tool whether it is read-only (`readOnlyHint`) and whether it is destructive (`destructiveHint`). A tool that declares no hints is treated as not read-only.
+
+An approval is issued by the review step after a person decides (`Gateway.issue_approval`). It is bound to one tool and one set of exact arguments, and it is spent on use. A call without a matching, unused approval returns `invalid` with the message that it needs one, and the server receives nothing.
+
+The planner and the executor agents see only the read-only tools, so the models cannot make a write call.
+
 ## Tracing
 
 | Span | Attributes |

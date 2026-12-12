@@ -11,6 +11,10 @@ Postgres 17 with pgvector, started by `make up` (see [setup](setup.md)). The sch
 | `gazette_chunks` | piece of an act, used for search | `content`, `embedding vector(1024)` with an HNSW cosine index |
 | `awards` | supplier of a tender award (EDITAL DE ADJUDICAÇÃO), with its act | `supplier_name`, `cnpj` (14 digits), `total`, `tender_number`, `buyer`, `act_date`, `price_registration`, `totals_match` |
 | `award_items` | one row of an award table (lot, item, quantity, unit price, total) | `award_id`, `lot`, `item`, `quantity`, `unit_price`, `total` |
+| `digests` | a published topic summary | `topic`, `since_date`, `until_date`, `text`, `citations`, `score`, `failed`, `status` (`published` or `unpublished`), `unpublished_reason` |
+| `digest_runs` | a digest run's state while it waits for review | `run_id`, `topic`, `status`, `score`, `failed`, `rewrites`, `articles` |
+
+The LangGraph checkpointer keeps each paused run's state in tables it creates itself (`checkpoints` and related). They are not in Alembic: the library owns their schema.
 
 `awards.total` is the supplier's declared total (VALOR EMPRESA). Money columns are `numeric`, so sums match the gazette to the cent. Example queries are in [ingestion](ingestion/README.md#award-queries).
 
