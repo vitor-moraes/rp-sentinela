@@ -44,6 +44,9 @@ class Settings(BaseSettings):
 
     data_dir: Path = REPO_ROOT / "data" / "gazette"
 
+    gateway_call_timeout_seconds: float = 30  # one MCP call through the gateway
+    gateway_cooldown_seconds: float = 60  # how long a failed server stays unavailable
+
     telemetry_enabled: bool = True
     otel_exporter_otlp_endpoint: str = "http://localhost:4318"
     otel_service_name: str | None = None  # defaults to project_name

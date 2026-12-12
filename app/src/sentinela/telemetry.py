@@ -49,6 +49,12 @@ _token_usage = meter.create_histogram(
     explicit_bucket_boundaries_advisory=TOKENS,
 )
 _llm_cost = meter.create_counter("sentinela.llm.cost", unit="USD", description="Cost of model calls")
+gateway_calls = meter.create_counter(
+    "sentinela.gateway.calls", unit="{call}", description="MCP calls through the gateway, by server and outcome"
+)
+gateway_flags = meter.create_counter(
+    "sentinela.gateway.flags", unit="{flag}", description="Instruction-like phrases flagged in tool output, by server"
+)
 question_duration = meter.create_histogram(
     "sentinela.question.duration", unit="s", description="Time to answer one question",
     explicit_bucket_boundaries_advisory=SECONDS,

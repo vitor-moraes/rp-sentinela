@@ -1,0 +1,59 @@
+"""Check a call's arguments against the tool's input schema before it leaves the gateway.
+
+Only the JSON Schema constructs the project's servers use are supported: an object with
+``properties`` and ``required``, and property schemas made of ``type`` (string, integer,
+number, boolean, null) or ``anyOf`` of those. Anything else is refused, so an unsupported
+schema can never let bad input through.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+MAX_STRING = 2000
+_ANNOTATIONS = {"title", "description", "default", "format", "examples"}
+_TYPES = {"string": str, "integer": int, "number": (int, float), "boolean": bool, "null": type(None)}
+
+
+class UnsupportedSchema(ValueError):
+    pass
+
+
+def _matches(schema: dict[str, Any], value: Any) -> bool:
+    unknown = set(schema) - _ANNOTATIONS - {"type", "anyOf"}
+    if unknown:
+        raise UnsupportedSchema(f"unsupported schema keyword(s): {', '.join(sorted(unknown))}")
+    if "anyOf" in schema:
+        return any(_matches(option, value) for option in schema["anyOf"])
+    kinds = schema.get("type")
+    if kinds is None:
+        raise UnsupportedSchema("a property schema without type or anyOf")
+    for kind in [kinds] if isinstance(kinds, str) else kinds:
+        if kind not in _TYPES:
+            raise UnsupportedSchema(f"unsupported type {kind!r}")
+        if kind in ("integer", "number") and isinstance(value, bool):
+            continue  # True is an int in Python, not in JSON
+        if isinstance(value, _TYPES[kind]):
+            return True
+    return False
+
+
+def check_arguments(schema: dict[str, Any], args: dict[str, Any]) -> list[str]:
+    """The problems with ``args`` for this input schema; an empty list means they are fine."""
+    if not isinstance(args, dict):
+        return ["arguments must be an object"]
+    properties: dict[str, Any] = schema.get("properties") or {}
+    problems = [f"missing required argument {name!r}" for name in schema.get("required", []) if name not in args]
+    problems += [f"unexpected argument {name!r}" for name in args if name not in properties]
+    for name, value in args.items():
+        if name not in properties:
+            continue
+        if isinstance(value, str) and len(value) > MAX_STRING:
+            problems.append(f"argument {name!r} is longer than {MAX_STRING} characters")
+            continue
+        try:
+            if not _matches(properties[name], value):
+                problems.append(f"argument {name!r} has the wrong type ({type(value).__name__})")
+        except UnsupportedSchema as error:
+            problems.append(f"argument {name!r}: {error}")
+    return problems
