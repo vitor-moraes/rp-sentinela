@@ -1,8 +1,7 @@
-"""Award records: items, tender details, closing date, CNPJ, CPF prefixes and the golden set.
+"""Award records: items, tender details, closing date, CNPJ, MEI names and the golden set.
 
 The golden set (tests/fixtures/awards/golden.yaml) holds the expected records of
-four real award acts. The act text in the fixtures has the CPF prefixes of
-individuals already replaced by "[CPF]", so it can be versioned.
+four real award acts, as printed in the gazette.
 """
 
 from datetime import date
@@ -126,9 +125,9 @@ def test_individual_supplier_with_full_cpf_is_masked():
     assert _supplier_name("JOÃO DA SILVA 123.456.789-09") == "JOÃO DA SILVA [CPF]"
 
 
-def test_individual_supplier_with_cpf_prefix_is_masked():
-    assert _supplier_name("60.265.452 RENAN VENANCIO DA CUNHA") == "[CPF] RENAN VENANCIO DA CUNHA"
-    assert _supplier_name("53857005 LEANDRO BOFFO LOBO") == "[CPF] LEANDRO BOFFO LOBO"
+def test_mei_name_keeps_its_cnpj_root():
+    assert _supplier_name("60.265.452 RENAN VENANCIO DA CUNHA") == "60.265.452 RENAN VENANCIO DA CUNHA"
+    assert _supplier_name("53857005 LEANDRO BOFFO LOBO") == "53857005 LEANDRO BOFFO LOBO"
 
 
 def test_company_names_are_not_touched():

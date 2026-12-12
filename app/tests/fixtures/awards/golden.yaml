@@ -692,10 +692,10 @@
       - nov/54
       - '27.9500'
       - '111.80'
-- file: 77125-31-locacao-0110-cpf-prefix.txt
+- file: 77125-31-locacao-0110-mei.txt
   records:
   - seq: 0
-    supplier_name: '[CPF] RENAN VENANCIO DA CUNHA'
+    supplier_name: 60.265.452 RENAN VENANCIO DA CUNHA
     cnpj: '60265452000127'
     total: '957969.20'
     totals_match: true
@@ -757,7 +757,7 @@
       - '14490.0000'
       - '217350.00'
   - seq: 1
-    supplier_name: '[CPF] BIANCA APARECIDA ALVARENGA DE SOUZA SILVA - ME'
+    supplier_name: 64.093.526 BIANCA APARECIDA ALVARENGA DE SOUZA SILVA - ME
     cnpj: '64093526000146'
     total: '247815.00'
     totals_match: true
@@ -789,7 +789,7 @@
       - '8939.0000'
       - '134085.00'
   - seq: 2
-    supplier_name: '[CPF] FELIPE HENRIQUE NOBRE'
+    supplier_name: 65.412.233 FELIPE HENRIQUE NOBRE
     cnpj: '65412233000147'
     total: '67672.80'
     totals_match: true

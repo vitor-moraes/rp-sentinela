@@ -31,8 +31,6 @@ _PREAMBLE = re.compile(r"^O\(s\) Secretário")
 _CLOSING_DATE = re.compile(r"Ribeirão Preto,\s*(\d{1,2}) de ([^\W\d_]+) de (\d{4})", re.IGNORECASE)
 _ARTICLE = re.compile(r"^(?:a|o|as|os) ", re.IGNORECASE)
 _PRICE_REGISTRATION = "registro de preços"
-# Individuals are printed with the first 8 or 9 digits of their CPF before the name.
-_CPF_PREFIX = re.compile(r"^\d{2,3}\.?\d{3}\.?\d{2,3}\s+")
 MONTHS = {
     "janeiro": 1, "fevereiro": 2, "marco": 3, "abril": 4, "maio": 5, "junho": 6,
     "julho": 7, "agosto": 8, "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12,
@@ -60,7 +58,7 @@ class AwardRecord:
     buyer: str | None
     act_date: date | None
     price_registration: bool
-    supplier_name: str  # CPF-masked
+    supplier_name: str  # real CPFs masked; MEI names keep their CNPJ root
     cnpj: str  # 14 digits
     total: Decimal | None  # declared VALOR EMPRESA
     totals_match: bool
@@ -117,8 +115,8 @@ def closing_date(after: list[str]) -> date | None:
 
 
 def _supplier_name(printed: str) -> str:
-    """Supplier name with any CPF digits removed (full, partial or the leading prefix)."""
-    return mask_cpf(_CPF_PREFIX.sub("[CPF] ", printed))
+    """Supplier name with real CPFs masked. A leading CNPJ root (MEI business names) is kept."""
+    return mask_cpf(printed)
 
 
 def normalize_cnpj(printed: str | None) -> str | None:

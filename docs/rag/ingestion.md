@@ -95,7 +95,7 @@ For each award, the pipeline stores:
 - the tender details printed above the tables: modality, tender number (e.g. `0127/2026`), process number, object and buyer;
 - the signing date, read from the closing line (`Ribeirão Preto, 09 de Novembro de 2026.`), which can be a few days before the edition;
 - `price_registration`: true when the object starts with *Registro de preços*. Such totals are **maximums**, not payments: the city hall may buy less or nothing;
-- the supplier's name (CPF removed), its CNPJ as 14 digits, and its declared total (VALOR EMPRESA);
+- the supplier's name, with any real CPF masked as `[CPF]`. A microempreendedor individual (MEI) keeps the number before its name, which is the root of its CNPJ, as printed. Its CNPJ is stored as 14 digits, along with its declared total (VALOR EMPRESA);
 - `totals_match`: false when the item totals do not add up to that total. The award is still stored.
 
 If an act's tables cannot be read cleanly (a supplier without rows, name or 14-digit CNPJ, or a row with an unexpected shape), the act is still stored and searchable, but none of its awards are. The log says why, and the ingestion dashboard counts the act as `failed`.
