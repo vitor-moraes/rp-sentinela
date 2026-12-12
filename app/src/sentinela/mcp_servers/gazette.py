@@ -6,25 +6,23 @@ Stdout carries only MCP messages; logs go to stderr and telemetry.
 
 from __future__ import annotations
 
-import functools
-import inspect
 import logging
 import sys
 from collections.abc import Callable
-from datetime import date
-from typing import Any, TypeVar
+from typing import Any
 
 import psycopg
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel
 
 from sentinela import db, telemetry
 from sentinela.config import get_settings
+from sentinela.errors import QueryError
 from sentinela.embeddings import OpenRouterEmbeddings
 from sentinela.rag.retrieval import Source, retrieve
 from sentinela.gazette import queries
-from sentinela.gazette.queries import Act, ActList, ActRef, AwardResult, QueryError
+from sentinela.gazette.queries import Act, ActList, ActRef, AwardResult
+from sentinela.mcp_servers.common import ConnectionHolder, make_traced
 
 logger = logging.getLogger(__name__)
 
@@ -66,25 +64,13 @@ class Gazette:
         retrieve_fn: Callable[..., list[Source]] = retrieve,
         embeddings: Callable[[], Any] | None = None,
     ):
-        self._connect = connect
+        self._holder = ConnectionHolder(connect)
         self._retrieve = retrieve_fn
         self._embeddings_factory = embeddings or (lambda: OpenRouterEmbeddings(get_settings()))
         self._embeddings = None
-        self._conn: psycopg.Connection | None = None
 
     def run(self, fn: Callable[[psycopg.Connection], Any]) -> Any:
-        """Run ``fn`` on the shared connection, reconnecting once if it was lost."""
-        for attempt in (1, 2):
-            if self._conn is None or self._conn.closed:
-                self._conn = self._connect()
-            try:
-                return fn(self._conn)
-            except psycopg.OperationalError:
-                self._conn = None
-                if attempt == 2:
-                    raise
-                logger.warning("database connection lost; reconnecting")
-        raise AssertionError("unreachable")
+        return self._holder.run(fn)
 
     @property
     def embeddings(self):
@@ -177,43 +163,9 @@ def _count(result: BaseModel) -> int:
     return 1
 
 
-F = TypeVar("F", bound=Callable[..., Any])
+_CONTENT_ARGS = frozenset({"question"})
 
-_CONTENT_ARGS = {"question"}
-
-
-def traced(name: str) -> Callable[[F], F]:
-    """One root span ``mcp.tool <name>`` per call; errors become tool errors."""
-
-    def decorator(fn: F) -> F:
-        signature = inspect.signature(fn)
-
-        @functools.wraps(fn)
-        def wrapper(*args, **kwargs):
-            bound = signature.bind(*args, **kwargs)
-            attributes: dict[str, Any] = {"mcp.server": "gazette", "mcp.tool.name": name}
-            for arg, value in bound.arguments.items():
-                if arg in _CONTENT_ARGS and not telemetry.capture_content():
-                    continue
-                attributes[f"mcp.arg.{arg}"] = value.isoformat() if isinstance(value, date) else value
-            with telemetry.root_span(f"mcp.tool {name}", **attributes) as root:
-                try:
-                    result = fn(*args, **kwargs)
-                except QueryError as error:
-                    telemetry.mark_error(root.span, error)
-                    raise ToolError(str(error)) from None
-                except Exception as error:
-                    telemetry.mark_error(root.span, error)
-                    logger.exception("tool %s failed (trace %s)", name, root.trace_id)
-                    raise ToolError(
-                        f"internal error in {name}; see trace {root.trace_id}"
-                    ) from None
-                root.span.set_attribute("mcp.results", _count(result))
-                return result
-
-        return wrapper  # type: ignore[return-value]
-
-    return decorator
+traced = make_traced("gazette", _CONTENT_ARGS, lambda result: _count(result))
 
 
 def build_server(gazette: Gazette | None = None) -> MCPServer:

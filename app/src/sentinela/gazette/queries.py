@@ -13,6 +13,7 @@ from typing import Literal
 import psycopg
 from pydantic import BaseModel
 
+from sentinela.errors import QueryError  # re-exported: callers import it from here too
 from sentinela.ingestion.acts import ACT_KEYWORDS
 from sentinela.ingestion.awards import normalize_cnpj
 
@@ -36,10 +37,6 @@ _GROUPS: dict[str, tuple[str, str]] = {
 PRICE_REGISTRATION_NOTE = (
     "Registro de preços totals are maximums the city may buy up to, not amounts paid."
 )
-
-
-class QueryError(ValueError):
-    """Bad input or a missing record; the message is meant for the caller."""
 
 
 class ActRef(BaseModel):
