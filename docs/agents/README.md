@@ -73,9 +73,21 @@ The gateway answers `unavailable` for a server that is down (see [gateway](../mc
 2. answers from the other servers, and says which source was unavailable;
 3. does not replan again on a second outage.
 
+## Coverage and dates
+
+Each server that holds data states, in its MCP instructions, the dates it covers: `Coverage: Official Gazette editions published from 2026-11-09 to 2026-11-13.` or `Coverage: news articles published from 2026-12-10 to 2026-12-12.`. The servers read the dates from the database when they start, and the gateway keeps only a line of that exact shape. The planner and the executor both get the lines, and a server without one is said to have none.
+
+- **Dates in plans.** The planner gives a date window only inside the coverage of the server it goes to. A news step gets dates only when the question asks for a period for the news. "Recent" means the last days the news hold. The period the question gives for the acts is never copied into a news step.
+- **Empty results.** When a search finds nothing, the executor says which period it searched and which period the source holds. It does not say that the information does not exist. An answer like that is not counted as a hallucination.
+- **Counts.** When a result already gives a count or a total, the executor uses it and does not page through the list to count it again.
+
 ## Citations
 
 The executor cites `[act <id>]` for acts and `[news <id>]` for articles, one id per bracket, using only ids from the results. Grouped forms the model sometimes writes anyway, such as `[acts 1464, 1466 and 1467]`, are split and checked id by id. After the answer, every citation is checked against the ids that appeared in `ok` results; the ones that did not are listed as invalid citations. The answer itself is not changed.
+
+## Call judge labels
+
+The call judge writes an explanation first, then one of three labels: `correct` (a reasonable step), `unnecessary` (not wrong, but it repeats what an earlier result already gives or fetches what the question does not need) or `incorrect` (wrong tool or arguments). An `unnecessary` call is a `suboptimal` step, so it lowers step efficiency but not tool call accuracy. Reading an act that an earlier search returned, in order to cite it, is `correct`. Each call's label and explanation are kept in the reports.
 
 ## Trajectory
 

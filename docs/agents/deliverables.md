@@ -27,7 +27,7 @@ The judge sees the tool results in full (up to 40,000 characters), so a figure t
 A tool-enabled run becomes ordered steps:
 
 - `plan` (planner): `correct`; `suboptimal` when it plans more than the reference's minimum calls plus one; `incorrect` when it was refused.
-- `tool_call` (executor): `incorrect` when the gateway refused it (`refused`, `invalid`), it failed (`error`), or the call judge says it is wrong; `suboptimal` when it repeats an earlier call with the same tool and arguments, or uses a tool outside the question's allowed list; otherwise `correct`. A server outage (`unavailable`) is not counted as a wrong call.
+- `tool_call` (executor): `incorrect` when the gateway refused it (`refused`, `invalid`), it failed (`error`), or the call judge says `incorrect`; `suboptimal` when it repeats an earlier call with the same tool and arguments, when it uses a tool outside the question's allowed list, or when the call judge says `unnecessary`; otherwise `correct`. A server outage (`unavailable`) is not counted as a wrong call. The judge's label and explanation for each call are kept next to the steps (`call_judgements`).
 - `final_answer` (executor): `correct` when the completion check passes; `incorrect` when the judge says incomplete; otherwise `suboptimal`.
 
 ## Scores (1 to 5)
@@ -76,3 +76,25 @@ Each generation also saves the full runs, with every step, answer and judge reas
 - One run per question. Stability over several runs is measured by `make eval-agents`.
 - The judges are models from the same family as the agents, so they can share blind spots. The step verdicts for calls and completion are checked in code wherever a rule can be stated in code.
 - The procurement question's counts come from the topic labels, which are not yet reviewed (see the topic classification change).
+
+## Measured after the planning change
+
+Measured on the same five questions, with real runs (`make deliverables` and `make eval-agents`), against the numbers before the change.
+
+| Measure | Before | After |
+|---------|--------|-------|
+| Task completion rate (deliverables, tools on) | 0.40 | 0.60 |
+| Mean tool call accuracy (deliverables, tools on) | 3.2 | 4.4 |
+| `make eval-agents` convergence | 0.46 | 0.83 |
+| `make eval-agents` step efficiency | 0.78 | 0.83 |
+| `make eval-agents` trajectory score | 0.58 | 0.56 |
+| Hallucinations, health question (tools on) | 2 | 4 |
+| Accuracy, procurement question (tools on) | 5 | 2 |
+| Tokens, procurement question (tools on) | 62,168 | 9,088 |
+
+What the numbers say:
+
+- **The news window is fixed.** The health plan now searches news from 2026-12-10 to 2026-12-12, inside the coverage. The planner's rule was enough, so the `validate_plan` check for news windows outside the coverage was not needed.
+- **Health still warns.** The judge counts details that the answer took from a long tool output as hallucinations, because it reads each result only up to 8,000 characters. The executor also used the topic key `saude` twice before it used `health`. Both are open.
+- **Procurement regressed.** Without paging, the run calls `query_awards` with `buyer="Secretaria de Educação"`. The register says "Secretaria Municipal de Educação", the filter matches nothing, and the answer honestly reports no award. Before the change, paging through the acts found the award. The fix is a partial buyer match in `query_awards`, which is a separate change.
+

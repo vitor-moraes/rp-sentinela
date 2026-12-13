@@ -40,6 +40,8 @@ To look at the gateway step by step, use the notebook `app/quality_checks/gatewa
 
 Tool names are `<server>.<tool>`, for example `gazette.search_acts` or `news.list_news`. Each entry carries the tool's description and input schema, as the server publishes them. A server that did not start is listed under `unavailable`, with the reason, and its tools are left out.
 
+The catalog also carries `coverage`, one `Coverage:` line per server that states one, taken from its instructions when the session opens. Only a line of the exact shape is kept (see the agents' coverage section); any other text in the instructions is ignored, so a server cannot give the planner orders this way.
+
 A name without a server prefix, with an unknown server or with an unknown tool is refused before any server is called.
 
 ## Outcomes

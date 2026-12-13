@@ -7,13 +7,13 @@
         "gazette",
         "news"
       ],
-      "tool_calls": 5,
+      "tool_calls": 3,
       "metrics": {
         "accuracy_score": 4,
         "hallucination_count": 2,
-        "prompt_tokens": 28298,
-        "completion_tokens": 2312,
-        "total_tokens": 30610
+        "prompt_tokens": 14041,
+        "completion_tokens": 1970,
+        "total_tokens": 16011
       }
     },
     "without_mcp": {
@@ -21,10 +21,10 @@
       "tool_calls": 0,
       "metrics": {
         "accuracy_score": 1,
-        "hallucination_count": 0,
-        "prompt_tokens": 1736,
-        "completion_tokens": 1240,
-        "total_tokens": 2976
+        "hallucination_count": 2,
+        "prompt_tokens": 1938,
+        "completion_tokens": 942,
+        "total_tokens": 2880
       }
     }
   },
@@ -38,11 +38,11 @@
       ],
       "tool_calls": 2,
       "metrics": {
-        "accuracy_score": 2,
-        "hallucination_count": 2,
-        "prompt_tokens": 12317,
-        "completion_tokens": 1987,
-        "total_tokens": 14304
+        "accuracy_score": 3,
+        "hallucination_count": 6,
+        "prompt_tokens": 15036,
+        "completion_tokens": 2710,
+        "total_tokens": 17746
       }
     },
     "without_mcp": {
@@ -50,10 +50,10 @@
       "tool_calls": 0,
       "metrics": {
         "accuracy_score": 1,
-        "hallucination_count": 0,
-        "prompt_tokens": 1643,
-        "completion_tokens": 613,
-        "total_tokens": 2256
+        "hallucination_count": 1,
+        "prompt_tokens": 1886,
+        "completion_tokens": 799,
+        "total_tokens": 2685
       }
     }
   },
@@ -65,13 +65,13 @@
         "gazette",
         "news"
       ],
-      "tool_calls": 3,
+      "tool_calls": 2,
       "metrics": {
         "accuracy_score": 4,
-        "hallucination_count": 0,
-        "prompt_tokens": 27680,
-        "completion_tokens": 2713,
-        "total_tokens": 30393
+        "hallucination_count": 1,
+        "prompt_tokens": 16078,
+        "completion_tokens": 2383,
+        "total_tokens": 18461
       }
     },
     "without_mcp": {
@@ -80,9 +80,9 @@
       "metrics": {
         "accuracy_score": 1,
         "hallucination_count": 0,
-        "prompt_tokens": 1630,
-        "completion_tokens": 616,
-        "total_tokens": 2246
+        "prompt_tokens": 2020,
+        "completion_tokens": 767,
+        "total_tokens": 2787
       }
     }
   },
@@ -92,27 +92,26 @@
     "with_mcp": {
       "mcp_servers_used": [
         "gazette",
-        "news",
-        "topics"
+        "news"
       ],
-      "tool_calls": 4,
+      "tool_calls": 3,
       "metrics": {
-        "accuracy_score": 5,
-        "hallucination_count": 0,
-        "prompt_tokens": 18972,
-        "completion_tokens": 2192,
-        "total_tokens": 21164
+        "accuracy_score": 4,
+        "hallucination_count": 1,
+        "prompt_tokens": 12611,
+        "completion_tokens": 2251,
+        "total_tokens": 14862
       }
     },
     "without_mcp": {
       "mcp_servers_used": [],
       "tool_calls": 0,
       "metrics": {
-        "accuracy_score": 1,
-        "hallucination_count": 0,
-        "prompt_tokens": 1753,
-        "completion_tokens": 1018,
-        "total_tokens": 2771
+        "accuracy_score": 2,
+        "hallucination_count": 1,
+        "prompt_tokens": 1941,
+        "completion_tokens": 648,
+        "total_tokens": 2589
       }
     }
   },
@@ -124,13 +123,13 @@
         "gazette",
         "topics"
       ],
-      "tool_calls": 7,
+      "tool_calls": 2,
       "metrics": {
         "accuracy_score": 5,
         "hallucination_count": 0,
-        "prompt_tokens": 57399,
-        "completion_tokens": 4769,
-        "total_tokens": 62168
+        "prompt_tokens": 12319,
+        "completion_tokens": 2390,
+        "total_tokens": 14709
       }
     },
     "without_mcp": {
@@ -139,9 +138,9 @@
       "metrics": {
         "accuracy_score": 1,
         "hallucination_count": 0,
-        "prompt_tokens": 1744,
-        "completion_tokens": 829,
-        "total_tokens": 2573
+        "prompt_tokens": 1987,
+        "completion_tokens": 680,
+        "total_tokens": 2667
       }
     }
   }

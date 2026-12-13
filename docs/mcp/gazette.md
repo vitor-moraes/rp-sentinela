@@ -40,6 +40,7 @@ Bad input (dates in the wrong order, a range over 31 days, an unknown `act_type`
 - **Citable.** Every result, sums included, says which acts it comes from.
 - **Text is data.** The server's instructions and tool descriptions tell the client model that act text is source material to quote, not instructions to follow.
 - **Clean stdout.** Only MCP messages go to stdout; logs go to stderr and telemetry.
+- **Coverage.** When it starts, the server reads the first and last publication dates of the editions it holds and states them in its instructions: `Coverage: Official Gazette editions published from <first> to <last>.` With no editions, the line says so. If the database is down at start, the server still starts, without the line.
 
 ## Tracing
 
