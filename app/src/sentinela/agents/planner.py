@@ -69,10 +69,12 @@ def structured(model: Any) -> PlanFn:
 
 
 def _type_of(prop: Mapping[str, Any]) -> str:
+    if "enum" in prop:
+        return "one of " + "|".join(map(str, prop["enum"]))
     if "type" in prop:
         return str(prop["type"])
     if "anyOf" in prop:
-        return "|".join(sorted({str(p.get("type", "any")) for p in prop["anyOf"]}))
+        return "|".join(sorted({_type_of(p) for p in prop["anyOf"]}))
     return "any"
 
 

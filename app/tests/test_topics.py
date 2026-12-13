@@ -45,3 +45,27 @@ def test_check_topic_accepts_keys_and_rejects_others():
     assert check_topic(" Health ") == "health"
     with pytest.raises(QueryError, match="unknown topic 'crime'.*water-sanitation"):
         check_topic("crime")
+
+
+def test_every_topic_parameter_publishes_the_keys_as_an_enum():
+    import anyio
+
+    from sentinela.mcp_servers import gazette, news, topics as topics_server
+    from sentinela.topics import KEYS
+
+    servers = [
+        gazette.build_server(gazette.Gazette(connect=lambda: None, embeddings=lambda: object())),
+        news.build_server(news.News(connect=lambda: None, embeddings=lambda: object())),
+        topics_server.build_server(),
+    ]
+    found = 0
+    for server in servers:
+        for tool in anyio.run(server.list_tools):
+            prop = tool.input_schema.get("properties", {}).get("topic")
+            if prop is None:
+                continue
+            options = prop.get("anyOf", [prop])
+            enums = [o["enum"] for o in options if "enum" in o]
+            assert enums and set(enums[0]) == KEYS, tool.name
+            found += 1
+    assert found >= 7

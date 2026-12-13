@@ -15,6 +15,7 @@ from mcp.server.mcpserver import MCPServer
 
 from sentinela import db, telemetry, topics_queries
 from sentinela.digests import queries as digest_queries
+from sentinela.topics import TopicKey
 from sentinela.mcp_servers.common import DESTRUCTIVE, READ_ONLY, WRITE, ConnectionHolder, make_traced
 from sentinela.topics_queries import TopicItems, TopicList
 
@@ -89,7 +90,7 @@ def build_server(service: Topics | None = None) -> MCPServer:
     @server.tool(annotations=READ_ONLY)
     @traced("topic_items")
     def topic_items(
-        topic: str,
+        topic: TopicKey,
         since: str,
         until: str,
         limit: int = topics_queries.DEFAULT_ITEMS,
@@ -110,7 +111,7 @@ def build_server(service: Topics | None = None) -> MCPServer:
     @server.tool(annotations=READ_ONLY)
     @traced("list_digests")
     def list_digests(
-        topic: str | None = None,
+        topic: TopicKey | None = None,
         status: str = "published",
         since: str | None = None,
         until: str | None = None,
@@ -139,7 +140,7 @@ def build_server(service: Topics | None = None) -> MCPServer:
     @traced("publish_digest")
     def publish_digest(
         run_id: str,
-        topic: str,
+        topic: TopicKey,
         since: str,
         until: str,
         title: str,

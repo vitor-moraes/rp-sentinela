@@ -6,6 +6,8 @@ classifier prompt, the validation of its answer and the topic evaluation.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from dataclasses import dataclass
 
 from sentinela.errors import QueryError
@@ -59,7 +61,8 @@ def validate(keys: list[str]) -> list[str]:
     return list(dict.fromkeys(keys))
 
 
-KEYS: frozenset[str] = frozenset(t.key for t in TOPICS)
+# The keys as a type, so tool schemas list them as an enum and clients see the valid values.
+TopicKey = Literal[tuple(t.key for t in TOPICS)]  # type: ignore[valid-type]
 
 
 def check_topic(value: str | None) -> str | None:

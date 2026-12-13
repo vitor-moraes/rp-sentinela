@@ -90,7 +90,21 @@ def test_filters_go_as_parameters():
     conn = FakeConn()
     q.query_awards(conn, supplier="o'caminho", buyer="Educação")
     sql, params = conn.calls[0]
-    assert "o'caminho" not in sql and params["supplier"] == "o'caminho"
+    assert "caminho" not in sql and "educacao" not in sql
+    assert params["supplier"] == ["caminho"] and params["buyer"] == ["educacao"]
+
+
+def test_a_name_filter_matches_word_by_word_without_accents_or_connectors():
+    assert q.name_words("Secretaria de Educação", "buyer") == ["secretaria", "educacao"]
+    assert q.name_words("  SECRETARIA   municipal da EDUCACAO ", "buyer") == ["secretaria", "municipal", "educacao"]
+    assert q.name_words("   ", "buyer") is None
+    with pytest.raises(q.QueryError):
+        q.name_words("de da do", "buyer")
+
+
+def test_the_stored_name_is_compared_without_accents():
+    assert len(q._ACCENTED) == len(q._PLAIN)
+    assert q.plain("SECRETARIA MUNICIPAL DA EDUCAÇÃO") == "secretaria municipal da educacao"
 
 
 def test_unknown_act():

@@ -6,6 +6,8 @@ call the same code. Every act in a result carries what is needed to cite it.
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from datetime import date
 from decimal import Decimal
 from typing import Literal
@@ -181,6 +183,29 @@ def check_text(value: str | None, name: str, max_len: int = 200) -> str | None:
     return value
 
 
+# Accented letters and their plain forms, for matching names without the unaccent extension.
+_ACCENTED = "áàâãäéèêëíìîïóòôõöúùûüçÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇ"
+_PLAIN = "aaaaaeeeeiiiiooooouuuucAAAAAEEEEIIIIOOOOOUUUUC"
+# Connectors left out of a name search, so "Secretaria de Educação" matches "SECRETARIA MUNICIPAL DA EDUCAÇÃO".
+_CONNECTORS = frozenset({"a", "o", "e", "de", "da", "do", "das", "dos", "na", "no"})
+
+
+def plain(text: str) -> str:
+    """Lower case, without accents: the form both sides of a name search are compared in."""
+    return unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+
+
+def name_words(value: str | None, name: str) -> list[str] | None:
+    """The words of a name filter, plain, without connectors; each must appear in the stored name."""
+    value = check_text(value, name)
+    if value is None:
+        return None
+    words = [w for w in re.split(r"[^a-z0-9]+", plain(value)) if w and w not in _CONNECTORS]
+    if not words:
+        raise QueryError(f"{name} has no word to search for")
+    return words
+
+
 def check_act_type(value: str | None) -> str | None:
     """The stored form of an act type (lower case), or an error listing the valid ones."""
     value = check_text(value, "act_type", 40)
@@ -268,18 +293,27 @@ def award_filters(
     check_range(since, until)
     return {
         "cnpj": digits,
-        "supplier": check_text(supplier, "supplier"),
-        "buyer": check_text(buyer, "buyer"),
+        "supplier": name_words(supplier, "supplier"),
+        "buyer": name_words(buyer, "buyer"),
         "tender_number": check_text(tender_number, "tender_number", 40),
         "since": since,
         "until": until,
     }
 
 
-_AWARD_WHERE = """
+def _all_words(column: str, param: str) -> str:
+    """True when every word in ``param`` appears in ``column``, ignoring case and accents."""
+    stored = f"lower(translate({column}, '{_ACCENTED}', '{_PLAIN}'))"
+    return (
+        f"(%({param})s::text[] IS NULL OR NOT EXISTS ("
+        f"SELECT 1 FROM unnest(%({param})s::text[]) AS w WHERE {stored} NOT LIKE '%%' || w || '%%'))"
+    )
+
+
+_AWARD_WHERE = f"""
     (%(cnpj)s::text IS NULL OR aw.cnpj = %(cnpj)s)
-    AND (%(supplier)s::text IS NULL OR aw.supplier_name ILIKE '%%' || %(supplier)s || '%%')
-    AND (%(buyer)s::text IS NULL OR aw.buyer ILIKE '%%' || %(buyer)s || '%%')
+    AND {_all_words("aw.supplier_name", "supplier")}
+    AND {_all_words("aw.buyer", "buyer")}
     AND (%(tender_number)s::text IS NULL OR aw.tender_number = %(tender_number)s)
     AND (%(since)s::date IS NULL OR e.published_on >= %(since)s)
     AND (%(until)s::date IS NULL OR e.published_on <= %(until)s)

@@ -23,6 +23,7 @@ from sentinela.rag.retrieval import Source, retrieve
 from sentinela.gazette import queries
 from sentinela.gazette.queries import Act, ActList, ActRef, AwardResult
 from sentinela.topics import check_topic
+from sentinela.topics import TopicKey
 from sentinela.mcp_servers.common import READ_ONLY, ConnectionHolder, make_traced
 
 logger = logging.getLogger(__name__)
@@ -88,7 +89,7 @@ class Gazette:
         since: str | None = None,
         until: str | None = None,
         top_n: int | None = None,
-        topic: str | None = None,
+        topic: TopicKey | None = None,
     ) -> SearchResult:
         question = (question or "").strip()
         if not question:
@@ -130,7 +131,7 @@ class Gazette:
         until: str,
         act_type: str | None = None,
         department: str | None = None,
-        topic: str | None = None,
+        topic: TopicKey | None = None,
         limit: int = queries.DEFAULT_LIMIT,
         offset: int = 0,
     ) -> ActList:
@@ -199,7 +200,7 @@ def build_server(gazette: Gazette | None = None) -> MCPServer:
         since: str | None = None,
         until: str | None = None,
         top_n: int | None = None,
-        topic: str | None = None,
+        topic: TopicKey | None = None,
     ) -> SearchResult:
         """Search the gazette's acts for a question (hybrid search with reranking).
 
@@ -231,7 +232,7 @@ def build_server(gazette: Gazette | None = None) -> MCPServer:
         until: str,
         act_type: str | None = None,
         department: str | None = None,
-        topic: str | None = None,
+        topic: TopicKey | None = None,
         limit: int = queries.DEFAULT_LIMIT,
         offset: int = 0,
     ) -> ActList:
@@ -261,7 +262,7 @@ def build_server(gazette: Gazette | None = None) -> MCPServer:
     ) -> AwardResult:
         """Query tender awards (EDITAL DE ADJUDICAÇÃO, the award notice): who won, what, when and how much.
 
-        Filters: cnpj (any punctuation), supplier and buyer (part of the name),
+        Filters: cnpj (any punctuation), supplier and buyer (words of the name, in any order, ignoring case and accents),
         tender_number (e.g. 0127/2026), since/until (YYYY-MM-DD, publication date).
         Without group_by: award records with their items and act citation (paginated).
         With group_by = supplier, buyer or tender: one row per group with the summed

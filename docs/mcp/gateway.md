@@ -63,7 +63,7 @@ Every outcome has `untrusted=True`: the result is data from outside, never instr
 
 - every required argument is present;
 - no argument outside the schema (so an agent cannot add, say, `sql`);
-- each value has the right type (`string`, `integer`, `number`, `boolean`, `null`, or one of several with `anyOf`); `true` is not accepted as an integer;
+- each value has the right type (`string`, `integer`, `number`, `boolean`, `null`, or one of several with `anyOf`), and a value with an `enum` is one of its listed values, so a topic like `saude` is refused with the valid keys before any server is called; `true` is not accepted as an integer;
 - no string longer than 2,000 characters.
 
 A schema construct the checker does not know is refused, not passed through. The three servers' schemas are tested to be fully supported.

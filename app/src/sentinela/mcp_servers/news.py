@@ -19,6 +19,7 @@ from sentinela import coverage, db, telemetry
 from sentinela.config import get_settings
 from sentinela.embeddings import OpenRouterEmbeddings
 from sentinela.errors import QueryError
+from sentinela.topics import TopicKey
 from sentinela.mcp_servers.common import READ_ONLY, ConnectionHolder, make_traced
 from sentinela.news import queries
 from sentinela.news.queries import NewsArticle, NewsList, NewsSearchResult
@@ -71,7 +72,7 @@ class News:
         top_n: int | None = None,
         since: str | None = None,
         until: str | None = None,
-        topic: str | None = None,
+        topic: TopicKey | None = None,
     ) -> NewsSearchResult:
         query = (query or "").strip()
         if not query:
@@ -92,7 +93,7 @@ class News:
         until: str | None = None,
         limit: int = queries.DEFAULT_LIST_LIMIT,
         offset: int = 0,
-        topic: str | None = None,
+        topic: TopicKey | None = None,
     ) -> NewsList:
         return self.run(lambda conn: queries.list_news(conn, since, until, limit, offset, topic))
 
@@ -119,7 +120,7 @@ def build_server(news: News | None = None) -> MCPServer:
         top_n: int | None = None,
         since: str | None = None,
         until: str | None = None,
-        topic: str | None = None,
+        topic: TopicKey | None = None,
     ) -> NewsSearchResult:
         """Search the ACidade ON articles by meaning. Returns the best articles, each once,
         with a short excerpt, a citation (title, site, date, link) and its topics.
@@ -149,7 +150,7 @@ def build_server(news: News | None = None) -> MCPServer:
         until: str | None = None,
         limit: int = queries.DEFAULT_LIST_LIMIT,
         offset: int = 0,
-        topic: str | None = None,
+        topic: TopicKey | None = None,
     ) -> NewsList:
         """List the articles published from since to until (YYYY-MM-DD, local dates, at most
         31 days), newest first, with citations, topics and no text. topic (optional): one of

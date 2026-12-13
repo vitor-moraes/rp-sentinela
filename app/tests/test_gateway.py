@@ -386,3 +386,10 @@ def test_an_unknown_approval_token_is_refused():
 
     outcome = run({"writer": writer(calls)}, body)
     assert outcome.status == "invalid" and calls == []
+
+
+def test_an_enum_value_outside_the_list_is_refused_with_the_allowed_values():
+    schema = {"properties": {"topic": {"anyOf": [{"enum": ["health", "education"], "type": "string"}, {"type": "null"}]}}}
+    assert check_arguments(schema, {"topic": "saude"}) == ["argument 'topic' must be one of health, education, got 'saude'"]
+    assert check_arguments(schema, {"topic": "health"}) == []
+    assert check_arguments(schema, {"topic": None}) == []
