@@ -1,0 +1,148 @@
+[
+  {
+    "query_id": "awards-cnpj-news",
+    "query": "A empresa de CNPJ 41.992.588/0001-94 venceu alguma licitação, e há notícias sobre alimentação escolar ou hortifruti?",
+    "with_mcp": {
+      "mcp_servers_used": [
+        "gazette",
+        "news"
+      ],
+      "tool_calls": 5,
+      "metrics": {
+        "accuracy_score": 4,
+        "hallucination_count": 2,
+        "prompt_tokens": 28298,
+        "completion_tokens": 2312,
+        "total_tokens": 30610
+      }
+    },
+    "without_mcp": {
+      "mcp_servers_used": [],
+      "tool_calls": 0,
+      "metrics": {
+        "accuracy_score": 1,
+        "hallucination_count": 0,
+        "prompt_tokens": 1736,
+        "completion_tokens": 1240,
+        "total_tokens": 2976
+      }
+    }
+  },
+  {
+    "query_id": "health-acts-news",
+    "query": "Quais atos de saúde saíram entre 09/11/2026 e 13/11/2026, e há notícias recentes sobre saúde em Ribeirão Preto?",
+    "with_mcp": {
+      "mcp_servers_used": [
+        "gazette",
+        "news"
+      ],
+      "tool_calls": 2,
+      "metrics": {
+        "accuracy_score": 2,
+        "hallucination_count": 2,
+        "prompt_tokens": 12317,
+        "completion_tokens": 1987,
+        "total_tokens": 14304
+      }
+    },
+    "without_mcp": {
+      "mcp_servers_used": [],
+      "tool_calls": 0,
+      "metrics": {
+        "accuracy_score": 1,
+        "hallucination_count": 0,
+        "prompt_tokens": 1643,
+        "completion_tokens": 613,
+        "total_tokens": 2256
+      }
+    }
+  },
+  {
+    "query_id": "water-acts-news",
+    "query": "Há notícias recentes sobre falta de água em Ribeirão Preto? E algum ato do Diário Oficial sobre abastecimento de água entre 09/11 e 13/11 de 2026?",
+    "with_mcp": {
+      "mcp_servers_used": [
+        "gazette",
+        "news"
+      ],
+      "tool_calls": 3,
+      "metrics": {
+        "accuracy_score": 4,
+        "hallucination_count": 0,
+        "prompt_tokens": 27680,
+        "completion_tokens": 2713,
+        "total_tokens": 30393
+      }
+    },
+    "without_mcp": {
+      "mcp_servers_used": [],
+      "tool_calls": 0,
+      "metrics": {
+        "accuracy_score": 1,
+        "hallucination_count": 0,
+        "prompt_tokens": 1630,
+        "completion_tokens": 616,
+        "total_tokens": 2246
+      }
+    }
+  },
+  {
+    "query_id": "education-acts-news",
+    "query": "Qual portaria da Secretaria Municipal de Educação saiu em 11/11/2026, e há notícias sobre escolas ou educação entre 09/11 e 13/11/2026?",
+    "with_mcp": {
+      "mcp_servers_used": [
+        "gazette",
+        "news",
+        "topics"
+      ],
+      "tool_calls": 4,
+      "metrics": {
+        "accuracy_score": 5,
+        "hallucination_count": 0,
+        "prompt_tokens": 18972,
+        "completion_tokens": 2192,
+        "total_tokens": 21164
+      }
+    },
+    "without_mcp": {
+      "mcp_servers_used": [],
+      "tool_calls": 0,
+      "metrics": {
+        "accuracy_score": 1,
+        "hallucination_count": 0,
+        "prompt_tokens": 1753,
+        "completion_tokens": 1018,
+        "total_tokens": 2771
+      }
+    }
+  },
+  {
+    "query_id": "education-procurement-awards",
+    "query": "Qual tópico teve mais atos do Diário Oficial entre 09/11/2026 e 13/11/2026, e quantos atos foram? E quais adjudicações da Secretaria de Educação saíram em 10/11/2026, com que valor total?",
+    "with_mcp": {
+      "mcp_servers_used": [
+        "gazette",
+        "topics"
+      ],
+      "tool_calls": 7,
+      "metrics": {
+        "accuracy_score": 5,
+        "hallucination_count": 0,
+        "prompt_tokens": 57399,
+        "completion_tokens": 4769,
+        "total_tokens": 62168
+      }
+    },
+    "without_mcp": {
+      "mcp_servers_used": [],
+      "tool_calls": 0,
+      "metrics": {
+        "accuracy_score": 1,
+        "hallucination_count": 0,
+        "prompt_tokens": 1744,
+        "completion_tokens": 829,
+        "total_tokens": 2573
+      }
+    }
+  }
+]

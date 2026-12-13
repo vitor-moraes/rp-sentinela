@@ -48,6 +48,10 @@ Each tool-enabled run SHALL be turned into steps in order: one planner `plan` st
 
 A `tool_call` step SHALL be `incorrect` when the gateway refused it, the call failed, or the call judge says it is incorrect; `suboptimal` when it repeats an earlier call with the same tool and arguments, or uses a tool outside the question's allowed tools; otherwise `correct`.
 
+#### Scenario: A server outage
+- **WHEN** a call comes back `unavailable`
+- **THEN** that `tool_call` step is `correct`, because a server outage is not a wrong call
+
 #### Scenario: A repeated call
 - **WHEN** the executor calls the same tool with the same arguments twice
 - **THEN** the second `tool_call` step is `suboptimal`
