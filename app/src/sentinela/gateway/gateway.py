@@ -35,9 +35,14 @@ class ToolSpec(BaseModel):
 class Catalog(BaseModel):
     tools: dict[str, ToolSpec]
     unavailable: dict[str, str]  # server -> reason
+    coverage: dict[str, str] = Field(default_factory=dict)  # server -> its Coverage: line
 
     def read_only(self) -> Catalog:
-        return Catalog(tools={k: v for k, v in self.tools.items() if v.read_only}, unavailable=self.unavailable)
+        return Catalog(
+            tools={k: v for k, v in self.tools.items() if v.read_only},
+            unavailable=self.unavailable,
+            coverage=self.coverage,
+        )
 
 
 class Outcome(BaseModel):
@@ -74,6 +79,7 @@ class Gateway:
         }  # fmt: skip
         self.redactor = redactor or Redactor.from_settings(settings)
         self._tools: dict[str, ToolSpec] = {}
+        self._coverage: dict[str, str] = {}  # server -> its Coverage: line, from its instructions
         self._approvals: dict[str, str] = {}  # token -> fingerprint of (tool, arguments)
         self._task_group: anyio.abc.TaskGroup | None = None
 
@@ -100,6 +106,7 @@ class Gateway:
         for name, reply in replies.items():
             if reply.tools is not None:
                 self._register(name, reply.tools)
+                self._set_coverage(name, reply.coverage)
         return self
 
     async def __aexit__(self, *exc_info: Any) -> None:
@@ -122,6 +129,16 @@ class Gateway:
                 read_only=bool(hints and hints.read_only_hint), destructive=bool(hints and hints.destructive_hint),
             )  # fmt: skip
 
+    def _set_coverage(self, server: str, line: str | None) -> None:
+        if line is None:
+            self._coverage.pop(server, None)
+        else:
+            self._coverage[server] = line
+
+    @property
+    def coverage(self) -> dict[str, str]:
+        return dict(self._coverage)
+
     def catalog(self) -> Catalog:
         unavailable = {
             name: self.redactor.redact(s.last_error or "not started")[0]
@@ -129,7 +146,8 @@ class Gateway:
             if s.is_down or not any(t.server == name for t in self._tools.values())
         }
         tools = {k: v for k, v in self._tools.items() if v.server not in unavailable}
-        return Catalog(tools=tools, unavailable=unavailable)
+        coverage = {k: v for k, v in self._coverage.items() if k not in unavailable}
+        return Catalog(tools=tools, unavailable=unavailable, coverage=coverage)
 
     # --- calls --------------------------------------------------------------
 
@@ -174,6 +192,7 @@ class Gateway:
             if reply.status != "ok":
                 return self._unavailable(name, server, reply)
             self._register(server, reply.tools or [])
+            self._set_coverage(server, reply.coverage)
             spec = self._tools.get(name)
         if spec is None:
             return Outcome(status="invalid", tool=name, server=server, message=f"server {server!r} has no tool {tool!r}")
@@ -190,6 +209,7 @@ class Gateway:
             return self._unavailable(name, server, reply)
         if reply.tools is not None:
             self._register(server, reply.tools)  # the server restarted: refresh its tools
+            self._set_coverage(server, reply.coverage)
         result = reply.result
         if result.is_error:
             text, redactions = self.redactor.redact(_text(result))

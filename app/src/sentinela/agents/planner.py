@@ -33,6 +33,8 @@ Rules:
 5. In "notes", say what to combine in the final answer and from which sources.
 6. You do not call tools. You only write the plan.
 7. The "topic" argument accepts only these keys: {", ".join(f"{t.key} ({t.label})" for t in TOPICS)}.
+8. Each server may state the dates it holds in a "Coverage:" line. Give a date window only inside the coverage of the server it goes to.
+9. A news step gets since or until only when the question gives a period for the news. "Recent" or "latest" means the last days the news coverage holds. Never copy the period the question gives for the acts into a news step.
 """
 
 
@@ -101,9 +103,18 @@ def planner_messages(question: str, catalog: Catalog, down: list[str], today: st
     if not tools:
         return [SystemMessage(PLANNER_SYSTEM), HumanMessage(content + f"Question: {question}\n\n{NO_TOOLS_NOTE}")]
     content += f"Question: {question}\n\nAvailable tools:\n" + "\n".join(tool_lines(catalog, down))
+    content += "\n\nCoverage:\n" + "\n".join(coverage_lines(catalog, down))
     if down:
         content += f"\n\nServers unavailable right now (do not use): {', '.join(down)}"
     return [SystemMessage(PLANNER_SYSTEM), HumanMessage(content)]
+
+
+def coverage_lines(catalog: Catalog, down: list[str]) -> list[str]:
+    """The Coverage: line of each available server; a server without one is said so."""
+    lines = []
+    for name in sorted({s.server for s in catalog.tools.values()} - set(down)):
+        lines.append(f"- {catalog.coverage[name]}" if name in catalog.coverage else f"- {name}: no coverage line stated")
+    return lines or ["- none"]
 
 
 def validate_plan(plan: Plan, catalog: Catalog, down: list[str], tools: bool = True) -> list[str]:

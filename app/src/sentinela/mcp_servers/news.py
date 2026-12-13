@@ -15,7 +15,7 @@ from typing import Any
 import psycopg
 from mcp.server.mcpserver import MCPServer
 
-from sentinela import db, telemetry
+from sentinela import coverage, db, telemetry
 from sentinela.config import get_settings
 from sentinela.embeddings import OpenRouterEmbeddings
 from sentinela.errors import QueryError
@@ -97,9 +97,20 @@ class News:
         return self.run(lambda conn: queries.list_news(conn, since, until, limit, offset, topic))
 
 
+def startup_coverage(news: News) -> str:
+    """The ``Coverage:`` line, read once at start. The server still starts without it."""
+    try:
+        first, last = news.run(queries.coverage)
+        line = coverage.line("news articles", first, last)
+    except Exception:  # a database that is down must not stop the server from starting
+        logger.warning("news coverage unavailable", exc_info=True)
+        return ""
+    return "\n" + line + "\n"
+
+
 def build_server(news: News | None = None) -> MCPServer:
     news = news or News()
-    server = MCPServer("news", instructions=INSTRUCTIONS)
+    server = MCPServer("news", instructions=INSTRUCTIONS + startup_coverage(news))
 
     @server.tool(annotations=READ_ONLY)
     @traced("search_news")

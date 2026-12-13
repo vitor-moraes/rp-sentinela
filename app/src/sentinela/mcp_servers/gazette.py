@@ -15,7 +15,7 @@ import psycopg
 from mcp.server.mcpserver import MCPServer
 from pydantic import BaseModel
 
-from sentinela import db, telemetry
+from sentinela import coverage, db, telemetry
 from sentinela.config import get_settings
 from sentinela.errors import QueryError
 from sentinela.embeddings import OpenRouterEmbeddings
@@ -176,9 +176,20 @@ _CONTENT_ARGS = frozenset({"question"})
 traced = make_traced("gazette", _CONTENT_ARGS, lambda result: _count(result))
 
 
+def startup_coverage(gazette: Gazette) -> str:
+    """The ``Coverage:`` line, read once at start. The server still starts without it."""
+    try:
+        first, last = gazette.run(queries.coverage)
+        line = coverage.line("Official Gazette editions", first, last)
+    except Exception:  # a database that is down must not stop the server from starting
+        logger.warning("gazette coverage unavailable", exc_info=True)
+        return ""
+    return "\n" + line + "\n"
+
+
 def build_server(gazette: Gazette | None = None) -> MCPServer:
     gazette = gazette or Gazette()
-    server = MCPServer("gazette", instructions=INSTRUCTIONS)
+    server = MCPServer("gazette", instructions=INSTRUCTIONS + startup_coverage(gazette))
 
     @server.tool(annotations=READ_ONLY)
     @traced("search_acts")

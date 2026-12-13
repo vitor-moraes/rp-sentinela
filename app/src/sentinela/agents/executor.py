@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from typing import Any
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
@@ -19,15 +20,28 @@ Rules:
 4. Answer in English, in neutral language, without accusations. Cite each claim with [act <id>] or [news <id>], using only ids that appeared in the results. One id per bracket: write [act 1464][act 1466], never [acts 1464, 1466].
 5. If a source was unavailable, say which source was missing. If you do not find the answer, say that you did not find it.
 6. Write dates as YYYY-MM-DD, as the tools return them, and amounts in reais as R$ with the figures from the results.
+7. When a search or list returns nothing, say which period you searched and, if a coverage line is given, the period that source holds. Do not say that the information does not exist.
+8. When a result already gives a count or a total, use it. Do not page through a list to count it again.
 """
 
 
-def executor_messages(question: str, steps: list[dict[str, Any]], notes: str, memory: str = "") -> list[BaseMessage]:
+def executor_messages(
+    question: str,
+    steps: list[dict[str, Any]],
+    notes: str,
+    memory: str = "",
+    coverage: Mapping[str, str] | None = None,
+) -> list[BaseMessage]:
     plan = json.dumps(steps, ensure_ascii=False, indent=1)
     prefix = f"{memory}\n\n" if memory else ""
+    stated = "".join(f"- {server}: {line}\n" for server, line in sorted((coverage or {}).items()))
+    cover = f"Coverage stated by the sources:\n{stated}\n" if stated else ""
     return [
         SystemMessage(EXECUTOR_SYSTEM),
-        HumanMessage(f"{prefix}Question: {question}\n\nPlan:\n{plan}\n\nWhat to combine in the answer: {notes or '(nothing given)'}"),
+        HumanMessage(
+            f"{prefix}Question: {question}\n\nPlan:\n{plan}\n\n{cover}"
+            f"What to combine in the answer: {notes or '(nothing given)'}"
+        ),
     ]
 
 

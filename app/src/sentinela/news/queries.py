@@ -79,6 +79,18 @@ def _local_day(published_at: datetime) -> date:
     return published_at.astimezone(TZ).date()
 
 
+def coverage(conn) -> tuple[date | None, date | None]:
+    """The first and last local publication days of the articles held (None when there are none)."""
+    row = conn.execute(
+        """
+        SELECT min((published_at AT TIME ZONE 'America/Sao_Paulo')::date),
+               max((published_at AT TIME ZONE 'America/Sao_Paulo')::date)
+        FROM news_articles
+        """
+    ).fetchone()
+    return row[0], row[1]
+
+
 def citation(title: str, published_at: datetime, url: str) -> str:
     return f"{title} — {SITE}, {_local_day(published_at).isoformat()}, {url}"
 

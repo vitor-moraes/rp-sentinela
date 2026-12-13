@@ -179,7 +179,9 @@ class Agent:
                 )
             ]
         else:
-            update["messages"] = executor_messages(state["question"], steps, plan.notes, state.get("memory", ""))
+            update["messages"] = executor_messages(
+                state["question"], steps, plan.notes, state.get("memory", ""), catalog.coverage
+            )
         return update
 
     async def _replan(self, state: State) -> dict[str, Any]:

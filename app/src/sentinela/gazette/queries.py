@@ -123,6 +123,12 @@ def _ref(row) -> ActRef:
     )  # fmt: skip
 
 
+def coverage(conn: psycopg.Connection) -> tuple[date | None, date | None]:
+    """The first and last publication dates of the editions held (None when there are none)."""
+    row = conn.execute("SELECT min(published_on), max(published_on) FROM editions").fetchone()
+    return row[0], row[1]
+
+
 def with_topics(conn: psycopg.Connection, refs: list[ActRef]) -> list[ActRef]:
     """The same references with their stored topics (one query for all of them)."""
     if not refs:

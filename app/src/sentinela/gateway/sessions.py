@@ -19,7 +19,7 @@ from mcp import Client, StdioServerParameters
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult, Tool
 
-from sentinela import telemetry
+from sentinela import coverage, telemetry
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +34,7 @@ class Reply:
     message: str | None = None
     retried: bool = False
     tools: list[Tool] | None = None  # set when the server (re)started during this request
+    coverage: str | None = None  # the server's Coverage: line, with the tools
 
 
 @dataclass
@@ -72,6 +73,7 @@ class ServerSession:
         self._stack: AsyncExitStack | None = None
         self._client: Client | None = None
         self.tools: list[Tool] = []
+        self.coverage: str | None = None
         self.down_until = 0.0
         self.last_error: str | None = None
 
@@ -126,10 +128,10 @@ class ServerSession:
                 if self._client is None:
                     started = await self._connect()
                 if request.kind == "start":
-                    return Reply("ok", tools=started or self.tools)
+                    return Reply("ok", tools=started or self.tools, coverage=self.coverage)
                 with anyio.fail_after(self.timeout):
                     result = await self._client.call_tool(request.tool, request.args)
-                return Reply("ok", result=result, retried=attempt > 0, tools=started)
+                return Reply("ok", result=result, retried=attempt > 0, tools=started, coverage=self.coverage if started else None)
             except Exception as exc:  # a dead process, a closed session or a timeout
                 error = exc
                 logger.warning("server %s failed (attempt %d): %s", self.name, attempt + 1, exc)
@@ -152,6 +154,7 @@ class ServerSession:
                 raise
             span.set_attribute("gateway.tools", len(tools))
         self._stack, self._client, self.tools = stack, client, tools
+        self.coverage = coverage.find(client.instructions)
         self.down_until, self.last_error = 0.0, None
         return tools
 
