@@ -14,7 +14,7 @@ from langgraph.graph import END, START, StateGraph
 from sentinela import telemetry
 from sentinela.agents.executor import bind_planned, executor_messages
 from sentinela.agents.planner import PlanError, PlanFn, plan_question
-from sentinela.agents.tools import citations, collect_ids, result_block, tool_name
+from sentinela.agents.tools import citations, collect_ids, result_block, shown_text, tool_name
 from sentinela.gateway.gateway import Gateway
 
 MAX_CALLS = 10  # tool calls per question, refused and unavailable ones included
@@ -64,6 +64,7 @@ class Answer:
     completion_tokens: int = 0
     usage_complete: bool = True  # False when a model call reported no usage
     tool_results: list[str] = field(default_factory=list)  # successful tool results, as text
+    context: list[str] = field(default_factory=list)  # what the executor was given besides results: coverage, tool descriptions, its calls
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -121,7 +122,23 @@ class Agent:
             completion_tokens=usage["completion_tokens"],
             usage_complete=usage["missing"] == 0,
             tool_results=state.get("results", []),
+            context=self._context(state),
         )
+
+    def _context(self, state: dict[str, Any]) -> list[str]:
+        """The non-result text the executor had: the coverage lines, the descriptions of the planned tools, and its own calls."""
+        context: list[str] = []
+        if self.tools:
+            catalog = self.gateway.catalog()
+            context += [f"coverage of {server}: {line}" for server, line in sorted(catalog.coverage.items())]
+            for name in sorted({step["tool"] for step in state.get("steps", [])}):
+                spec = catalog.tools.get(name)
+                if spec is not None:
+                    context.append(f"tool {name}: {spec.description}")
+        for event in state.get("trajectory", []):
+            if event.get("event") == "call":
+                context.append(f"call {event['tool']} {json.dumps(event.get('arguments') or {}, ensure_ascii=False)}")
+        return context
 
     async def _invoke(self, question: str, today: str | None, memory: str) -> dict[str, Any]:
         return await self.graph.ainvoke(
@@ -180,7 +197,7 @@ class Agent:
             ]
         else:
             update["messages"] = executor_messages(
-                state["question"], steps, plan.notes, state.get("memory", ""), catalog.coverage
+                state["question"], steps, plan.notes, state.get("memory", ""), catalog.coverage if self.tools else None
             )
         return update
 
@@ -239,6 +256,9 @@ class Agent:
                 messages.append(ToolMessage(f"refused: {name} is not in the plan", tool_call_id=call["id"]))
                 continue
             outcome = await self.gateway.call(name, args)
+            spec = self.gateway.catalog().tools.get(outcome.tool)
+            takes_offset = bool(spec and "offset" in (spec.input_schema or {}).get("properties", {}))
+            start = int(args.get("offset") or 0) if isinstance(args.get("offset"), int) else 0
             trajectory.append(
                 {
                     "event": "call",
@@ -251,13 +271,14 @@ class Agent:
                     "message": outcome.message,
                 }
             )
+            shown = shown_text(outcome, start=start, offset_hint=takes_offset)
             if outcome.status == "ok":
-                seen.extend(sorted(collect_ids(outcome.result)))
-                results.append(json.dumps(outcome.result, ensure_ascii=False, default=str))
+                seen.extend(sorted(collect_ids(shown)))
+                results.append(shown)
             if outcome.status == "unavailable" and outcome.server and outcome.server not in down:
                 down.append(outcome.server)
                 went_down = True
-            messages.append(ToolMessage(result_block(outcome), tool_call_id=call["id"]))
+            messages.append(ToolMessage(result_block(outcome, start=start, offset_hint=takes_offset), tool_call_id=call["id"]))
         return {
             "messages": messages,
             "trajectory": trajectory,

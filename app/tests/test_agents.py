@@ -345,3 +345,44 @@ def test_error_detail_shows_the_provider_message_hidden_by_openrouter():
     detail = error_detail(ProviderError("Error code: 400 - Provider returned error"))
     assert "Anthropic" in detail and "Tool names must be unique" in detail
     assert error_detail(ValueError("plain")) == "ValueError: plain"
+
+
+def test_without_tools_the_executor_gets_no_coverage_line():
+    coverage_line = "Coverage: news articles published from 2026-12-10 to 2026-12-12."
+
+    def with_coverage(gw):
+        gw._coverage["news"] = coverage_line
+        return gw
+
+    planner = FakePlanner(plan())  # with no tools the plan has no steps
+    executor = FakeExecutor(text("nothing to say"))
+    run("pergunta", planner, executor, wrap=with_coverage, tools=False)
+    assert coverage_line not in json.dumps([m.content for m in executor.sent[0]], ensure_ascii=False)
+
+
+def test_with_tools_the_executor_gets_the_coverage_line():
+    coverage_line = "Coverage: news articles published from 2026-12-10 to 2026-12-12."
+
+    def with_coverage(gw):
+        gw._coverage["news"] = coverage_line
+        return gw
+
+    planner = FakePlanner(plan(("alpha.get", {"act_id": 812})))
+    executor = FakeExecutor(call("alpha.get", {"act_id": 812}, "c1"), text("ok [act 812]"))
+    run("pergunta", planner, executor, wrap=with_coverage)
+    assert coverage_line in json.dumps([m.content for m in executor.sent[0]], ensure_ascii=False)
+
+
+def test_the_answer_keeps_what_the_executor_was_given_for_the_judge():
+    coverage_line = "Coverage: news articles published from 2026-12-10 to 2026-12-12."
+
+    def with_coverage(gw):
+        gw._coverage["alpha"] = coverage_line
+        return gw
+
+    planner = FakePlanner(plan(("alpha.get", {"act_id": 812})))
+    executor = FakeExecutor(call("alpha.get", {"act_id": 812}, "c1"), text("[act 812]"))
+    answer = run("pergunta", planner, executor, wrap=with_coverage)
+    assert f"coverage of alpha: {coverage_line}" in answer.context
+    assert any(c.startswith("tool alpha.get: ") for c in answer.context)
+    assert 'call alpha.get {"act_id": 812}' in answer.context

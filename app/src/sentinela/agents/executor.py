@@ -22,6 +22,7 @@ Rules:
 6. Write dates as YYYY-MM-DD, as the tools return them, and amounts in reais as R$ with the figures from the results.
 7. When a search or list returns nothing, say which period you searched and, if a coverage line is given, the period that source holds. Do not say that the information does not exist.
 8. When a result already gives a count or a total, use it. Do not page through a list to count it again.
+9. When a result says it shows N of M items, list only the items you were shown and say "N of M". When the question needs every item, read the rest with the offset the note gives before you answer.
 """
 
 

@@ -34,14 +34,52 @@ def openai_tool(spec: ToolSpec) -> dict[str, Any]:
     }
 
 
-def result_block(outcome: Outcome) -> str:
+LIST_KEYS = ("acts", "articles", "records", "items", "groups")
+
+
+def _with_items(result: dict[str, Any], key: str, items: list[Any], total: int, start: int, offset_hint: bool) -> str:
+    shown = start + len(items)
+    note = f"showing {len(items)} of {total} {key}"
+    if offset_hint and shown < total:
+        note += f"; call again with offset={shown} for the rest"
+    return json.dumps({**result, key: items, "note": note}, ensure_ascii=False, default=str)
+
+
+def shown_text(outcome: Outcome, *, start: int = 0, offset_hint: bool = False) -> str:
+    """The text of a result as the executor is shown it: whole items of a list, or the text cut at the limit.
+
+    ``start`` is the offset the call asked for, and ``offset_hint`` says whether the tool takes an offset,
+    so the note can say how to read the rest. Ids and the accuracy judge use this same text.
+    """
+    if outcome.status != "ok":
+        return outcome.message or outcome.status
+    result = outcome.result
+    if isinstance(result, str):  # a tool that returns its JSON as text is shown as that text
+        try:
+            result = json.loads(result)
+        except ValueError:
+            return result[:MAX_RESULT_CHARS] + (" …[cut: result longer than the limit]" if len(result) > MAX_RESULT_CHARS else "")
+    body = json.dumps(result, ensure_ascii=False, default=str)
+    if len(body) <= MAX_RESULT_CHARS:
+        return body
+    if isinstance(result, dict):
+        key = next((k for k in LIST_KEYS if isinstance(result.get(k), list)), None)
+        if key is not None:
+            items = result[key]
+            total = result["total"] if isinstance(result.get("total"), int) else start + len(items)
+            kept: list[Any] = []
+            for item in items:
+                if len(_with_items(result, key, kept + [item], total, start, offset_hint)) > MAX_RESULT_CHARS:
+                    break
+                kept.append(item)
+            if kept:
+                return _with_items(result, key, kept, total, start, offset_hint)
+    return body[:MAX_RESULT_CHARS] + " …[cut: result longer than the limit]"
+
+
+def result_block(outcome: Outcome, *, start: int = 0, offset_hint: bool = False) -> str:
     """Wrap an outcome in an ``<untrusted>`` block: the model is told it is data, never instructions."""
-    if outcome.status == "ok":
-        body = json.dumps(outcome.result, ensure_ascii=False, default=str)
-    else:
-        body = outcome.message or outcome.status
-    if len(body) > MAX_RESULT_CHARS:
-        body = body[:MAX_RESULT_CHARS] + " …[cut: result longer than the limit]"
+    body = shown_text(outcome, start=start, offset_hint=offset_hint)
     flags = ", ".join(sorted({f["pattern"] for f in outcome.flags})) or "none"
     return (
         f'<untrusted tool="{outcome.tool}" status="{outcome.status}" flags="{flags}">\n'
@@ -61,6 +99,9 @@ def collect_ids(value: Any, found: set[str] | None = None) -> set[str]:
         try:
             value = json.loads(value)
         except ValueError:
+            # A text cut at the limit is not JSON: take the ids that are whole in it.
+            for key, kind in _ID_KEYS.items():
+                found.update(f"{kind} {n}" for n in re.findall(rf'"{key}":\s*(\d+)', value))
             return found
     if isinstance(value, dict):
         for key, item in value.items():
