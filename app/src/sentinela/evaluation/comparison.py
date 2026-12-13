@@ -23,13 +23,21 @@ Verdict = Literal["correct", "suboptimal", "incorrect"]
 WRONG_CALL_STATUSES = {"refused", "invalid", "error"}
 
 
-class AccuracyVerdict(BaseModel):
+class Claim(BaseModel):
+    text: str = Field(description="The claim, quoted or closely paraphrased from the answer")
+    fabricated: bool = Field(description="True only if the claim is in neither the ground truth nor the tool results")
+
+
+class JudgedAccuracy(BaseModel):
     reason: str = Field(description="Why, in one or two sentences, before the score")
     accuracy_score: int = Field(ge=1, le=5, description="1 mostly incorrect ... 5 fully correct against the ground truth")
-    hallucinations: list[str] = Field(
-        default_factory=list,
-        description="Fabricated facts, entities, numbers, dates or tool outputs: in neither the ground truth nor the tool results",
-    )
+    claims: list[Claim] = Field(default_factory=list, description="The specific claims you checked that are not plainly in the ground truth")
+
+
+class AccuracyVerdict(BaseModel):
+    reason: str
+    accuracy_score: int
+    hallucinations: list[str] = Field(default_factory=list)  # the claims judged fabricated; their count is hallucination_count
 
 
 class RationaleVerdict(BaseModel):
@@ -38,9 +46,9 @@ class RationaleVerdict(BaseModel):
 
 ACCURACY_SYSTEM = f"""You judge how accurate an agent's answer is, against the ground truth.
 {MATERIAL_RULE}
-Reply with exactly these three fields: reason (text), accuracy_score (an integer from 1 to 5, required), hallucinations (a list of text, empty when there are none).
+Reply with exactly these three fields: reason (text), accuracy_score (an integer from 1 to 5, required), claims (a list; each item has text and fabricated).
 accuracy_score: 5 matches the ground truth fully; 4 minor omissions; 3 partly correct; 2 mostly wrong or mostly missing; 1 wrong or without relevant content.
-hallucinations: list each specific fact, entity, number, date or tool output in the answer that is in neither the ground truth nor the tool results. General statements, and saying that the information is not available, are not hallucinations. An answer that says a search returned nothing for the period it searched is not a hallucination, even when the ground truth has the information for another period. When there are no tool results, judge against the ground truth only."""
+claims: list the specific facts, entities, numbers, dates or tool outputs in the answer that are not plainly in the ground truth, each with text and fabricated. fabricated is true only when the claim is in neither the ground truth nor the tool results; a claim the tool results support is listed with fabricated false. General statements, and saying that the information is not available, are not hallucinations. An answer that says a search returned nothing for the period it searched is not a hallucination, even when the ground truth has the information for another period. When there are no tool results, judge against the ground truth only."""
 
 RATIONALE_SYSTEM = f"""You write the rationale of a trajectory evaluation of an agent. You receive the steps of the run with their verdicts, the three scores, and the completion label.
 {MATERIAL_RULE}
@@ -48,21 +56,29 @@ Write a short rationale that cites step numbers, justifies each of the three sco
 
 
 # The judge sees the whole of what the tools returned, so it can tell a made-up figure from a real one.
-RESULT_CHARS = 8000  # per tool result
-RESULTS_CHARS = 40000  # all tool results together
+RESULT_CHARS = 13000  # per tool result: what the executor was shown, a little above its limit for the note
+RESULTS_CHARS = 60000  # all tool results together
 JUDGE_ATTEMPTS = 3  # a reply that does not match the schema is asked again, then the error is raised
 
 
 async def judge_accuracy(judge: BaseChatModel, q: Question, answer: Answer, *, tools: bool) -> AccuracyVerdict:
     results = "\n".join(r[:RESULT_CHARS] for r in answer.tool_results)[:RESULTS_CHARS] if tools else "(no tools in this run)"
+    given = "\n".join(answer.context) if tools else "(no tools in this run)"
     body = (
-        f"Question: {q.question}\n\nGround truth: {q.answer}\n\nTool results:\n<material>\n{results}\n</material>\n\n"
+        f"Question: {q.question}\n\nGround truth: {q.answer}\n\n"
+        f"What the agent was given and did (coverage, tool descriptions, its calls):\n<material>\n{given[:RESULTS_CHARS]}\n</material>\n\n"
+        f"Tool results:\n<material>\n{results}\n</material>\n\n"
         f"Agent answer:\n{_material(answer.text)}"
     )
     error: Exception | None = None
     for _ in range(JUDGE_ATTEMPTS):
         try:
-            return await _judge(judge, AccuracyVerdict, ACCURACY_SYSTEM, body)  # type: ignore[return-value]
+            judged = await _judge(judge, JudgedAccuracy, ACCURACY_SYSTEM, body)  # type: ignore[arg-type]
+            return AccuracyVerdict(
+                reason=judged.reason,  # type: ignore[attr-defined]
+                accuracy_score=judged.accuracy_score,  # type: ignore[attr-defined]
+                hallucinations=[c.text for c in judged.claims if c.fabricated],  # type: ignore[attr-defined]
+            )
         except Exception as caught:  # the judge's reply did not parse against the schema
             error = caught
     raise RuntimeError(f"the accuracy judge did not return a valid verdict for {q.id}: {error}")

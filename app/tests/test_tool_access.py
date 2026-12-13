@@ -353,13 +353,13 @@ def test_a_comparison_record_keeps_each_calls_label_and_explanation():
     import anyio
 
     from sentinela.evaluation import agents as ev
-    from sentinela.evaluation.comparison import AccuracyVerdict, RationaleVerdict, compare
+    from sentinela.evaluation.comparison import JudgedAccuracy, RationaleVerdict, compare
 
     replies = {
         ev.CompletionVerdict: ev.CompletionVerdict(label="complete", explanation="ok"),
         ev.CallVerdict: ev.CallVerdict(explanation="a reasonable step", label="correct"),
         ev.TrajectoryVerdict: ev.TrajectoryVerdict(score=0.9, explanation="a logical path"),
-        AccuracyVerdict: AccuracyVerdict(reason="matches", accuracy_score=5, hallucinations=[]),
+        JudgedAccuracy: JudgedAccuracy(reason="matches", accuracy_score=5, claims=[]),
         RationaleVerdict: RationaleVerdict(rationale="steps 1 to 3 support the scores"),
     }
 
@@ -382,3 +382,31 @@ def test_a_comparison_record_keeps_each_calls_label_and_explanation():
         {"label": "correct", "explanation": "a reasonable step"},
         {"label": "correct", "explanation": "a reasonable step"},
     ]
+
+
+def test_only_claims_judged_fabricated_are_counted_as_hallucinations(monkeypatch):
+    import anyio
+
+    from sentinela.evaluation import comparison as cmp
+
+    judged = cmp.JudgedAccuracy(
+        reason="mostly right",
+        accuracy_score=4,
+        claims=[
+            cmp.Claim(text="a supported figure", fabricated=False),
+            cmp.Claim(text="a made-up total", fabricated=True),
+        ],
+    )
+
+    class Judge:
+        def with_structured_output(self, schema, method=None):
+            return self
+
+        async def ainvoke(self, messages):
+            return judged
+
+    answer = _answer([PLAN, _call("gazette.query_awards")], text="resposta")
+    answer.tool_results = ["{}"]
+    verdict = anyio.run(lambda: cmp.judge_accuracy(Judge(), _question(), answer, tools=True))
+    assert verdict.hallucinations == ["a made-up total"]
+    assert verdict.accuracy_score == 4
