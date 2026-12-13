@@ -303,3 +303,82 @@ def test_fewer_than_two_trajectories_refuses_to_write_the_evaluation():
     runs = [{"query_id": "q1", "tools_enabled": True, "trajectory_eligible": False, "scores": {}, "steps_taken": 1, "tool_calls": 0, "steps": [], "completion_label": "complete", "completion_explanation": ""}]
     with pytest.raises(ValueError, match="at least 2 are needed"):
         d.evaluation_file(runs)
+
+
+def test_an_unnecessary_call_is_suboptimal_not_wrong():
+    q = _question()
+    steps = build_steps(_answer([PLAN, _call("gazette.query_awards")]), q, ["unnecessary"])
+    assert steps[1]["verdict"] == "suboptimal"
+
+
+def test_the_call_judge_returns_the_label_and_its_explanation():
+    import anyio
+
+    from sentinela.evaluation import agents as ev
+
+    class Judge:
+        def with_structured_output(self, schema, method=None):
+            return self
+
+        async def ainvoke(self, messages):
+            return ev.CallVerdict(explanation="the count was already given", label="unnecessary")
+
+    q = _question()
+    verdict = anyio.run(ev.judge_call, Judge(), q, {"tool": "gazette.query_awards", "arguments": {}, "status": "ok"}, [])
+    assert (verdict.label, verdict.explanation) == ("unnecessary", "the count was already given")
+
+
+def test_the_call_verdict_schema_asks_for_the_explanation_first():
+    from sentinela.evaluation.agents import CallVerdict
+
+    assert list(CallVerdict.model_fields) == ["explanation", "label"]
+    assert CallVerdict.model_fields["label"].annotation == __import__("typing").Literal["correct", "unnecessary", "incorrect"]
+
+
+def test_the_call_rubric_names_the_three_labels_and_the_order():
+    from sentinela.evaluation.agents import CALL_SYSTEM
+
+    assert "Write the explanation first, then the label." in CALL_SYSTEM
+    for label in ("correct:", "unnecessary:", "incorrect:"):
+        assert label in CALL_SYSTEM
+
+
+def test_the_accuracy_rubric_does_not_call_an_empty_search_a_hallucination():
+    from sentinela.evaluation.comparison import ACCURACY_SYSTEM
+
+    assert "An answer that says a search returned nothing for the period it searched is not a hallucination" in ACCURACY_SYSTEM
+
+
+def test_a_comparison_record_keeps_each_calls_label_and_explanation():
+    import anyio
+
+    from sentinela.evaluation import agents as ev
+    from sentinela.evaluation.comparison import AccuracyVerdict, RationaleVerdict, compare
+
+    replies = {
+        ev.CompletionVerdict: ev.CompletionVerdict(label="complete", explanation="ok"),
+        ev.CallVerdict: ev.CallVerdict(explanation="a reasonable step", label="correct"),
+        ev.TrajectoryVerdict: ev.TrajectoryVerdict(score=0.9, explanation="a logical path"),
+        AccuracyVerdict: AccuracyVerdict(reason="matches", accuracy_score=5, hallucinations=[]),
+        RationaleVerdict: RationaleVerdict(rationale="steps 1 to 3 support the scores"),
+    }
+
+    class Judge:
+        def with_structured_output(self, schema, method=None):
+            self._schema = schema
+            return self
+
+        async def ainvoke(self, messages):
+            return replies[self._schema]
+
+    class Agent:
+        async def run(self, question):
+            return _answer([PLAN, _call("topics.list_topics"), _call("gazette.query_awards")], text="resposta")
+
+    record = anyio.run(
+        lambda: compare(_question(), {}, tools=True, make_agent=lambda tools: Agent(), judge=Judge())
+    )
+    assert record["call_judgements"] == [
+        {"label": "correct", "explanation": "a reasonable step"},
+        {"label": "correct", "explanation": "a reasonable step"},
+    ]

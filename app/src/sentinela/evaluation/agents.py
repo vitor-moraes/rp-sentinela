@@ -137,8 +137,8 @@ class CompletionVerdict(BaseModel):
 
 
 class CallVerdict(BaseModel):
-    label: Literal["correct", "incorrect"]
-    explanation: str
+    explanation: str  # first, so the judge reasons before it labels
+    label: Literal["correct", "unnecessary", "incorrect"]
 
 
 class TrajectoryVerdict(BaseModel):
@@ -161,7 +161,10 @@ If the answer says it did not find something that the reference also says does n
 
 CALL_SYSTEM = f"""You judge a tool call made by an agent.
 {MATERIAL_RULE}
-Label correct: this tool, with these arguments, is a reasonable step for the question. incorrect: it is not, or the arguments are wrong (for example, a topic key that does not exist)."""
+Write the explanation first, then the label.
+correct: this tool, with these arguments, is a reasonable step for the question. Reading an act that an earlier search returned, in order to cite it, is correct.
+unnecessary: the call is not wrong, but it repeats what an earlier result already gives, or fetches what the question does not need.
+incorrect: the tool or the arguments are wrong for the question (for example, a topic key that does not exist)."""
 
 TRAJECTORY_SYSTEM = f"""You judge the path an agent took to answer a question: the order of the steps, unnecessary or repeated steps, the servers chosen, the use of the results in the answer, and how failures were handled.
 {MATERIAL_RULE}
@@ -223,10 +226,12 @@ async def score_run(q: Question, required: dict[str, str], answer: Answer, judge
     calls = m.calls_of(answer)
     ref_calls = [c.model_dump() for c in reference.trajectory]
     code_checks = m.call_checks(answer, reference.allowed, ref_calls)
-    call_verdicts = []
+    call_verdicts: list[str | None] = []
+    call_judgements: list[dict[str, str] | None] = []
     for call in calls:
         judged = await verdict(judge_call(judge, q, call, answer.plan), "call")
         call_verdicts.append(judged.label if judged else None)
+        call_judgements.append({"label": judged.label, "explanation": judged.explanation} if judged else None)
     traj = m.trajectory_match(answer, [c.tool for c in reference.trajectory], reference.allowed)
     traj_judge = await verdict(judge_trajectory(judge, q, answer), "trajectory")
 
@@ -241,8 +246,10 @@ async def score_run(q: Question, required: dict[str, str], answer: Answer, judge
         "calls_over_reference": max(0, len(calls) - reference.min_calls),
         "call_checks": code_checks,
         "call_verdicts": call_verdicts,
+        "call_judgements": call_judgements,
         "tool_accuracy_code": m.tool_accuracy(code_checks),
-        "tool_accuracy_judge": (sum(v == "correct" for v in call_verdicts if v) / len(calls)) if calls else None,
+        # An unnecessary call was not a wrong call, so it is not counted against tool call accuracy.
+        "tool_accuracy_judge": (sum(v is not None and v != "incorrect" for v in call_verdicts) / len(calls)) if calls else None,
         "trajectory_match": traj,
         "trajectory_score": traj_judge.score if traj_judge else None,
         "trajectory_explanation": traj_judge.explanation if traj_judge else None,

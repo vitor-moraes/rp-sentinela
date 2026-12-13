@@ -40,7 +40,7 @@ ACCURACY_SYSTEM = f"""You judge how accurate an agent's answer is, against the g
 {MATERIAL_RULE}
 Reply with exactly these three fields: reason (text), accuracy_score (an integer from 1 to 5, required), hallucinations (a list of text, empty when there are none).
 accuracy_score: 5 matches the ground truth fully; 4 minor omissions; 3 partly correct; 2 mostly wrong or mostly missing; 1 wrong or without relevant content.
-hallucinations: list each specific fact, entity, number, date or tool output in the answer that is in neither the ground truth nor the tool results. General statements, and saying that the information is not available, are not hallucinations. When there are no tool results, judge against the ground truth only."""
+hallucinations: list each specific fact, entity, number, date or tool output in the answer that is in neither the ground truth nor the tool results. General statements, and saying that the information is not available, are not hallucinations. An answer that says a search returned nothing for the period it searched is not a hallucination, even when the ground truth has the information for another period. When there are no tool results, judge against the ground truth only."""
 
 RATIONALE_SYSTEM = f"""You write the rationale of a trajectory evaluation of an agent. You receive the steps of the run with their verdicts, the three scores, and the completion label.
 {MATERIAL_RULE}
@@ -113,7 +113,7 @@ def _call_verdict(call: dict[str, Any], label: str | None, repeated: bool, allow
         return "incorrect"
     if call.get("status") == "unavailable":
         return "correct"
-    if repeated or call["tool"] not in allowed:
+    if label == "unnecessary" or repeated or call["tool"] not in allowed:
         return "suboptimal"
     return "correct"
 
@@ -218,6 +218,7 @@ async def compare(
         "steps_taken": len(steps),
         "completion_label": scored.get("completion_label"),
         "completion_explanation": scored.get("completion_explanation"),
+        "call_judgements": scored.get("call_judgements", []),  # per call: the judge's label and explanation
         "trajectory_rationale": rationale,
         "trajectory_eligible": tools and eligible_for_trajectory(steps),
         "trace_id": root.trace_id,
