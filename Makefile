@@ -7,7 +7,7 @@ APP := cd app &&
 UV  := $(APP) uv run
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs logs-otel grafana psql db-reset migrate migration rollback install test ingest ask eval ingest-news reclean-news label-news mcp-gazette mcp-news mcp-topics gateway-check agent eval-agents digest digest-review digest-unpublish
+.PHONY: help up down logs logs-otel grafana psql db-reset migrate migration rollback install test ingest ask eval ingest-news reclean-news label-news mcp-gazette mcp-news mcp-topics gateway-check agent eval-agents digest digest-review digest-unpublish chat memory-forget deliverables deliverables-check
 
 help: ## List the targets
 	@grep -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -94,6 +94,12 @@ chat: ## Chat with the agents in one session: make chat [session=<id>] [memory=o
 memory-forget: ## Delete a session's episodes and history: make memory-forget session=<id>
 	@test -n "$(session)" || (echo 'usage: make memory-forget session=<id>' && exit 1)
 	$(UV) python -m sentinela.agents --forget $(session)
+
+deliverables: ## Run the tool-access comparison and write deliverables/ (about US$0.05): make deliverables
+	$(UV) python -m sentinela.evaluation.deliverables --generate
+
+deliverables-check: ## Check deliverables/ against the brief, without calling a model: make deliverables-check
+	$(UV) python -m sentinela.evaluation.deliverables
 
 eval-agents: ## Evaluate the agents on the cross-server question set: make eval-agents [runs=3] [only=<question-id>]
 	$(UV) python -m sentinela.evaluation.agents $(if $(runs),--runs $(runs)) $(if $(only),--only $(only))

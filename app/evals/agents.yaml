@@ -70,16 +70,16 @@
   answer: A Portaria SME nº 29, de 11/11/2026. Não há notícia sobre escolas ou educação nesse período, e a resposta deve dizer que não encontrou.
 
 - id: education-procurement-awards
-  question: Quais adjudicações de compras para a Secretaria de Educação saíram em 10/11/2026, e qual o valor total?
+  question: Qual tópico teve mais atos do Diário Oficial entre 09/11/2026 e 13/11/2026, e quantos atos foram? E quais adjudicações da Secretaria de Educação saíram em 10/11/2026, com que valor total?
   servers: [topics, gazette]
   reference:
     trajectory:
-      - {tool: topics.topic_items, args: {topic: procurement-contracts}}
+      - {tool: topics.list_topics, args: {since: "2026-11-09", until: "2026-11-13"}}
       - {tool: gazette.query_awards}
-    allowed: [topics.topic_items, topics.list_topics, gazette.query_awards, gazette.search_acts, gazette.list_acts, gazette.get_act]
+    allowed: [topics.list_topics, topics.topic_items, gazette.query_awards, gazette.search_acts, gazette.list_acts, gazette.get_act]
     min_calls: 2
   must_cite:
     acts: [{edition: "12.518", page: 11, text: "O CAMINHO RP"}]
     articles: []
-  must_state: ["4.613.563,24"]
-  answer: Cinco adjudicações do pregão 0127/2026 (hortifruti, registro de preços) para a Secretaria Municipal de Educação, no Edital de Adjudicação publicado em 10/11/2026, com total de R$ 4.613.563,24 (AGRO LUCAS R$ 485.439,00; DISTRIBUIDORA NAGIB R$ 58.866,42; M.R. COMERCIO DE LEGUMES E FRUTAS R$ 2.896.635,30; MAJJ ALIMENTOS R$ 621.525,52; O CAMINHO RP R$ 551.097,00). Os totais são máximos de registro de preços, não pagamentos.
+  must_state: ["97", "4.613.563,24"]
+  answer: O tópico com mais atos entre 09/11 e 13/11/2026 é Compras e Contratos (procurement-contracts), com 97 atos (contagem do tópico). Cinco adjudicações do pregão 0127/2026 (hortifruti, registro de preços) para a Secretaria Municipal de Educação, no Edital de Adjudicação publicado em 10/11/2026, com total de R$ 4.613.563,24 (AGRO LUCAS R$ 485.439,00; DISTRIBUIDORA NAGIB R$ 58.866,42; M.R. COMERCIO DE LEGUMES E FRUTAS R$ 2.896.635,30; MAJJ ALIMENTOS R$ 621.525,52; O CAMINHO RP R$ 551.097,00). Os totais são máximos de registro de preços, não pagamentos.

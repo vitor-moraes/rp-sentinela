@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import operator
 from dataclasses import asdict, dataclass, field
 from datetime import date
@@ -30,6 +31,7 @@ class State(TypedDict, total=False):
     messages: Annotated[list[BaseMessage], operator.add]
     trajectory: Annotated[list[dict[str, Any]], operator.add]
     seen: Annotated[list[str], operator.add]
+    results: Annotated[list[str], operator.add]  # the text of each successful tool result, for the accuracy judge
     down: list[str]
     replans: int
     calls: int
@@ -58,6 +60,10 @@ class Answer:
     session_id: str | None = None
     memory_turns: int = 0
     memory_episodes: int = 0
+    prompt_tokens: int = 0  # the planner and executor calls of this run only; judges are not counted
+    completion_tokens: int = 0
+    usage_complete: bool = True  # False when a model call reported no usage
+    tool_results: list[str] = field(default_factory=list)  # successful tool results, as text
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -73,8 +79,9 @@ def _text(message: BaseMessage) -> str:
 class Agent:
     """Plans a question, runs the planned tools through the gateway and writes a cited answer."""
 
-    def __init__(self, gateway: Gateway, planner: PlanFn, executor: Any, *, today: str | None = None) -> None:
+    def __init__(self, gateway: Gateway, planner: PlanFn, executor: Any, *, today: str | None = None, tools: bool = True) -> None:
         self.gateway = gateway
+        self.tools = tools  # False: the agents answer without any tool, and the gateway is never called
         self.planner = planner
         self.executor = executor
         self.today = today
@@ -96,21 +103,8 @@ class Agent:
         return graph.compile()
 
     async def run(self, question: str, *, today: str | None = None, memory: str = "") -> Answer:
-        state = await self.graph.ainvoke(
-            {
-                "question": question,
-                "memory": memory,
-                "today": today or self.today or date.today().isoformat(),
-                "messages": [],
-                "trajectory": [],
-                "seen": [],
-                "down": [],
-                "replans": 0,
-                "calls": 0,
-                "replan_needed": False,
-            },
-            config={"recursion_limit": RECURSION_LIMIT},
-        )
+        with telemetry.usage_scope() as usage:
+            state = await self._invoke(question, today, memory)
         text = state.get("answer", "")
         return Answer(
             text=text,
@@ -123,6 +117,28 @@ class Agent:
             replans=state.get("replans", 0),
             calls=state.get("calls", 0),
             problems=state.get("problems", []),
+            prompt_tokens=usage["prompt_tokens"],
+            completion_tokens=usage["completion_tokens"],
+            usage_complete=usage["missing"] == 0,
+            tool_results=state.get("results", []),
+        )
+
+    async def _invoke(self, question: str, today: str | None, memory: str) -> dict[str, Any]:
+        return await self.graph.ainvoke(
+            {
+                "question": question,
+                "memory": memory,
+                "today": today or self.today or date.today().isoformat(),
+                "messages": [],
+                "trajectory": [],
+                "seen": [],
+                "results": [],
+                "down": [],
+                "replans": 0,
+                "calls": 0,
+                "replan_needed": False,
+            },
+            config={"recursion_limit": RECURSION_LIMIT},
         )
 
     async def _plan(self, state: State) -> dict[str, Any]:
@@ -136,7 +152,9 @@ class Agent:
         catalog = self.gateway.catalog().read_only()
         down = state.get("down", [])
         try:
-            plan = await plan_question(self.planner, state["question"], catalog, down, state["today"], memory=state.get("memory", ""))
+            plan = await plan_question(
+                self.planner, state["question"], catalog, down, state["today"], memory=state.get("memory", ""), tools=self.tools
+            )
         except PlanError as error:
             return {
                 "status": "error",
@@ -193,7 +211,7 @@ class Agent:
 
     def _after_execute(self, state: State) -> str:
         last = state["messages"][-1]
-        if getattr(last, "tool_calls", None) and state.get("calls", 0) < MAX_CALLS:
+        if self.tools and getattr(last, "tool_calls", None) and state.get("calls", 0) < MAX_CALLS:
             return "tools"
         return "check"
 
@@ -206,6 +224,7 @@ class Agent:
         messages: list[BaseMessage] = []
         trajectory: list[dict[str, Any]] = []
         seen: list[str] = []
+        results: list[str] = []
         for call in getattr(last, "tool_calls", []):
             if calls >= MAX_CALLS:
                 messages.append(ToolMessage("call limit reached; answer with what you already have", tool_call_id=call["id"]))
@@ -232,6 +251,7 @@ class Agent:
             )
             if outcome.status == "ok":
                 seen.extend(sorted(collect_ids(outcome.result)))
+                results.append(json.dumps(outcome.result, ensure_ascii=False, default=str))
             if outcome.status == "unavailable" and outcome.server and outcome.server not in down:
                 down.append(outcome.server)
                 went_down = True
@@ -240,6 +260,7 @@ class Agent:
             "messages": messages,
             "trajectory": trajectory,
             "seen": seen,
+            "results": results,
             "down": down,
             "calls": calls,
             "replan_needed": went_down,

@@ -297,6 +297,20 @@ def mark_error(current: Span, error: BaseException) -> None:
 # --- model calls --------------------------------------------------------------
 
 
+_usage_scope: contextvars.ContextVar[dict[str, int] | None] = contextvars.ContextVar("usage_scope", default=None)
+
+
+@contextmanager
+def usage_scope() -> Iterator[dict[str, int]]:
+    """Sum the tokens of the model calls made inside it (one agent run). Calls without usage are counted in ``missing``."""
+    totals = {"prompt_tokens": 0, "completion_tokens": 0, "missing": 0}
+    token = _usage_scope.set(totals)
+    try:
+        yield totals
+    finally:
+        _usage_scope.reset(token)
+
+
 def record_model_call(
     current: Span,
     *,
@@ -310,6 +324,13 @@ def record_model_call(
     finish_reason: str | None = None,
 ) -> None:
     """GenAI attributes on the call's span, the call metrics, and its cost on the root span."""
+    totals = _usage_scope.get()
+    if totals is not None:
+        if input_tokens is None and output_tokens is None:
+            totals["missing"] += 1
+        else:
+            totals["prompt_tokens"] += input_tokens or 0
+            totals["completion_tokens"] += output_tokens or 0
     set_attributes(
         current,
         {

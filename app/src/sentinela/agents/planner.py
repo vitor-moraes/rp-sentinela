@@ -88,17 +88,27 @@ def tool_lines(catalog: Catalog, down: list[str]) -> list[str]:
     return lines
 
 
-def planner_messages(question: str, catalog: Catalog, down: list[str], today: str, memory: str = "") -> list[BaseMessage]:
+NO_TOOLS_NOTE = (
+    "No tools are available in this run. Plan no steps: answer from general knowledge, "
+    "and say in the notes that the answer comes from general knowledge."
+)
+
+
+def planner_messages(question: str, catalog: Catalog, down: list[str], today: str, memory: str = "", tools: bool = True) -> list[BaseMessage]:
     content = f"Today: {today}\n"
     if memory:
         content += f"{memory}\n\n"
+    if not tools:
+        return [SystemMessage(PLANNER_SYSTEM), HumanMessage(content + f"Question: {question}\n\n{NO_TOOLS_NOTE}")]
     content += f"Question: {question}\n\nAvailable tools:\n" + "\n".join(tool_lines(catalog, down))
     if down:
         content += f"\n\nServers unavailable right now (do not use): {', '.join(down)}"
     return [SystemMessage(PLANNER_SYSTEM), HumanMessage(content)]
 
 
-def validate_plan(plan: Plan, catalog: Catalog, down: list[str]) -> list[str]:
+def validate_plan(plan: Plan, catalog: Catalog, down: list[str], tools: bool = True) -> list[str]:
+    if not tools:
+        return ["no tools are available in this run; plan no steps"] if plan.steps else []
     if not plan.steps:
         return ["the plan has no steps"]
     problems = []
@@ -131,13 +141,14 @@ async def plan_question(
     today: str,
     attempts: int = ATTEMPTS,
     memory: str = "",
+    tools: bool = True,
 ) -> Plan:
     """Ask for a plan; if it is refused, ask again once with the reasons. Raises ``PlanError`` if it still fails."""
-    messages = planner_messages(question, catalog, down, today, memory)
+    messages = planner_messages(question, catalog, down, today, memory, tools)
     problems: list[str] = []
     for _ in range(attempts):
         plan = await invoke(messages)
-        problems = validate_plan(plan, catalog, down)
+        problems = validate_plan(plan, catalog, down, tools)
         if not problems:
             return plan
         messages = messages + [
