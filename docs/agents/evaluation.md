@@ -41,7 +41,7 @@ It needs `make up`, the editions and news ingested, and `OPENROUTER_API_KEY`. Th
 
 **Step efficiency** has three numbers per run: `calls`, `efficiency` (the reference's minimum calls over the calls used, at most 1; a run with no calls scores 0), and `repeated_calls` (the same tool with the same arguments as an earlier call). Per question, the **convergence score** compares the runs that finished.
 
-**Tool call accuracy** is per call: `selection` (the tool is in `allowed`), `parameters` (the arguments the reference sets match; CNPJs and dates are compared in a normalised form), and `valid` (the gateway did not refuse the call). A later page of the same list (the reference's arguments plus an offset) keeps the match. The judge labels each call `correct`, `unnecessary` or `incorrect` from the question, the coverage lines the sources state, the plan, the earlier calls of the run and the call itself. A later page of a list is `correct` when the question needs the whole list, and a news window inside the stated coverage is not invented.
+**Tool call accuracy** is per call: `selection` (the tool is in `allowed`), `parameters` (the arguments the reference sets match; CNPJs and dates are compared in a normalised form), and `valid` (the gateway did not refuse the call). A later page of the same list (the reference's arguments plus an offset) keeps the match. The judge labels each call `correct`, `unnecessary` or `incorrect` from the question, the coverage lines the sources state, the plan, the earlier calls of the run and the call itself. A later page of a list is `correct` when the question needs the whole list, a news window inside the stated coverage is not invented, and a search over the period the question asks for is `correct` even outside the source's coverage, since its empty result is the answer.
 
 **Trajectory** is matched in three ways against the reference tools: `in_order` (they appear in that order among the calls), `any_order` (they all appear) and `subset` (no call falls outside `allowed`). The judge scores the whole path from 0 to 1. It gets the coverage lines and tool descriptions the agent had, the path, the tool results as the executor was shown them, and the whole answer.
 
@@ -61,6 +61,8 @@ Six rounds of `make eval-agents` (5 questions × 3 runs each) with the planner a
 | **mean over the questions** | **0.96** | **1.00** | **0.93** | **0.96** | **0.98** | **0.93** | **0.88** |
 
 The round's printed overall convergence (0.93) compares every run with the single fewest-call run of any question, so it is lower than the mean of the per-question values.
+
+One round after the executor's rule on counts (report `20261214-092824`) stayed at the same level: completion 0.93, efficiency 0.93, tool accuracy 0.93 in code and 1.00 by the judge, trajectory 0.93.
 
 Against the first round with the same models before these changes (report `20261213-220951`: completion 0.60, efficiency 0.79, tool accuracy 0.87 in code and 0.93 by the judge, trajectory 0.55):
 

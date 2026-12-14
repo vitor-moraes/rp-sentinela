@@ -85,7 +85,7 @@ Each server that holds data states, in its MCP instructions, the dates it covers
 
 - **Dates in plans.** The planner does not invent a date window outside the coverage of the server it goes to. When the question asks a source about a period outside its coverage, the step still searches that period, so the answer can say that nothing was found for it. A news step gets dates only when the question asks for a period for the news. "Recent" means the last days the news hold. The period the question gives for the acts is never copied into a news step.
 - **Empty results.** When a search finds nothing, the executor says which period it searched and which period the source holds. It does not say that the information does not exist. An answer like that is not counted as a hallucination.
-- **Counts.** When a result already gives a count or a total, the executor uses it and does not page through the list to count it again.
+- **Counts.** When a result already gives a count or a total, the executor uses it and does not page through the list to count it again. It does not count items itself to give totals per date, edition or group: it states only the counts the results give.
 
 ## Plans and answers
 

@@ -80,7 +80,7 @@ Each generation also saves the full runs, with every step, answer and judge reas
 
 ## Measured with Haiku agents and the Sonnet judge
 
-Three runs of `make deliverables` in a row, with the planner and executor on Haiku 5.5 and the judges on Sonnet 5.5. Reports `20261214-074706`, `20261214-075118` and `20261214-075523` in `app/evals/reports/`; the files in `deliverables/` are from the third.
+Three runs of `make deliverables` in a row, with the planner and executor on Haiku 5.5 and the judges on Sonnet 5.5. Reports `20261214-074706`, `20261214-075118` and `20261214-075523` in `app/evals/reports/`.
 
 | Measure | Run 1 | Run 2 | Run 3 |
 |---------|-------|-------|-------|
@@ -92,6 +92,8 @@ Three runs of `make deliverables` in a row, with the planner and executor on Hai
 | Mean tool call accuracy, tools on | 5.0 | 5.0 | 5.0 |
 | Task completion rate, tools on | 1.0 | 1.0 | 1.0 |
 | Total tokens, tools on (5 questions) | 87,062 | 86,655 | 87,750 |
+
+Two fixes came after these runs. A later generation (`20261214-091049`) had five hallucinations on the health question: the executor counted the acts per edition itself and got 56 where the tool said 52. The executor now gives only the counts the results state. The call judge also marked as `incorrect` a news search over the period the question asked for, outside the news coverage, which is the step the planner's rule asks for; it now accepts it. Three runs in a row after both fixes, `20261214-091548`, `20261214-092005` and `20261214-092819`, passed with no hallucination, accuracy 5 on every question or all but one at 4, tool call accuracy 5.0 and step efficiency 5.0. The files in `deliverables/` are from `20261214-092819`.
 
 What changed since the previous configuration (Sonnet agents, Haiku judge: completion rate 0.2 to 0.6, tool call accuracy 4.2 to 5.0):
 

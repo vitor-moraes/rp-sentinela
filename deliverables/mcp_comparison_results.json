@@ -11,9 +11,9 @@
       "metrics": {
         "accuracy_score": 5,
         "hallucination_count": 0,
-        "prompt_tokens": 11914,
-        "completion_tokens": 1775,
-        "total_tokens": 13689
+        "prompt_tokens": 11944,
+        "completion_tokens": 1565,
+        "total_tokens": 13509
       }
     },
     "without_mcp": {
@@ -22,9 +22,9 @@
       "metrics": {
         "accuracy_score": 1,
         "hallucination_count": 0,
-        "prompt_tokens": 2349,
-        "completion_tokens": 600,
-        "total_tokens": 2949
+        "prompt_tokens": 2422,
+        "completion_tokens": 595,
+        "total_tokens": 3017
       }
     }
   },
@@ -38,11 +38,11 @@
       ],
       "tool_calls": 3,
       "metrics": {
-        "accuracy_score": 5,
+        "accuracy_score": 4,
         "hallucination_count": 0,
-        "prompt_tokens": 28594,
-        "completion_tokens": 4385,
-        "total_tokens": 32979
+        "prompt_tokens": 28678,
+        "completion_tokens": 4456,
+        "total_tokens": 33134
       }
     },
     "without_mcp": {
@@ -51,9 +51,9 @@
       "metrics": {
         "accuracy_score": 1,
         "hallucination_count": 0,
-        "prompt_tokens": 2341,
-        "completion_tokens": 593,
-        "total_tokens": 2934
+        "prompt_tokens": 2504,
+        "completion_tokens": 1051,
+        "total_tokens": 3555
       }
     }
   },
@@ -69,9 +69,9 @@
       "metrics": {
         "accuracy_score": 5,
         "hallucination_count": 0,
-        "prompt_tokens": 15060,
-        "completion_tokens": 2034,
-        "total_tokens": 17094
+        "prompt_tokens": 14902,
+        "completion_tokens": 1722,
+        "total_tokens": 16624
       }
     },
     "without_mcp": {
@@ -80,9 +80,9 @@
       "metrics": {
         "accuracy_score": 1,
         "hallucination_count": 0,
-        "prompt_tokens": 2358,
-        "completion_tokens": 602,
-        "total_tokens": 2960
+        "prompt_tokens": 2401,
+        "completion_tokens": 632,
+        "total_tokens": 3033
       }
     }
   },
@@ -98,20 +98,20 @@
       "metrics": {
         "accuracy_score": 5,
         "hallucination_count": 0,
-        "prompt_tokens": 7826,
-        "completion_tokens": 1402,
-        "total_tokens": 9228
+        "prompt_tokens": 9807,
+        "completion_tokens": 1450,
+        "total_tokens": 11257
       }
     },
     "without_mcp": {
       "mcp_servers_used": [],
       "tool_calls": 0,
       "metrics": {
-        "accuracy_score": 2,
+        "accuracy_score": 1,
         "hallucination_count": 0,
-        "prompt_tokens": 2339,
-        "completion_tokens": 633,
-        "total_tokens": 2972
+        "prompt_tokens": 2392,
+        "completion_tokens": 663,
+        "total_tokens": 3055
       }
     }
   },
@@ -127,9 +127,9 @@
       "metrics": {
         "accuracy_score": 5,
         "hallucination_count": 0,
-        "prompt_tokens": 12923,
-        "completion_tokens": 1837,
-        "total_tokens": 14760
+        "prompt_tokens": 13139,
+        "completion_tokens": 1777,
+        "total_tokens": 14916
       }
     },
     "without_mcp": {
@@ -138,9 +138,9 @@
       "metrics": {
         "accuracy_score": 1,
         "hallucination_count": 0,
-        "prompt_tokens": 2406,
-        "completion_tokens": 748,
-        "total_tokens": 3154
+        "prompt_tokens": 2499,
+        "completion_tokens": 862,
+        "total_tokens": 3361
       }
     }
   }
