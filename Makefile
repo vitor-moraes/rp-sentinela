@@ -4,6 +4,8 @@
 export
 
 APP := cd app &&
+# The agent judges (eval-agents, deliverables) use a stronger model than JUDGE_MODEL, which the RAG evaluation keeps.
+AGENT_JUDGE_MODEL ?= anthropic/claude-sonnet-5.5
 UV  := $(APP) uv run
 
 .DEFAULT_GOAL := help
@@ -95,14 +97,14 @@ memory-forget: ## Delete a session's episodes and history: make memory-forget se
 	@test -n "$(session)" || (echo 'usage: make memory-forget session=<id>' && exit 1)
 	$(UV) python -m sentinela.agents --forget $(session)
 
-deliverables: ## Run the tool-access comparison and write deliverables/ (about US$0.05): make deliverables
-	$(UV) python -m sentinela.evaluation.deliverables --generate
+deliverables: ## Run the tool-access comparison and write deliverables/ (Haiku agents, Sonnet judges): make deliverables [AGENT_JUDGE_MODEL=...]
+	$(APP) JUDGE_MODEL=$(AGENT_JUDGE_MODEL) uv run python -m sentinela.evaluation.deliverables --generate
 
 deliverables-check: ## Check deliverables/ against the brief, without calling a model: make deliverables-check
 	$(UV) python -m sentinela.evaluation.deliverables
 
 eval-agents: ## Evaluate the agents on the cross-server question set: make eval-agents [runs=3] [only=<question-id>]
-	$(UV) python -m sentinela.evaluation.agents $(if $(runs),--runs $(runs)) $(if $(only),--only $(only))
+	$(APP) JUDGE_MODEL=$(AGENT_JUDGE_MODEL) uv run python -m sentinela.evaluation.agents $(if $(runs),--runs $(runs)) $(if $(only),--only $(only))
 
 eval-topics: ## Measure the topic classifier on the reference set (app/evals/topics.yaml)
 	$(UV) python -m sentinela.evaluation.topics

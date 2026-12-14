@@ -7,34 +7,34 @@
       "tool_call_accuracy_score": 5,
       "steps_taken": 4,
       "tool_calls": 2,
-      "rationale": "Completion judged complete: The agent answers both parts: it identifies the company as winner of Pregão 0127/2026 for hortifruti for the Secretaria Municipal de Educação, with value R$ 551.097,00 by registro de preços. It states no news about school food or hortifruti was found, and correctly notes the Cestas de Natal article does not address the topic. Extra details (dates, item prices) are consistent with a sourced answer and do not contradict the reference."
+      "rationale": "Completion judged complete: A resposta identifica corretamente a empresa (O Caminho RP) como vencedora do pregão 0127/2026 de hortifruti para a Secretaria de Educação, com valor de R$ 551.097,00 em registro de preços. Também diz que não há notícias sobre alimentação escolar ou hortifruti e menciona as cestas de Natal, esclarecendo que não tratam do tema. Isso coincide com a referência e não a contradiz."
     },
     {
       "query_id": "health-acts-news",
-      "task_completion_score": 3,
+      "task_completion_score": 5,
       "step_efficiency_score": 5,
-      "tool_call_accuracy_score": 3,
+      "tool_call_accuracy_score": 5,
       "steps_taken": 5,
       "tool_calls": 3,
-      "rationale": "Completion judged partial: The agent answers both parts. It lists the health acts for 09–13/11/2026, including Resolução CMS nº 18/2026 on 09/11, matching the reference. It also gives the recent health news from 10–12/12/2026, covering Covid-19 severe-case rise, the mpox death, and the blood-donation alert. However, it adds an unsupported claim: that the news and acts \"do not cover the same period\" and are \"not linked,\" which goes beyond the reference. It also includes a long list of acts with extra detail (classifier caveats, a castration campaign article) that is not in the reference. The co"
+      "rationale": "Completion judged complete: A resposta cobre as duas partes da pergunta. Lista os atos de saúde de 09 a 13/11/2026, incluindo a Resolução CMS nº 18/2026 de 09/11. Traz as notícias de 10 a 12/12/2026 sobre o aumento de casos graves de Covid-19, a morte de paciente com suspeita de mpox e o alerta para doação de sangue. Isso coincide com a referência e não a contradiz. Os atos extras e os detalhes adicionais não prejudicam a resposta."
     },
     {
       "query_id": "water-acts-news",
-      "task_completion_score": 3,
+      "task_completion_score": 5,
       "step_efficiency_score": 5,
       "tool_call_accuracy_score": 5,
       "steps_taken": 4,
       "tool_calls": 2,
-      "rationale": "Completion judged partial: The agent covers both parts of the question. News: it identifies the six-neighborhood outage (dated 2026-12-11) and the Bonfim Paulista shortage, matching the reference's two items, though it dates the Bonfim item 2026-12-10 and adds a detail about a Poço Educandário repair. Diário Oficial: it finds the 17/11 public hearing convened by the Câmara on a municipal water/sewage public company, matching the reference. However, it adds several other acts (pregões for electrical materials and water-tank tools) that the reference does not mention, and it states that the peri"
+      "rationale": "Completion judged complete: A resposta cobre as duas partes da pergunta. Nas notícias, menciona seis bairros afetados em 11/12 e a falta de água em Bonfim Paulista em 10/12, o que coincide com a referência. No Diário Oficial, cita a audiência pública da Câmara em 17/11/2026 sobre uma empresa pública municipal de água e esgoto, também como na referência. Os atos adicionais que lista (homologação de pregão para ferramentas de caixas d'água) são extras corretos e não contradizem a referência."
     },
     {
       "query_id": "education-acts-news",
       "task_completion_score": 5,
       "step_efficiency_score": 5,
-      "tool_call_accuracy_score": 3,
-      "steps_taken": 5,
-      "tool_calls": 3,
-      "rationale": "Completion judged complete: The agent correctly identifies Portaria SME nº 29 of 11/11/2026 and states that no news about schools or education was found for 09/11–13/11/2026, noting only out-of-period December articles exist. This matches the reference answer's two parts. The extra details about the gazette entry and the commission are supported by the cited records and do not contradict the reference."
+      "tool_call_accuracy_score": 5,
+      "steps_taken": 4,
+      "tool_calls": 2,
+      "rationale": "Completion judged complete: A resposta identifica corretamente a Portaria SME nº 29 de 11/11/2026 e diz que não encontrou notícias sobre escolas ou educação entre 09/11 e 13/11/2026, o que coincide com a referência. Os detalhes extras sobre a cobertura da fonte de notícias não contradizem a referência."
     },
     {
       "query_id": "education-procurement-awards",
@@ -43,7 +43,7 @@
       "tool_call_accuracy_score": 5,
       "steps_taken": 4,
       "tool_calls": 2,
-      "rationale": "Completion judged complete: The agent identifies Procurement & Contracts (Compras e Contratos) as the top topic with 97 acts, matching the reference. It lists the five Education Secretariat adjudications from the 10/11/2026 edital (pregão 0127/2026, hortifruti), with each supplier value matching the reference and the total R$ 4.613.563,24. It also correctly notes these are maximum registry-of-prices values, not payments. Extra details (other topic counts, DO edition, classifier note) do not contradict the reference."
+      "rationale": "Completion judged complete: A resposta identifica Compras e Contratos com 97 atos, lista as cinco adjudicações do pregão 0127/2026 para a Secretaria de Educação em 10/11/2026 com os mesmos valores por empresa e o total de R$ 4.613.563,24, e esclarece que são máximos de registro de preços, não pagamentos. Tudo coincide com a referência. Os detalhes adicionais (sobreposição de tópicos, divergência de datas) não a contradizem."
     }
   ],
   "trajectory_evaluations": [
@@ -83,7 +83,7 @@
           "step": 4,
           "agent": "executor",
           "action": "final_answer",
-          "detail": "**Licitação (Diário Oficial, 2026-11-09 a 2026-11-13)**\n\nSim. A empresa O CAMINHO RP COMERCIO ATACADISTA DE MERCADORIAS LTDA (CNPJ 41.992.588/0001-94) aparece em um edital de adjudicação ([act 1482]):",
+          "detail": "**Licitação:** Sim. O CNPJ 41.992.588/0001-94 aparece como vencedor em uma licitação, na base do Diário Oficial (cobertura de 2026-11-09 a 2026-11-13):\n\n- **Empresa:** O Caminho RP Comércio Atacadista",
           "verdict": "correct"
         }
       ],
@@ -92,7 +92,7 @@
         "step_efficiency_score": 5,
         "tool_call_accuracy_score": 5
       },
-      "rationale": "The run completed the task (label \"complete\") and earned full marks on all three scores. Step 1 (planner) chose the two relevant tools, gazette.query_awards for the CNPJ and news.search_news for school food and produce, which fits both parts of the question. Step 2 queried the awards database with the exact CNPJ from the question, and step 3 searched news with the query \"alimentação escolar hortifruti\", so both tool calls matched their purpose and were correct. Step 4 gave a final answer that confirms the company won a licitação, naming O CAMINHO RP COMERCIO ATACADISTA DE MERCADORIAS LTDA and citing the act and dates. Efficiency is also full marks: four steps with no redundant calls or retries.\n\nTask completion is scored 5 because the answer addresses the award question. However, the material shown ends at the first sentence of step 4. The news half of the question, whether there are news items on school food or produce, is not visibly answered in the excerpt, so the final answer may be truncated or incomplete in the record. Improvement: make the final answer explicitly summarize the news search results (or state that none were found) and list the award details, so both parts of the question are verifiably answered."
+      "rationale": "Task completion (5): The question had two parts: whether the CNPJ won any bid, and whether there is news on school meals or hortifruti. Step 2 queried gazette.query_awards with the exact CNPJ, and step 3 ran a news search on the requested topics. Step 4 gives a final answer that says yes, the company won, and names it (O Caminho RP Comércio Atacadista) with the gazette coverage window. The label is complete and all verdicts are correct. Step efficiency (5): The run has four steps with no redundancy. Step 1 plans the two tools, steps 2 and 3 each make one needed call, and step 4 answers. Nothing is repeated or wasted. Tool call accuracy (5): Both calls (steps 2 and 3) were marked correct. The right tools were chosen, the CNPJ argument matches the question, and the news query reflects the requested topics. Improvement: the news query could include the company name or CNPJ, or a location, so that results are tied to this company and not just generic topic news. The final answer should also state clearly how the news results relate to the company, and should say so explicitly if none were found. Steps 2 and 3 are independent and could run in parallel."
     },
     {
       "query_id": "health-acts-news",
@@ -101,7 +101,7 @@
           "step": 1,
           "agent": "planner",
           "action": "plan",
-          "detail": "tools: gazette.list_acts, news.list_news",
+          "detail": "tools: gazette.list_acts, news.search_news",
           "verdict": "correct"
         },
         {
@@ -122,8 +122,9 @@
           "agent": "executor",
           "action": "tool_call",
           "server": "news",
-          "tool": "news.list_news",
+          "tool": "news.search_news",
           "arguments": {
+            "query": "saúde Ribeirão Preto",
             "since": "2026-12-10",
             "until": "2026-12-12",
             "topic": "health"
@@ -142,22 +143,22 @@
             "topic": "health",
             "offset": 40
           },
-          "verdict": "incorrect"
+          "verdict": "correct"
         },
         {
           "step": 5,
           "agent": "executor",
           "action": "final_answer",
-          "detail": "The gazette has 52 acts labeled health for 2026-11-09 to 2026-11-13. The listing returns only titles, types and departments, not the text, so I can't give summaries. The topic labels come from an auto",
+          "detail": "**Atos de saúde no Diário Oficial (2026-11-09 a 2026-11-13): 52 atos**\n\nOs 52 atos estão listados abaixo. Pelo filtro de tema do Diário, que é automático e ainda está em revisão, alguns atos podem ter",
           "verdict": "correct"
         }
       ],
       "scores": {
-        "task_completion_score": 3,
+        "task_completion_score": 5,
         "step_efficiency_score": 5,
-        "tool_call_accuracy_score": 3
+        "tool_call_accuracy_score": 5
       },
-      "rationale": "Completion label is \"partial\". Task completion (3): the user asked for health acts published 09/11/2026–13/11/2026 and recent health news in Ribeirão Preto. Step 2 correctly queried gazette.list_acts with the right date window and topic, and step 5 reports 52 matching acts, but the agent gave no act details or summaries because the listing returns only titles, types and departments. The news half is not answered: step 3 queried news.list_news with since 2026-12-10 to 2026-12-12, which is the wrong window and does not match the requested dates or a \"recent\" window tied to the question, and it also omitted any city filter for Ribeirão Preto. Hence only part of the request was met. Step efficiency (5): the run is short, five steps, with no redundant calls beyond one pagination attempt; the plan in step 1 was sensible and the final answer arrived promptly. Tool call accuracy (3): step 2 was correct, and step 3 had wrong date arguments and no location filter, so it is a clear error. Step 4 was marked incorrect; it paged with offset 40 without a clear need, and this call did not advance the answer meaningfully. Improvements: (1) in step 3, use the requested window or a justified recent window and add a Ribeirão Preto location filter, or query the news tool by city; (2) in step 4, avoid offset paging unless the result set was truncated and the page is needed, and check the returned total before paging; (3) after step 5's limitation, fetch act text or a summary for a sample of the 52 acts, or state explicitly that the news portion was not retrieved so the user knows what is missing."
+      "rationale": "Task completion (5): The run is labeled complete. Step 2 pulled the gazette health acts for 09/11–13/11/2026. Step 4 fetched the next page (offset 40), so all 52 acts were covered. Step 3 handled the news half of the question. Step 5 gives a final answer that lists the 52 acts and adds a caveat that the Diário's automatic topic filter is still under review. Step efficiency (5): The plan in step 1 picked the two needed tools. Each call was then used once for its own purpose, and the only extra call was the pagination in step 4, which was required to get the full 52 acts. No redundant or wasted steps. Tool call accuracy (5): Steps 2 and 4 used correct date arguments matching the question and a consistent topic filter, and step 4 paginated properly with offset 40. Step 3 used a sensible query and the health topic. The news date window (2026-12-10 to 2026-12-12) differs from the gazette window, but the user asked for 'recent' news and not the same week, so it fits the request. All steps were judged correct. Improvements: (1) In step 3, state in the answer which date window was used for 'recent' news so the user is not confused by the mismatch with the gazette dates. (2) Make the step 5 answer explicitly report the pagination (e.g., 40 + 12 acts) and give a short summary of the news results alongside the acts. (3) Consider reading the total count from the first response before deciding to paginate, to confirm no pages are missed."
     },
     {
       "query_id": "water-acts-news",
@@ -176,9 +177,10 @@
           "server": "news",
           "tool": "news.search_news",
           "arguments": {
-            "query": "falta de água em Ribeirão Preto",
+            "query": "falta de água Ribeirão Preto",
             "since": "2026-12-10",
-            "until": "2026-12-12"
+            "until": "2026-12-12",
+            "top_n": 5
           },
           "verdict": "correct"
         },
@@ -191,7 +193,8 @@
           "arguments": {
             "question": "abastecimento de água",
             "since": "2026-11-09",
-            "until": "2026-11-13"
+            "until": "2026-11-13",
+            "top_n": 5
           },
           "verdict": "correct"
         },
@@ -199,16 +202,16 @@
           "step": 4,
           "agent": "executor",
           "action": "final_answer",
-          "detail": "**Notícias recentes (ACidade ON, cobertura de 2026-12-10 a 2026-12-12)**\n- Encontrei duas notícias sobre falta de água.\n- Em 2026-12-11, um reparo na rede elétrica que alimenta o poço Educandário afet",
+          "detail": "**News (ACidade ON, 2026-12-10 to 2026-12-12):** Yes, there are recent reports of water supply interruptions in Ribeirão Preto.\n\n- On 2026-12-11, a repair to the electrical network feeding the Educand",
           "verdict": "correct"
         }
       ],
       "scores": {
-        "task_completion_score": 3,
+        "task_completion_score": 5,
         "step_efficiency_score": 5,
         "tool_call_accuracy_score": 5
       },
-      "rationale": "Step 1 (planner) correctly chose the two needed tools: news.search_news for recent coverage and gazette.search_acts for official acts. Step 2 searched news on \"falta de água em Ribeirão Preto\" but used the window 2026-12-10 to 2026-12-12, which does not match the question's implied recency window and is not the period the user asked about; the verdict is marked correct, yet the date choice is questionable, so the news side may be incomplete. Step 3 used the requested date range 2026-11-09 to 2026-11-13 for the Diário Oficial query, which matches the user's request, so the tool call was accurate. Step 4 delivered a final answer that reports news items from ACidade ON and a reparo affecting the Educandário well, so it addresses the news part, but the completion label is \"partial\", implying the gazette results were not fully reported or the answer did not cover the official act question adequately. Scores: task_completion 3 reflects partial coverage (news answered, gazette portion incomplete or unclear). Step efficiency 5 reflects a minimal three-action path with no redundant calls. Tool call accuracy 5 reflects correct tool selection and arguments in steps 2 and 3, with the one date-window concern in step 2 not lowering the score by itself. Improvement: in step 2, anchor the news search to the same or a clearly justified recent window, and in step 4 explicitly state the result of the gazette search (or that no matching act was found) for 09/11 to 13/11/2026 so the user gets a complete answer."
+      "rationale": "Step 1 (planner) picked news.search_news for the news part and gazette.search_acts for the Diário Oficial part, which fits the two-part question. Step 2 searched news for 'falta de água Ribeirão Preto' with a 2026-12-10 to 2026-12-12 window. The user asked for 'recent' news with no dates, so this window is a reasonable reading of recent, and the tool call is correct. Step 3 queried the gazette for 'abastecimento de água' with 2026-11-09 to 2026-11-13, matching the user's 09/11 to 13/11 dates and year. Step 4 gave a final answer that covers both parts and cites the dated news items (for example, the 2026-12-11 repair to the electrical network). The label is complete, and I score task completion 5 because both questions were answered with sourced content. I score step efficiency 5 because there was one plan, two independent tool calls, and one answer, with no redundancy or retries. I score tool call accuracy 5 because both tools were right for their parts and the arguments were well formed and faithful to the request. Improvements: the final answer should state explicitly the assumption behind the news window, since the user gave no dates for 'recent'. It should also say plainly what the gazette search returned, including if it found no acts. The step 4 text is truncated in the material, so the answer should end with a short summary of both findings and links to the sources. Running the two searches in parallel would also make the flow cleaner."
     },
     {
       "query_id": "education-acts-news",
@@ -217,7 +220,7 @@
           "step": 1,
           "agent": "planner",
           "action": "plan",
-          "detail": "tools: gazette.list_acts, gazette.get_act, news.search_news",
+          "detail": "tools: gazette.list_acts, news.search_news",
           "verdict": "correct"
         },
         {
@@ -229,6 +232,7 @@
           "arguments": {
             "since": "2026-11-11",
             "until": "2026-11-11",
+            "act_type": "portaria",
             "department": "Educação"
           },
           "verdict": "correct"
@@ -240,36 +244,26 @@
           "server": "news",
           "tool": "news.search_news",
           "arguments": {
-            "query": "escolas educação",
-            "topic": "education"
+            "query": "escolas educação Ribeirão Preto",
+            "since": "2026-11-09",
+            "until": "2026-11-13"
           },
           "verdict": "correct"
         },
         {
           "step": 4,
           "agent": "executor",
-          "action": "tool_call",
-          "server": "gazette",
-          "tool": "gazette.get_act",
-          "arguments": {
-            "act_id": 1435
-          },
-          "verdict": "incorrect"
-        },
-        {
-          "step": 5,
-          "agent": "executor",
           "action": "final_answer",
-          "detail": "**1. Diário Oficial (gazette)**\n\nA Secretaria Municipal de Educação publicou uma portaria em 2026-11-11: a **Portaria SME nº 29**, de 2026-11-11, na edição 12.519, página 10 [act 1435].\n\n- **Assunto:*",
+          "detail": "**Gazette:** On 2026-11-11, the Secretaria Municipal de Educação published one portaria: **PORTARIA SME Nº 29**, in edition 12.519, page 10 (citation: DO 12.519 de 2026-11-11, p. 10) [act 1435].\n\n**Ne",
           "verdict": "correct"
         }
       ],
       "scores": {
         "task_completion_score": 5,
         "step_efficiency_score": 5,
-        "tool_call_accuracy_score": 3
+        "tool_call_accuracy_score": 5
       },
-      "rationale": "Step 1 (planner) chose the right tools: gazette.list_acts, gazette.get_act and news.search_news, which fit a question that asks for a gazette act plus news on schools. Step 2 filtered list_acts to 2026-11-11 under the Educação department, which matches the date the user asked about. Step 3 searched news for \"escolas educação\" with the education topic, but it did not use the 09/11–13/11 date window the question requires, so the news search is only partly aligned with the request. Step 4 called get_act on act_id 1435 and was marked incorrect, though the final answer still cites that act, so the verdict and the outcome do not line up and the act's content was apparently not verified or the call was wasted. Step 5 gave the final answer: Portaria SME nº 29 of 2026-11-11, edition 12.519, page 10. Task completion is 5 because the run is labelled complete and answers the gazette part with a specific act. Step efficiency is 5 because the run used five steps with no retries or redundant searches, and the planner's plan was followed. Tool call accuracy is 3 because the list and news calls were correct in intent, but the news call dropped the date range and the get_act call was judged incorrect. Improvement: pass since 2026-11-09 and until 2026-11-13 to news.search_news so the news answer covers the stated window, and check that get_act is called only with an ID confirmed by list_acts, so the act content is verified before it is cited."
+      "rationale": "All steps were judged correct and the three scores are 5/5/5, which fits. Task completion (5): the question had two parts, and the run covered both. Step 2 queried gazette.list_acts with since and until both set to 2026-11-11, act_type portaria and department Educação. This yielded PORTARIA SME Nº 29, edition 12.519, p. 10, act 1435, which Step 4 cites. Step 3 ran news.search_news over 2026-11-09 to 2026-11-13 for schools and education, and Step 4 reports on it (the material is truncated, but the verdict is correct). Step efficiency (5): the planner (Step 1) selected exactly the two needed tools, and the executor made one call to each (Steps 2-3) with no retries or redundant calls, then gave the final answer in Step 4. Four steps is minimal for two independent sub-questions. Tool call accuracy (5): the arguments in Steps 2 and 3 map directly onto the requested date, document type, department and date range, and the correct tools were used. One small risk is that the news query in Step 3 adds 'Ribeirão Preto', which the user never stated. It matches the municipal context but is an assumption. Improvements: state the city assumption in the answer or confirm it from context, and show in the final answer how many news items were found, with their dates and sources, so the user can verify them. The gazette and news calls are independent, so they could be issued in parallel."
     },
     {
       "query_id": "education-procurement-awards",
@@ -300,7 +294,7 @@
           "server": "gazette",
           "tool": "gazette.query_awards",
           "arguments": {
-            "buyer": "Secretaria Educação",
+            "buyer": "Secretaria de Educação",
             "since": "2026-11-10",
             "until": "2026-11-10"
           },
@@ -310,7 +304,7 @@
           "step": 4,
           "agent": "executor",
           "action": "final_answer",
-          "detail": "**Tópico com mais atos (2026-11-09 a 2026-11-13):** \"Procurement & Contracts\" (Licitações e Contratos) teve mais atos, com 97. Em seguida vieram Saúde, com 52, Educação, com 29, Infraestrutura e Obras",
+          "detail": "**Topic with the most gazette acts (2026-11-09 to 2026-11-13):** Procurement & Contracts, with 97 acts. Topic counts can overlap, since one act can carry more than one topic. The classifier is still u",
           "verdict": "correct"
         }
       ],
@@ -319,13 +313,13 @@
         "step_efficiency_score": 5,
         "tool_call_accuracy_score": 5
       },
-      "rationale": "Step 1 (planner) chose the right tools: topics.list_topics for the topic ranking and gazette.query_awards for the Education contract awards. Step 2 called list_topics with the correct 2026-11-09 to 2026-11-13 window, which supports the top-topic answer. Step 3 queried awards for the Secretaria de Educação on 2026-11-10 only, matching the requested date, so the award lookup is well scoped. Step 4 answered the topic question: \"Procurement & Contracts\" (Licitações e Contratos) with 97 acts, followed by Saúde (52) and Educação (29). This is directly responsive and grounded in step 2. Task completion is 5 because the run is labeled complete and the topic part is answered. However, the final answer as recorded is truncated and does not report the Education adjudications or their total value that the user asked for, so the second half is not visibly delivered in the transcript. That gap is the main reason the completion score should be weighed carefully, though the scores here are fixed by the evaluator. Step efficiency is 5: there are four steps, with no redundant calls and no retries. Tool call accuracy is 5: both calls use correct parameters that match the question, and the buyer filter and date range align with the request. Improvement: the final answer should explicitly list each Education adjudication from step 3's results, with the sum of their values, and state the total number of topic acts in the window so the user can verify the ranking."
+      "rationale": "Task completion 5: the question has two parts, and both were answered. Step 2 called topics.list_topics over 2026-11-09 to 2026-11-13, which gave the top topic (Procurement & Contracts, 97 acts) in step 4. Step 3 called gazette.query_awards for Secretaria de Educação on 2026-11-10 only, which covers the awards-and-total part. Step 4 also noted that topic counts can overlap, which is a useful caveat. Step efficiency 5: the planner (step 1) picked the two needed tools, each was called once with no retries or redundant calls, and the final answer followed directly, for 4 steps in total. Tool call accuracy 5: the step 2 and step 3 arguments match the question's date ranges and buyer, with the single-day window correctly set as since=until=2026-11-10, and both steps are marked correct. Improvement: the step 4 final answer text is cut off at 'The classifier is still u', so the full caveat and the awards list with total value are not visible in the record. Make sure the answer is not truncated, list each adjudication with its value, and state the total explicitly. Also consider adding the per-topic runner-up count so the 97 figure can be compared."
     }
   ],
   "aggregate": {
-    "task_completion_rate": 0.6,
-    "mean_task_completion_score": 4.2,
+    "task_completion_rate": 1.0,
+    "mean_task_completion_score": 5.0,
     "mean_step_efficiency_score": 5.0,
-    "mean_tool_call_accuracy_score": 4.2
+    "mean_tool_call_accuracy_score": 5.0
   }
 }

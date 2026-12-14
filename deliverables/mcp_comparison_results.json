@@ -11,9 +11,9 @@
       "metrics": {
         "accuracy_score": 5,
         "hallucination_count": 0,
-        "prompt_tokens": 11128,
-        "completion_tokens": 1066,
-        "total_tokens": 12194
+        "prompt_tokens": 11914,
+        "completion_tokens": 1775,
+        "total_tokens": 13689
       }
     },
     "without_mcp": {
@@ -22,9 +22,9 @@
       "metrics": {
         "accuracy_score": 1,
         "hallucination_count": 0,
-        "prompt_tokens": 1863,
-        "completion_tokens": 425,
-        "total_tokens": 2288
+        "prompt_tokens": 2349,
+        "completion_tokens": 600,
+        "total_tokens": 2949
       }
     }
   },
@@ -40,9 +40,9 @@
       "metrics": {
         "accuracy_score": 5,
         "hallucination_count": 0,
-        "prompt_tokens": 25688,
-        "completion_tokens": 2405,
-        "total_tokens": 28093
+        "prompt_tokens": 28594,
+        "completion_tokens": 4385,
+        "total_tokens": 32979
       }
     },
     "without_mcp": {
@@ -51,9 +51,9 @@
       "metrics": {
         "accuracy_score": 1,
         "hallucination_count": 0,
-        "prompt_tokens": 1853,
-        "completion_tokens": 368,
-        "total_tokens": 2221
+        "prompt_tokens": 2341,
+        "completion_tokens": 593,
+        "total_tokens": 2934
       }
     }
   },
@@ -67,11 +67,11 @@
       ],
       "tool_calls": 2,
       "metrics": {
-        "accuracy_score": 4,
+        "accuracy_score": 5,
         "hallucination_count": 0,
-        "prompt_tokens": 14260,
-        "completion_tokens": 1361,
-        "total_tokens": 15621
+        "prompt_tokens": 15060,
+        "completion_tokens": 2034,
+        "total_tokens": 17094
       }
     },
     "without_mcp": {
@@ -80,9 +80,9 @@
       "metrics": {
         "accuracy_score": 1,
         "hallucination_count": 0,
-        "prompt_tokens": 1872,
-        "completion_tokens": 441,
-        "total_tokens": 2313
+        "prompt_tokens": 2358,
+        "completion_tokens": 602,
+        "total_tokens": 2960
       }
     }
   },
@@ -94,13 +94,13 @@
         "gazette",
         "news"
       ],
-      "tool_calls": 3,
+      "tool_calls": 2,
       "metrics": {
         "accuracy_score": 5,
         "hallucination_count": 0,
-        "prompt_tokens": 14449,
-        "completion_tokens": 2006,
-        "total_tokens": 16455
+        "prompt_tokens": 7826,
+        "completion_tokens": 1402,
+        "total_tokens": 9228
       }
     },
     "without_mcp": {
@@ -109,9 +109,9 @@
       "metrics": {
         "accuracy_score": 2,
         "hallucination_count": 0,
-        "prompt_tokens": 1877,
-        "completion_tokens": 370,
-        "total_tokens": 2247
+        "prompt_tokens": 2339,
+        "completion_tokens": 633,
+        "total_tokens": 2972
       }
     }
   },
@@ -127,9 +127,9 @@
       "metrics": {
         "accuracy_score": 5,
         "hallucination_count": 0,
-        "prompt_tokens": 12130,
-        "completion_tokens": 1422,
-        "total_tokens": 13552
+        "prompt_tokens": 12923,
+        "completion_tokens": 1837,
+        "total_tokens": 14760
       }
     },
     "without_mcp": {
@@ -138,9 +138,9 @@
       "metrics": {
         "accuracy_score": 1,
         "hallucination_count": 0,
-        "prompt_tokens": 1915,
-        "completion_tokens": 357,
-        "total_tokens": 2272
+        "prompt_tokens": 2406,
+        "completion_tokens": 748,
+        "total_tokens": 3154
       }
     }
   }
