@@ -34,9 +34,10 @@ def test_a_server_without_a_coverage_line_is_said_so():
     assert "- topics: no coverage line stated" in coverage_lines(catalog, [])
 
 
-def test_the_planner_rules_keep_news_windows_inside_its_coverage():
+def test_the_planner_rules_for_news_windows_and_coverage():
     assert "Never copy the period the question gives for the acts into a news step." in PLANNER_SYSTEM
-    assert "Give a date window only inside the coverage" in PLANNER_SYSTEM
+    assert "Do not invent a date window outside it." in PLANNER_SYSTEM
+    assert "still plan the step for that source with the period the question gives" in PLANNER_SYSTEM
 
 
 def test_the_executor_gets_the_coverage_lines():

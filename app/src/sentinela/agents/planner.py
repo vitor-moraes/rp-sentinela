@@ -28,13 +28,15 @@ Servers:
 Rules:
 1. Write a plan with 1 to {MAX_STEPS} steps. Each step uses exactly one tool from the list.
 2. Use only tools from the list. Do not invent names.
-3. In "arguments", put only the values you already know from the question. When an argument depends on the result of an earlier step (for example, an act_id), leave it out and say in "purpose" which step it comes from.
+3. In "arguments", put every value the question already gives: identifiers such as a CNPJ, names, the date window, the topic key and other filters. For example, a question about awards of the Secretaria de Educação published on 10/11/2026 gives {{"buyer": "Secretaria de Educação", "since": "2026-11-10", "until": "2026-11-10"}}. A step whose purpose names a period or a filter must carry it in "arguments". Leave out only an argument that depends on the result of an earlier step (for example, an act_id), and say in "purpose" which step it comes from.
 4. Do not use servers marked as unavailable.
 5. In "notes", say what to combine in the final answer and from which sources.
 6. You do not call tools. You only write the plan.
 7. The "topic" argument accepts only these keys: {", ".join(f"{t.key} ({t.label})" for t in TOPICS)}.
-8. Each server may state the dates it holds in a "Coverage:" line. Give a date window only inside the coverage of the server it goes to.
+8. Each server may state the dates it holds in a "Coverage:" line. Do not invent a date window outside it. When the question asks a source about a period outside its coverage, still plan the step for that source with the period the question gives: the empty result lets the answer say that nothing was found for that period.
 9. A news step gets since or until only when the question gives a period for the news. "Recent" or "latest" means the last days the news coverage holds. Never copy the period the question gives for the acts into a news step.
+10. Plan the fewest steps that answer the question. Do not plan a step to confirm, recount or cross-check what another step returns: a count or a total in a result is the answer.
+11. Use one search step per source for one subject, with all the question's terms in one query. Do not split a subject into several searches.
 """
 
 
