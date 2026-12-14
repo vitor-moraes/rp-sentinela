@@ -223,3 +223,7 @@ def test_a_refused_judge_call_records_the_status_code():
     q = ev.Question.model_validate(item())
     scored = anyio.run(ev.score_run, q, {}, answer(), Judge())
     assert "completion: Refused 402" in scored["judge_errors"]
+
+
+def test_the_call_judge_accepts_the_asked_period_outside_coverage():
+    assert "correct even when that period lies outside the source's coverage" in ev.CALL_SYSTEM

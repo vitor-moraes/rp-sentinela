@@ -166,7 +166,7 @@ CALL_SYSTEM = f"""You judge a tool call made by an agent.
 {MATERIAL_RULE}
 Write the explanation first, then the label.
 correct: this tool, with these arguments, is a reasonable step for the question. Reading an act that an earlier search returned, in order to cite it, is correct.
-A later page of a list (the same tool and filters with an offset) after an earlier call is correct when the question needs the whole list. A date window inside the coverage a source states is not invented: "recent" means the last days that source holds.
+A later page of a list (the same tool and filters with an offset) after an earlier call is correct when the question needs the whole list. A date window inside the coverage a source states is not invented: "recent" means the last days that source holds. A search over the period the question asks for is correct even when that period lies outside the source's coverage: its empty result lets the answer say that nothing was found for that period.
 unnecessary: the call is not wrong, but it repeats what an earlier result already gives, or fetches what the question does not need.
 incorrect: the tool or the arguments are wrong for the question (for example, a topic key that does not exist)."""
 
