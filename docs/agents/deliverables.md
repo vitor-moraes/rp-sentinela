@@ -18,9 +18,9 @@ Each run is one trace, `sentinela.eval.comparison_run`, with `eval.query_id`, `e
 An accuracy judge compares the answer with the question's ground truth (`app/evals/agents.yaml`) and returns:
 
 - `accuracy_score`, from 1 (mostly incorrect) to 5 (fully correct);
-- `hallucinations`, the list of specific facts, entities, numbers, dates or tool outputs that are in neither the ground truth nor the tool results. Its length is `hallucination_count`.
+- `claims`, the specific facts, entities, numbers, dates or tool outputs of the answer, each with a `fabricated` flag. The flag is true only when the claim is in neither the ground truth nor the tool results. `hallucination_count` is the number of claims flagged `fabricated`.
 
-The judge sees the tool results in full (up to 40,000 characters), so a figure taken from a result is not a hallucination. Saying that information is not available is not a hallucination.
+The judge (on `AGENT_JUDGE_MODEL`, Sonnet 5.5 by default) reads each tool result as the executor was shown it (up to 13,000 characters each, 60,000 in total), so a figure taken from a result is not a hallucination. Saying that information is not available is not a hallucination.
 
 ## Steps and verdicts
 
@@ -65,7 +65,7 @@ It also warns, without failing, when a tool-enabled run is less accurate or hall
 ## Regenerating
 
 ```bash
-make deliverables          # about US$ 0.05: 10 agent runs and their judges
+make deliverables          # 10 agent runs and their judges; each report records the cost
 make deliverables-check    # no model calls
 ```
 
@@ -74,27 +74,28 @@ Each generation also saves the full runs, with every step, answer and judge reas
 ## Limits
 
 - One run per question. Stability over several runs is measured by `make eval-agents`.
-- The judges are models from the same family as the agents, so they can share blind spots. The step verdicts for calls and completion are checked in code wherever a rule can be stated in code.
+- The judges (Sonnet 5.5) are Claude models, like the agents (Haiku 5.5), so they can share blind spots. The step verdicts for calls and completion are checked in code wherever a rule can be stated in code.
+- Cost: the agents cost a few cents per generation. The Sonnet judges' cost is not in the reports.
 - The procurement question's counts come from the topic labels, which are not yet reviewed (see the topic classification change).
 
-## Measured after the planning change
+## Measured with Haiku agents and the Sonnet judge
 
-Measured on the same five questions, with real runs (`make deliverables` and `make eval-agents`), against the numbers before the change.
+Three runs of `make deliverables` in a row, with the planner and executor on Haiku 5.5 and the judges on Sonnet 5.5. Reports `20261214-074706`, `20261214-075118` and `20261214-075523` in `app/evals/reports/`; the files in `deliverables/` are from the third.
 
-| Measure | Before | After |
-|---------|--------|-------|
-| Task completion rate (deliverables, tools on) | 0.40 | 0.60 |
-| Mean tool call accuracy (deliverables, tools on) | 3.2 | 4.4 |
-| `make eval-agents` convergence | 0.46 | 0.83 |
-| `make eval-agents` step efficiency | 0.78 | 0.83 |
-| `make eval-agents` trajectory score | 0.58 | 0.56 |
-| Hallucinations, health question (tools on) | 2 | 4 |
-| Accuracy, procurement question (tools on) | 5 | 2 |
-| Tokens, procurement question (tools on) | 62,168 | 9,088 |
+| Measure | Run 1 | Run 2 | Run 3 |
+|---------|-------|-------|-------|
+| Hallucinations, tools on (all 5 questions) | 0 | 0 | 0 |
+| Hallucinations, tools off | 0 | 0 | 0 |
+| Mean accuracy, tools on | 5.0 | 5.0 | 5.0 |
+| Mean accuracy, tools off | 1.0 | 1.2 | 1.2 |
+| Mean step efficiency, tools on | 5.0 | 4.8 | 5.0 |
+| Mean tool call accuracy, tools on | 5.0 | 5.0 | 5.0 |
+| Task completion rate, tools on | 1.0 | 1.0 | 1.0 |
+| Total tokens, tools on (5 questions) | 87,062 | 86,655 | 87,750 |
 
-What the numbers say:
+What changed since the previous configuration (Sonnet agents, Haiku judge: completion rate 0.2 to 0.6, tool call accuracy 4.2 to 5.0):
 
-- **The news window is fixed.** The health plan now searches news from 2026-12-10 to 2026-12-12, inside the coverage. The planner's rule was enough, so the `validate_plan` check for news windows outside the coverage was not needed.
-- **Health still warns.** The judge counts details that the answer took from a long tool output as hallucinations, because it reads each result only up to 8,000 characters. The executor also used the topic key `saude` twice before it used `health`. Both are open.
-- **Procurement regressed.** Without paging, the run calls `query_awards` with `buyer="Secretaria de Educação"`. The register says "Secretaria Municipal de Educação", the filter matches nothing, and the answer honestly reports no award. Before the change, paging through the acts found the award. The fix is a partial buyer match in `query_awards`, which is a separate change.
-
+- **The agents' prompts.** The executor answers only what is asked; the planner fills the arguments the question gives and plans no confirmation steps. See [the agents](README.md#plans-and-answers).
+- **The judges' inputs.** The completion, trajectory and call judges now read the whole answer, the tool results as the executor saw them, the coverage lines and the earlier calls. A correct extra fact no longer makes an answer `partial`.
+- **The models.** Haiku agents with these prompts score as well as Sonnet agents did, at about a twentieth of the cost (US$ 0.04 against US$ 0.81 for `make eval-agents`). The judges moved to Sonnet, which was steadier than Haiku.
+- **The numbers before these changes are not comparable**: the judges read less, and the hallucination judge before the claim judge counted supported items.

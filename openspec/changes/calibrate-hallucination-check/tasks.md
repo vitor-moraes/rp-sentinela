@@ -17,9 +17,9 @@
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/agents/README.md` (cutting lists, partial lists, ids), `docs/agents/deliverables.md` (what the judge reads, no server data without tools)
+- [x] 4.1 `docs/agents/README.md` (cutting lists, partial lists, ids), `docs/agents/deliverables.md` (what the judge reads, no server data without tools)
 
 ## 5. Measure on real data
 
-- [ ] 5.1 `make test` passes
-- [ ] 5.2 `make deliverables` three times and `make eval-agents` once; the hallucination rule holds in all three runs; record the numbers in `docs/agents/deliverables.md`
+- [x] 5.1 `make test` passes
+- [x] 5.2 `make deliverables` three times and `make eval-agents` once; the hallucination rule holds in all three runs; record the numbers in `docs/agents/deliverables.md`

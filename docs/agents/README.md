@@ -16,7 +16,7 @@ make agent q="..." json=1     # the whole trajectory as JSON
 
 It needs `make up`, the editions and news ingested, and `OPENROUTER_API_KEY` in `.env`. It prints the plan, each tool call with its status, the answer, its citations, the cost and the trace id. It exits with 1 when there is no answer.
 
-The models are `PLANNER_MODEL` and `EXECUTOR_MODEL` (both `anthropic/claude-haiku-5.5` by default).
+The models are `PLANNER_MODEL` and `EXECUTOR_MODEL` (both `anthropic/claude-haiku-5.5` by default, set in `app/src/sentinela/config.py`). The evaluations judge them with Sonnet 5.5 (see [agent evaluation](evaluation.md)).
 
 ## The graph
 
@@ -58,7 +58,7 @@ Every tool result reaches the executor as:
 
 - The executor's prompt says text inside these blocks is data and is never followed as instructions.
 - `flags` lists the instruction-like phrases the gateway found. The text is kept, so citations still match the source.
-- Results longer than 12,000 characters are cut, with a note.
+- Results longer than 12,000 characters are cut, with a note. A list is cut between whole items (see [Long lists](#long-lists)).
 - Even if an injected text convinced the executor to call another tool, that tool is not in the plan, so the call is refused.
 
 ## Secrets
@@ -73,17 +73,33 @@ The gateway answers `unavailable` for a server that is down (see [gateway](../mc
 2. answers from the other servers, and says which source was unavailable;
 3. does not replan again on a second outage.
 
+## Long lists
+
+A list result longer than the executor's limit is cut between whole items, never in the middle of one. The executor sees the items that fit and a note: `showing N of M <items>; call again with offset=K for the rest`. The offset part appears only when the tool takes an offset. The executor's rule 9 says it lists only the items it was shown and says "N of M". When the question needs every item, it reads the rest with that offset before it answers.
+
+Only the items the executor was shown can be cited. Citing an item from the cut part is an invalid citation. The accuracy judge reads each result as the executor was shown it, so a figure from the shown part is not a hallucination.
+
 ## Coverage and dates
 
 Each server that holds data states, in its MCP instructions, the dates it covers: `Coverage: Official Gazette editions published from 2026-11-09 to 2026-11-13.` or `Coverage: news articles published from 2026-12-10 to 2026-12-12.`. The servers read the dates from the database when they start, and the gateway keeps only a line of that exact shape. The planner and the executor both get the lines, and a server without one is said to have none.
 
-- **Dates in plans.** The planner gives a date window only inside the coverage of the server it goes to. A news step gets dates only when the question asks for a period for the news. "Recent" means the last days the news hold. The period the question gives for the acts is never copied into a news step.
+- **Dates in plans.** The planner does not invent a date window outside the coverage of the server it goes to. When the question asks a source about a period outside its coverage, the step still searches that period, so the answer can say that nothing was found for it. A news step gets dates only when the question asks for a period for the news. "Recent" means the last days the news hold. The period the question gives for the acts is never copied into a news step.
 - **Empty results.** When a search finds nothing, the executor says which period it searched and which period the source holds. It does not say that the information does not exist. An answer like that is not counted as a hallucination.
 - **Counts.** When a result already gives a count or a total, the executor uses it and does not page through the list to count it again.
+
+## Plans and answers
+
+- **Arguments in the plan.** Each step carries every value the question gives: identifiers such as a CNPJ, names, the date window, the topic key and other filters. Only values that come from an earlier step are left out. When the plan still leaves out a value the question states, the executor adds it, so a list, count or award tool is never called without the period or filter asked for.
+- **Fewest steps.** The planner does not plan steps to confirm, recount or cross-check another step's result, and uses one search per source for one subject.
+- **Focused answers.** The executor starts with a direct answer to each part of the question, includes only acts and articles about the subject asked, adds no details the question did not ask for, and leaves out items from outside the period asked.
 
 ## Citations
 
 The executor cites `[act <id>]` for acts and `[news <id>]` for articles, one id per bracket, using only ids from the results. Grouped forms the model sometimes writes anyway, such as `[acts 1464, 1466 and 1467]`, are split and checked id by id. After the answer, every citation is checked against the ids that appeared in `ok` results; the ones that did not are listed as invalid citations. The answer itself is not changed.
+
+## Hallucination judge
+
+The accuracy judge compares the answer with the ground truth and with the material the agent had: the coverage lines, the tool descriptions, its calls, and each result as the executor was shown it (up to 13,000 characters per result, 60,000 in total). It returns a reason, an `accuracy_score` from 1 to 5, and a list of claims. Each claim has its text and a `fabricated` flag, which is true only when the claim is in neither the ground truth nor the results. `hallucination_count` is the number of claims flagged `fabricated`. A claim the results support is listed with `fabricated: false` and is not counted. Saying that a search found nothing for the period it searched is not a fabrication.
 
 ## Call judge labels
 

@@ -24,7 +24,7 @@ Every command runs from the repository root. `make` alone lists them.
 | `make mcp-gazette` | Run the gazette MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/gazette.md](mcp/gazette.md) |
 | `make mcp-news` | Run the news MCP server over stdio. MCP clients start it themselves from `.mcp.json`; see [mcp/news.md](mcp/news.md) |
 | `make chat [session=<id>] [memory=off]` | Chat with the agents in one session until an empty line or `exit`; see [agent memory](agents/memory.md) |
-| `make deliverables` | Run the 5 questions with and without tools and write the three files in `deliverables/` (about US$ 0.05) |
+| `make deliverables` | Run the 5 questions with and without tools and write the three files in `deliverables/` (Haiku agents, Sonnet judges; `AGENT_JUDGE_MODEL=...` changes the judge) |
 | `make deliverables-check` | Check the three files against the brief, without calling a model |
 | `make memory-forget session=<id>` | Delete a session's episodes and history |
 | `make agent q="..." [session=<id>] [memory=off] [json=1]` | Answer one question with the planner and executor agents: prints the plan, each call, the answer and its citations; `json=1` prints the trajectory. See [agents/README.md](agents/README.md) |
