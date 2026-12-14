@@ -133,19 +133,14 @@ def convergence(call_counts: list[int]) -> float:
 
 def call_checks(answer: Answer, allowed: list[str], reference: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Per call: selection (allowed by the reference), parameters (the reference's arguments match, when it has any),
-    and valid (not refused by the gateway as invalid)."""
-    remaining = [r for r in reference if r.get("args")]
+    and valid (not refused by the gateway as invalid). A later page of the same list (same tool, the reference's
+    arguments, an offset) also matches: repeated calls are counted by efficiency, not here."""
+    with_args = [r for r in reference if r.get("args")]
     out = []
     for call in calls_of(answer):
         args = call.get("arguments") or {}
-        parameters = None
-        for ref in remaining:
-            if ref["tool"] == call["tool"] and _args_match(ref["args"], args):
-                parameters = True
-                remaining.remove(ref)
-                break
-        if parameters is None and any(r["tool"] == call["tool"] for r in reference if r.get("args")):
-            parameters = False
+        same_tool = [r for r in with_args if r["tool"] == call["tool"]]
+        parameters = any(_args_match(r["args"], args) for r in same_tool) if same_tool else None
         out.append(
             {
                 "tool": call["tool"],

@@ -81,3 +81,9 @@ def test_facts_match_across_number_and_date_formats():
     a = answer(text="The award totals R$ 551,097.00, published on 2026-11-17, total R$ 4,613,563.24.")
     assert m.missing_facts(a, ["551.097", "17/11/2026", "4.613.563,24"]) == []
     assert m.missing_facts(a, ["551.098"]) == ["551.098"]
+
+
+def test_a_later_page_of_the_same_list_keeps_its_parameters():
+    reference = [{"tool": "gazette.list_acts", "args": {"topic": "health"}}]
+    a = answer(calls=[("gazette.list_acts", {"topic": "health"}, "ok"), ("gazette.list_acts", {"topic": "health", "offset": 40}, "ok")])
+    assert [c["parameters"] for c in m.call_checks(a, ["gazette.list_acts"], reference)] == [True, True]

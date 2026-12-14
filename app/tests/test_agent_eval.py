@@ -165,3 +165,61 @@ def test_the_report_records_the_configuration_it_ran_with():
     assert cfg["judge_model"] == "judge-m" and cfg["runs"] == 3
     assert cfg["max_calls"] == agent_graph.MAX_CALLS and cfg["max_replans"] == agent_graph.MAX_REPLANS
     assert "git_commit" in cfg
+
+
+def test_judges_read_the_whole_answer_and_the_results(monkeypatch):
+    seen: list[str] = []
+
+    async def fake_judge(judge, schema, system, body):
+        seen.append(body)
+        return schema.model_validate({"explanation": "e", "label": "complete", "score": 1.0})
+
+    monkeypatch.setattr(ev, "_judge", fake_judge)
+    q = ev.Question.model_validate(item())
+    long_text = "A" * 5000 + " END-OF-ANSWER"
+    a = answer(text=long_text)
+    a.tool_results = ['{"acts": [{"id": 1482, "title": "RESULT-MARK"}]}']
+    a.context = ["coverage of news: COVERAGE-MARK"]
+
+    anyio.run(ev.judge_completion, None, q, a)
+    anyio.run(ev.judge_trajectory, None, q, a)
+
+    completion, trajectory = seen
+    assert "END-OF-ANSWER" in completion
+    assert "END-OF-ANSWER" in trajectory
+    assert "RESULT-MARK" in trajectory
+    assert "COVERAGE-MARK" in trajectory
+
+
+def test_the_call_judge_sees_earlier_calls_and_coverage(monkeypatch):
+    seen: list[str] = []
+
+    async def fake_judge(judge, schema, system, body):
+        seen.append(body)
+        return schema.model_validate({"explanation": "e", "label": "correct"})
+
+    monkeypatch.setattr(ev, "_judge", fake_judge)
+    q = ev.Question.model_validate(item())
+    first = {"tool": "gazette.list_acts", "arguments": {"topic": "health"}, "status": "ok"}
+    page = {"tool": "gazette.list_acts", "arguments": {"topic": "health", "offset": 40}, "status": "ok"}
+    anyio.run(ev.judge_call, None, q, page, [], [first], ["coverage of news: COVERAGE-MARK", "tool x: not coverage"])
+    (body,) = seen
+    assert '"offset": 40' in body and "Earlier calls in this run:" in body
+    assert body.index('"topic": "health"}') < body.index('"offset": 40')
+    assert "COVERAGE-MARK" in body and "not coverage" not in body
+
+
+def test_a_refused_judge_call_records_the_status_code():
+    class Refused(Exception):
+        status_code = 402
+
+    class Judge:
+        def with_structured_output(self, schema, method):
+            class Chain:
+                async def ainvoke(self, messages):
+                    raise Refused("no credits")
+            return Chain()
+
+    q = ev.Question.model_validate(item())
+    scored = anyio.run(ev.score_run, q, {}, answer(), Judge())
+    assert "completion: Refused 402" in scored["judge_errors"]

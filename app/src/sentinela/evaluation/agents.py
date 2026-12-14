@@ -31,7 +31,10 @@ from sentinela.llm import error_detail
 logger = logging.getLogger(__name__)
 EVALS_DIR = Path(__file__).resolve().parents[3] / "evals"
 SERVERS = {"gazette", "news", "topics"}
-JUDGE_CHARS = 4000  # what a judge sees of a tool result or the answer
+JUDGE_CHARS = 4000  # what a judge sees of one tool call
+ANSWER_CHARS = 20000  # the answer is given whole; answers are far shorter
+RESULT_CHARS = 13000  # per tool result: what the executor was shown, a little above its limit for the note
+RESULTS_CHARS = 60000  # all tool results together
 ATTEMPTS = 2  # per run, when the agent itself crashes
 
 
@@ -154,7 +157,7 @@ MATERIAL_RULE = (
 COMPLETION_SYSTEM = f"""You judge whether an agent's answer answers the question, by comparing it with the reference answer.
 {MATERIAL_RULE}
 Labels:
-- complete: answers every part with the facts of the reference, without claiming anything the reference does not support, in neutral language;
+- complete: answers every part with the key facts of the reference, without contradicting it, in neutral language. The reference gives the key facts and may give only examples ("such as"): correct extra facts, more items or more detail do not make an answer partial. Whether the extra facts are supported by the sources is checked elsewhere;
 - partial: answers part of the question, or a key fact is missing;
 - incomplete: it is wrong, empty, accusatory, or does not address the question.
 If the answer says it did not find something that the reference also says does not exist, that is correct."""
@@ -163,31 +166,54 @@ CALL_SYSTEM = f"""You judge a tool call made by an agent.
 {MATERIAL_RULE}
 Write the explanation first, then the label.
 correct: this tool, with these arguments, is a reasonable step for the question. Reading an act that an earlier search returned, in order to cite it, is correct.
+A later page of a list (the same tool and filters with an offset) after an earlier call is correct when the question needs the whole list. A date window inside the coverage a source states is not invented: "recent" means the last days that source holds.
 unnecessary: the call is not wrong, but it repeats what an earlier result already gives, or fetches what the question does not need.
 incorrect: the tool or the arguments are wrong for the question (for example, a topic key that does not exist)."""
 
 TRAJECTORY_SYSTEM = f"""You judge the path an agent took to answer a question: the order of the steps, unnecessary or repeated steps, the servers chosen, the use of the results in the answer, and how failures were handled.
 {MATERIAL_RULE}
+A date window inside the coverage a source states is not invented: "recent" means the last days that source holds.
 Give a score from 0 to 1: 1 is a logical path, without superfluous steps, that uses the results; 0 is a path that makes no sense."""
 
 
-def _material(text: str) -> str:
-    return f"<material>\n{text[:JUDGE_CHARS]}\n</material>"
+def _material(text: str, limit: int = JUDGE_CHARS) -> str:
+    return f"<material>\n{text[:limit]}\n</material>"
+
+
+def _results(answer: Answer) -> str:
+    """The tool results as the executor was shown them, so a judge can check the answer's use of them."""
+    shown = "\n".join(r[:RESULT_CHARS] for r in answer.tool_results)
+    return _material(shown or "(no tool results)", RESULTS_CHARS)
 
 
 async def _judge(judge: BaseChatModel, schema: type[BaseModel], system: str, body: str) -> BaseModel:
-    chain = judge.with_structured_output(schema, method="function_calling")
+    chain = judge.with_structured_output(schema, method="json_schema")  # some models refuse a forced tool_choice
     return await chain.ainvoke([SystemMessage(system), HumanMessage(body)])
 
 
 async def judge_completion(judge: BaseChatModel, q: Question, answer: Answer) -> CompletionVerdict:
-    body = f"Question: {q.question}\n\nReference: {q.answer}\n\nAgent answer:\n{_material(answer.text)}"
+    body = f"Question: {q.question}\n\nReference: {q.answer}\n\nAgent answer:\n{_material(answer.text, ANSWER_CHARS)}"
     return await _judge(judge, CompletionVerdict, COMPLETION_SYSTEM, body)  # type: ignore[return-value]
 
 
-async def judge_call(judge: BaseChatModel, q: Question, call: dict[str, Any], plan: list[dict[str, Any]]) -> CallVerdict:
+def _call_line(call: dict[str, Any]) -> str:
+    return json.dumps({k: call.get(k) for k in ("tool", "arguments", "status")}, ensure_ascii=False, default=str)
+
+
+async def judge_call(
+    judge: BaseChatModel,
+    q: Question,
+    call: dict[str, Any],
+    plan: list[dict[str, Any]],
+    earlier: list[dict[str, Any]] | None = None,
+    context: list[str] | None = None,
+) -> CallVerdict:
+    """One call, with what the agent knew when it made it: the coverage lines, the plan and the earlier calls."""
+    given = "\n".join(line for line in (context or []) if line.startswith("coverage"))
+    before = "\n".join(_call_line(c) for c in (earlier or [])) or "(none: this is the first call)"
     body = (
-        f"Question: {q.question}\n\nPlan:\n{json.dumps(plan, ensure_ascii=False)}\n\n"
+        f"Question: {q.question}\n\nCoverage stated by the sources:\n{given or '(none)'}\n\n"
+        f"Plan:\n{json.dumps(plan, ensure_ascii=False)}\n\nEarlier calls in this run:\n{before}\n\n"
         f"Call:\n{_material(json.dumps({k: call.get(k) for k in ('tool', 'arguments', 'status', 'message')}, ensure_ascii=False, default=str))}"
     )
     return await _judge(judge, CallVerdict, CALL_SYSTEM, body)  # type: ignore[return-value]
@@ -197,7 +223,9 @@ async def judge_trajectory(judge: BaseChatModel, q: Question, answer: Answer) ->
     path = json.dumps(answer.trajectory, ensure_ascii=False, default=str)
     body = (
         f"Question: {q.question}\n\nPlan: {json.dumps(answer.plan, ensure_ascii=False)}\n\n"
-        f"Path:\n{_material(path)}\n\nAnswer:\n{_material(answer.text)}"
+        f"What the agent was given (coverage of each source, tool descriptions):\n{_material(chr(10).join(answer.context), RESULTS_CHARS)}\n\n"
+        f"Path:\n{_material(path)}\n\nTool results, as the agent was shown them:\n{_results(answer)}\n\n"
+        f"Answer:\n{_material(answer.text, ANSWER_CHARS)}"
     )
     return await _judge(judge, TrajectoryVerdict, TRAJECTORY_SYSTEM, body)  # type: ignore[return-value]
 
@@ -217,7 +245,8 @@ async def score_run(q: Question, required: dict[str, str], answer: Answer, judge
         try:
             return await coro
         except Exception as error:  # a reply that does not parse is a judge error, not a score
-            errors.append(f"{field}: {type(error).__name__}")
+            status = getattr(error, "status_code", None)  # the provider's HTTP status, such as 402 when credits run out
+            errors.append(f"{field}: {type(error).__name__}" + (f" {status}" if status else ""))
             return None
 
     completion = await verdict(judge_completion(judge, q, answer), "completion")
@@ -229,7 +258,7 @@ async def score_run(q: Question, required: dict[str, str], answer: Answer, judge
     call_verdicts: list[str | None] = []
     call_judgements: list[dict[str, str] | None] = []
     for call in calls:
-        judged = await verdict(judge_call(judge, q, call, answer.plan), "call")
+        judged = await verdict(judge_call(judge, q, call, answer.plan, calls[: len(call_verdicts)], answer.context), "call")
         call_verdicts.append(judged.label if judged else None)
         call_judgements.append({"label": judged.label, "explanation": judged.explanation} if judged else None)
     traj = m.trajectory_match(answer, [c.tool for c in reference.trajectory], reference.allowed)
