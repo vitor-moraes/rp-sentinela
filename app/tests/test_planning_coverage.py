@@ -54,3 +54,9 @@ def test_the_executor_rules_cover_empty_results_and_counts():
     assert "say which period you searched" in EXECUTOR_SYSTEM
     assert "Do not say that the information does not exist." in EXECUTOR_SYSTEM
     assert "Do not page through a list to count it again." in EXECUTOR_SYSTEM
+
+
+def test_the_executor_does_not_count_items_by_group_itself():
+    from sentinela.agents.executor import EXECUTOR_SYSTEM
+
+    assert "Do not count items yourself to give totals per date, edition or group" in EXECUTOR_SYSTEM

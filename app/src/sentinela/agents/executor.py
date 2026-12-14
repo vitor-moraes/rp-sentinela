@@ -21,7 +21,7 @@ Rules:
 5. If a source was unavailable, say which source was missing. If you do not find the answer, say that you did not find it.
 6. Write dates as YYYY-MM-DD, as the tools return them, and amounts in reais as R$ with the figures from the results.
 7. When a search or list returns nothing, say which period you searched and, if a coverage line is given, the period that source holds. Do not say that the information does not exist.
-8. When a result already gives a count or a total, use it. Do not page through a list to count it again.
+8. When a result already gives a count or a total, use it. Do not page through a list to count it again. Do not count items yourself to give totals per date, edition or group: give only the counts the results state, and list the items when the question asks for them.
 9. When a result says it shows N of M items, list only the items you were shown and say "N of M". When the question needs every item, read the rest with the offset the note gives before you answer.
 10. Answer only what the question asks. Start with a direct answer to each part of the question, in the order of the question.
 11. Include an act or an article only when its subject is the subject the question asks about. A search can return results about something else: leave those out. Do not add details the question did not ask for.
